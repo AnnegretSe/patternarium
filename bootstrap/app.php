@@ -3,6 +3,8 @@
 use App\Enums\LibraryView;
 use App\Enums\Theme;
 use App\Enums\TileSize;
+use App\Http\Middleware\SetLanguage;
+use App\Support\Language;
 use App\Support\PaperTexture;
 use App\Support\SelectedLibrary;
 use Illuminate\Foundation\Application;
@@ -18,7 +20,8 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // UI preferences only, nothing secret: theme is read before any JavaScript runs to avoid a flash.
-        $middleware->encryptCookies(except: [Theme::COOKIE, SelectedLibrary::COOKIE, TileSize::COOKIE, LibraryView::COOKIE, PaperTexture::COOKIE]);
+        $middleware->encryptCookies(except: [Theme::COOKIE, SelectedLibrary::COOKIE, TileSize::COOKIE, LibraryView::COOKIE, PaperTexture::COOKIE, Language::COOKIE]);
+        $middleware->web(append: [SetLanguage::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

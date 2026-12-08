@@ -1,5 +1,7 @@
 # Patternarium
 
+**English** · [Deutsch](README.de.md)
+
 A self-hosted web app for a private collection of sewing, knitting and crochet patterns, in the spirit of Jellyfin: a grid of pattern tiles, a sidebar with categories, a detail page with every file of a pattern, and a PDF viewer in the browser.
 
 Patternarium runs on your own computer or NAS. Your patterns are licensed to you, so their files never leave your machine. The app makes no external requests at runtime: no CDN, no web fonts from elsewhere, no tracking, no telemetry.
@@ -9,28 +11,29 @@ Patternarium runs on your own computer or NAS. Your patterns are licensed to you
 ## Features
 
 - **Three libraries:** Sewing, Knitting and Crochet, each with its own category tree. A switch in the header picks one library or shows all of them.
-- **Patterns with many files:** instructions, pattern sheets, combined PDFs and charts, in A4, A0, US Letter or projector format, with or without layers. Properties are suggested from the file names (German and English keywords) and can be changed.
+- **Patterns with many files:** instructions, pattern sheets, combined PDFs and charts, in A4, A0, US Letter or projector format, with or without layers. Properties are suggested from the file names (German and English keywords) and, where a name says nothing, from the PDF itself (page size, layers named like sizes); they can always be changed.
 - **Tile images:** your own cover photo, otherwise the product photo found in the instructions PDF, otherwise the rendered first page.
-- **Detail page:** files grouped by content, download, PDF viewer (pdf.js, bundled), image gallery.
+- **Library view:** tiles in three sizes or a compact list; arrow keys move through the grid, Enter opens, Space or Ctrl+click selects. Selected patterns get a category, a tag or a manufacturer in one go.
+- **Detail page:** files grouped by content, download, PDF viewer (pdf.js, bundled), image gallery; tags are added and removed right there.
 - **Manufacturers** with autocomplete, shared across libraries.
 - **Categories:** nested, bilingual (German/English), several per pattern. A predefined structure (Women, Men, Kids, Bags & Home) is created on first start; add your own, rename, move or delete empty ones in the settings.
 - **Tags** for anything else (collar shape, fabric type …), shared across libraries, with suggestions while typing; the grid can be filtered by tag and category.
 - **Search and filters:** press `/` to search title, manufacturer and tags (case-insensitive, umlauts included); filter by manufacturer and, for sewing, by paper format and layers. Active filters show as removable chips, and every filtered view has its own URL.
 - **Comments** on each pattern.
-- **Folder import**: upload a whole folder (drag & drop or choose); folders become categories (existing ones are reused, also Damen → Frauen), pattern folders and single PDFs become patterns with suggested file properties, images and cover. A preview shows everything before “Take over”; duplicates and unsupported files are skipped.
+- **Folder import**: upload a whole folder (drag & drop or choose); folders become categories (existing ones are reused, also Damen → Frauen), pattern folders and single PDFs become patterns with suggested file properties, images and cover. A preview shows everything before “Take over” and can be corrected: switch a folder between pattern and category, edit titles, manufacturers (also for many rows at once) and file properties, leave rows out or send them to the inbox. Hints mark rows; duplicates and unsupported files are skipped.
 - **Inbox** for loose files that belong to no pattern yet, with a warning when the same file already exists (uploads in the pattern form warn too). Select files to make a new pattern (title and file properties suggested from the names) or add them to an existing one; deleting a pattern or file can put its files back into the inbox.
 - **To tidy up** (Nacharbeiten): patterns with a meaningless title, no manufacturer, no own image, guessed file properties, no category, no files or a possible duplicate (same file, or a very similar title by the same manufacturer) get a pin on their tile and are listed together. Hints never block anything, disappear once fixed and can be dismissed.
-- **Light and dark mode**, keyboard-friendly, designed for WCAG AA contrast.
-- **User interface languages:** German (default) and English.
+- **Light and dark mode**, keyboard-friendly, WCAG AA contrast (checked by tests), short animations that respect reduced motion, a subtle paper texture that can be switched off.
+- **User interface languages:** German (default) and English, switchable in the settings.
 
-Planned for release 1: editing the import preview (toggle folder/pattern, inline edits). The full specification is in [docs/SPEC.en.md](docs/SPEC.en.md) (the German [docs/SPEC.md](docs/SPEC.md) is authoritative).
+The full specification is in [docs/SPEC.en.md](docs/SPEC.en.md) (the German [docs/SPEC.md](docs/SPEC.md) is authoritative).
 
 ## Running with Docker Compose
 
 The easiest way, on a PC or a NAS with Docker. One image holds everything (PHP, Imagick, Ghostscript, the built assets); Compose starts the web app and the queue worker that creates the tile images.
 
 ```bash
-git clone <repository-url> patternarium
+git clone https://github.com/AnnegretSe/patternarium.git
 cd patternarium
 docker compose up -d --build
 ```
@@ -43,7 +46,7 @@ Settings go into a `.env` file next to `compose.yaml` (or the environment):
 | --- | --- | --- |
 | `PATTERNARIUM_PORT` | `8080` | Port on the host |
 | `APP_URL` | `http://localhost:8080` | Address you open the app at |
-| `APP_LOCALE` | `de` | Language of the user interface (`de` or `en`) |
+| `APP_LOCALE` | `de` | Default language of the user interface (`de` or `en`); each browser can choose its own in the settings |
 
 **Data** lives in two Docker volumes, nothing else in the containers matters:
 
@@ -86,7 +89,7 @@ sudo apt install php-cli php-sqlite3 php-mbstring php-xml php-intl php-imagick p
 ### Installation
 
 ```bash
-git clone <repository-url> patternarium
+git clone https://github.com/AnnegretSe/patternarium.git
 cd patternarium
 
 composer install
@@ -127,7 +130,7 @@ Settings live in `.env`:
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `APP_LOCALE` | `de` | Language of the user interface (`de` or `en`) |
+| `APP_LOCALE` | `de` | Default language of the user interface (`de` or `en`); each browser can choose its own in the settings |
 | `PATTERNS_MAX_FILE_KB` | `262144` (256 MB) | Largest file that can be uploaded |
 | `PATTERNS_CHUNK_KB` | `4096` (4 MB) | Size of one upload piece; large files are uploaded in pieces |
 | `GHOSTSCRIPT_BINARY` | `gs` | Path to Ghostscript, if it is not on the `PATH` |
@@ -163,3 +166,7 @@ php artisan test     # test suite (Pest)
 ## Built with
 
 Laravel, Livewire, Alpine.js, Tailwind CSS, SQLite, pdf.js, Imagick, Ghostscript and smalot/pdfparser.
+
+## License
+
+[MIT](LICENSE). Patternarium is a hobby project, provided as is, without warranty. It comes without any patterns: bring your own.

@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Enums\Theme;
+use App\Support\Language;
 use App\Support\PaperTexture;
 use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Cookie;
@@ -18,10 +19,23 @@ class Settings extends Component
 
     public bool $texture = true;
 
+    public string $language = '';
+
     public function mount(): void
     {
         $this->theme = Theme::fromCookie(request()->cookie(Theme::COOKIE))->value;
         $this->texture = PaperTexture::enabled();
+        $this->language = app()->getLocale();
+    }
+
+    /** Every text on the page changes, so the page is loaded again in the new language. */
+    public function updatedLanguage(): void
+    {
+        $this->validate(['language' => ['required', Rule::in(Language::SUPPORTED)]]);
+
+        Cookie::queue(Language::COOKIE, $this->language, self::COOKIE_MINUTES);
+
+        $this->redirectRoute('settings');
     }
 
     public function updatedTexture(): void
@@ -45,6 +59,7 @@ class Settings extends Component
     {
         return view('livewire.settings', [
             'themes' => Theme::cases(),
+            'languages' => Language::SUPPORTED,
         ])->title(__('settings.title'));
     }
 }

@@ -50,7 +50,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        // File sizes and numbers in the UI language (e.g. "1,5 MB").
+        // File sizes and numbers in the default language; SetLanguage switches per request.
         Number::useLocale(app()->getLocale());
 
         // fold() for umlaut-aware search (App\Support\SearchText).
