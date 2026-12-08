@@ -20,7 +20,7 @@ A self-hosted web application for the desktop browser (designed for mouse, keybo
 
 | Area | Choice | Reason |
 | --- | --- | --- |
-| Backend | PHP 8.3+, Laravel | uploads, migrations, n:m relations, queues built in |
+| Backend | PHP 8.4+, Laravel | uploads, migrations, n:m relations, queues built in |
 | Database | SQLite | one file, no DB server, enough for a private collection |
 | UI | Blade + Livewire (Alpine.js only for small UI details), Tailwind (built locally) | no heavy SPA, everything bundled |
 | PDF preview | pdf.js (bundled locally) | view PDFs directly in the browser |

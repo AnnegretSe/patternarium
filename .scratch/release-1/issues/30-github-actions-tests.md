@@ -9,7 +9,7 @@
 **Status:** ready-for-agent
 
 - [x] Workflow `.github/workflows/tests.yml`: läuft bei `pull_request` und `push` auf `main`
-- [x] PHP 8.3 mit den Erweiterungen aus der README (pdo_sqlite, mbstring, xml, intl, fileinfo, imagick) und Ghostscript, damit auch die Thumbnail-Tests laufen
+- [x] PHP 8.4 mit den Erweiterungen aus der README (pdo_sqlite, mbstring, xml, intl, fileinfo, imagick) und Ghostscript, damit auch die Thumbnail-Tests laufen
 - [x] Schritte: `composer install`, `./vendor/bin/pint --test`, `php artisan test`, `npm ci && npm run build` (fängt einen kaputten Frontend-Build ab)
 - [x] Composer- und npm-Cache, damit ein Lauf schnell bleibt
 - [x] Ein klar benannter Job, der als Pflicht-Check gewählt werden kann
@@ -26,3 +26,5 @@ Notes:
 - Tests need no Vite build (TestCase calls withoutVite()), but Imagick and Ghostscript are needed for the thumbnail and PDF tests.
 - The rule "no external requests" applies to the running app, not to CI.
 - Never put real patterns or secrets into the workflow; the tests generate dummy PDFs.
+
+**2026-12-08:** First CI run failed: composer.lock (Symfony 8.2, Pest 5, PHPUnit 13) needs PHP >= 8.4.1, but the workflow used 8.3. User decision: raise the minimum to PHP 8.4 everywhere (composer.json, workflow, README, CLAUDE.md, SPEC).

@@ -74,7 +74,7 @@ docker compose start
 
 ### Requirements
 
-- PHP 8.3 or newer with the extensions `pdo_sqlite`, `mbstring`, `xml`, `intl`, `fileinfo` and `imagick`
+- PHP 8.4 or newer with the extensions `pdo_sqlite`, `mbstring`, `xml`, `intl`, `fileinfo` and `imagick`
 - [Ghostscript](https://www.ghostscript.com/) (renders PDF pages for tile images)
 - [Composer](https://getcomposer.org/)
 - Node.js 20.19+ or 22.12+ with npm (only to build the frontend assets)

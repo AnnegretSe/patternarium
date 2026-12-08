@@ -74,7 +74,7 @@ docker compose start
 
 ### Voraussetzungen
 
-- PHP 8.3 oder neuer mit den Erweiterungen `pdo_sqlite`, `mbstring`, `xml`, `intl`, `fileinfo` und `imagick`
+- PHP 8.4 oder neuer mit den Erweiterungen `pdo_sqlite`, `mbstring`, `xml`, `intl`, `fileinfo` und `imagick`
 - [Ghostscript](https://www.ghostscript.com/) (rendert PDF-Seiten für die Kachelbilder)
 - [Composer](https://getcomposer.org/)
 - Node.js 20.19+ oder 22.12+ mit npm (nur zum Bauen der Frontend-Assets)
