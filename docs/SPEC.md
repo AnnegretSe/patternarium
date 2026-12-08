@@ -1,0 +1,302 @@
+# Spezifikation: Schnittmuster-Verwaltung
+
+**Deutsch** · [English](SPEC.en.md) — Bei Abweichungen gilt die deutsche Fassung.
+
+Dec 1, 2026 · @Anni
+
+## Ziel und Rahmenbedingungen
+
+Eine selbst gehostete Webanwendung für den Browser am PC (ausgelegt auf Maus, Tastatur und großen Bildschirm, keine Handy-App), die eine private Schnittmuster-Sammlung verwaltet, so wie Jellyfin eine Mediensammlung: Kachelraster, Filter, Detailseite, Import bestehender Ordner.
+
+**Drei Bibliotheken:** Nähen, Stricken und Häkeln, so wie Filme und Serien bei Jellyfin. Alle nutzen dieselbe Oberfläche, unterscheiden sich aber in den Datei-Eigenschaften und (ab Release 2) in den Metadaten. Jedes Muster gehört zu genau einer Bibliothek.
+
+- **Läuft lokal** (Docker auf eigenem Rechner/NAS). Die Muster sind lizenziert, deshalb verlassen Dateien nie das Gerät.
+- **Keine externen Dienste:** kein CDN, keine externen Fonts, kein Tracking, keine Telemetrie. Alle Assets werden mitgeliefert.
+- **Ein Nutzer, kein Login** im ersten Release. Optionaler Login später für eine mögliche Veröffentlichung.
+- **Mögliche spätere Veröffentlichung auf GitHub:** Code, Datenbank und Kommentare auf Englisch, Oberfläche mehrsprachig vorbereitet (Deutsch zuerst). Ins Repo kommen nie echte Schnittmuster, auch nicht als Testdaten.
+- **Dateien werden in den App-Speicher kopiert.** Kategorien leben in der Datenbank, die Originalordner bleiben unangetastet als Backup.
+
+## Technik-Stack
+
+| Bereich | Wahl | Grund |
+| --- | --- | --- |
+| Backend | PHP 8.3+, Laravel | Uploads, Migrationen, n:m-Beziehungen, Queues eingebaut |
+| Datenbank | SQLite | eine Datei, kein DB-Server, reicht für eine private Sammlung |
+| Oberfläche | Blade + Livewire (Alpine.js nur für kleine UI-Details), Tailwind (lokal gebaut) | kein schweres SPA, alles mitgeliefert |
+| PDF-Vorschau | pdf.js (lokal eingebunden) | PDFs direkt im Browser ansehen |
+| Vorschaubilder | Imagick + Ghostscript | erste PDF-Seite als Kachelbild, wenn kein Cover da ist |
+| PDF-Text (Phase 2) | smalot/pdfparser oder pdftotext | Titelvorschläge aus Metadaten und erster Seite |
+| Hintergrundjobs | Laravel Queue (database driver) | Vorschaubilder und Import nicht im Request |
+| Auslieferung | Docker Compose | Volumes für Datenbank und Dateispeicher, wie bei Jellyfin |
+| Tests | Pest | mit selbst erzeugten Dummy-PDFs |
+
+## Datenmodell
+
+Kernidee: Ein Schnittmuster hat beliebig viele Dateien, und jede Datei beschreibt sich über drei Eigenschaften selbst (Inhalt, Format, Ebenen). So passen alle Kombinationen ins Modell, von der einzelnen Kombi-PDF bis zum Komplettpaket mit A4, A0, Beamer und Ebenen-Dateien.
+
+| Tabelle | Felder | Hinweise |
+| --- | --- | --- |
+| `patterns` | id, craft (Pflicht), title (Pflicht), manufacturer\_id (optional), cover\_image\_id (optional), notes, created\_at, updated\_at | Titel ist das einzige Pflichtfeld |
+| `manufacturers` | id, name (eindeutig) | eigene Tabelle für Autovervollständigung und Filter |
+| `pattern_files` | id, pattern\_id, storage\_path, original\_name, content\_type, paper\_format, has\_layers, size\_bytes, checksum\_sha256, guessed (bool) | `guessed` = Eigenschaften wurden nur geraten |
+| `categories` | id, craft, parent\_id (nullable), key (nullable), name\_de, name\_en (nullable), sort\_order | verschachtelt, eigener Baum pro Bibliothek, z. B. Damen → Oberteile |
+| `category_pattern` | category\_id, pattern\_id | n:m, ein Muster in 1–x Kategorien |
+| `tags` | id, key (nullable), name\_de, name\_en (nullable) | für Spezialinfos wie Kragenform |
+| `pattern_tag` | pattern\_id, tag\_id | n:m |
+| `comments` | id, pattern\_id, body, created\_at | ohne Autor, solange es keinen Login gibt |
+| `images` | id, pattern\_id, storage\_path, original\_name | mehrere Bilder pro Muster, eines ist das Cover |
+| `inbox_files` | id, storage\_path, original\_name, size\_bytes, checksum\_sha256, created\_at | unsortierte Dateien im Eingang; beim Zuordnen zu einem Muster wird die Datei verschoben und der Eintrag gelöscht |
+| `pattern_hints` | id, pattern\_id, rule, related\_pattern\_id (nullable), dismissed\_at (nullable) | Hinweise „Nacharbeiten“, siehe unten |
+
+**Werte der Datei-Eigenschaften** (als PHP-Enums):
+
+- `content_type`: `instructions` (Anleitung), `pattern_sheet` (Schnittbogen), `combined` (Anleitung + Schnittbogen), `chart` (Strick- oder Häkelschrift). Bewusst nicht `pattern`, weil das schon das Muster selbst bezeichnet (siehe GLOSSARY.md).
+- `paper_format`: `a4`, `a0`, `us_letter`, `projector` (Beamer); erweiterbar
+- `has_layers`: ja / nein
+
+**Bibliothek** (`craft`): `sewing`, `knitting`, `crochet`. Bei Stricken und Häkeln blendet die Oberfläche Format und Ebenen aus; Dateien gelten dort als A4 ohne Ebenen. Tags und Hersteller (bei Strick- und Häkelmustern meist Designerinnen) sind bibliotheksübergreifend.
+
+**Bibliothek wechseln:** im Formular „Bearbeiten“ erlaubt. Nach Rückfrage werden die Kategorien der alten Bibliothek entfernt (danach greift `no_category`). Tags, Hersteller, Bilder, Kommentare und Dateien bleiben; unpassende Datei-Eigenschaften bleiben gespeichert, werden aber ausgeblendet (Format und Ebenen; eine vorhandene Strick-/Häkelschrift bleibt eine, ist beim Nähen aber nicht neu wählbar).
+
+### Vordefinierte Kategorien und Tags
+
+Ein Seeder legt beim ersten Start eine Grundstruktur an (drei Zielgruppen plus Taschen & Wohnen für alles ohne Zielgruppe), für Nähen, Stricken und Häkeln jeweils gleich. Alles ist zweisprachig (Deutsch · Englisch). Eigene Kategorien und Tags lassen sich jederzeit ergänzen, vordefinierte umbenennen, verschieben oder löschen (Löschen nur, wenn leer). Ein Muster darf in beliebig vielen Kategorien stehen, z. B. ein Unisex-Shirt in Frauen → Oberteile und Männer → Oberteile.
+
+| Grundkategorie | Unterkategorien |
+| --- | --- |
+| Frauen · Women | Oberteile · Tops, Hosen · Trousers, Röcke · Skirts, Kleider · Dresses, Jacken & Mäntel · Jackets & Coats, Unterwäsche · Underwear, Bademode · Swimwear, Sportbekleidung · Activewear, Nachtwäsche · Sleepwear, Accessoires · Accessories |
+| Männer · Men | Oberteile · Tops, Hosen · Trousers, Jacken & Mäntel · Jackets & Coats, Unterwäsche · Underwear, Bademode · Swimwear, Sportbekleidung · Activewear, Nachtwäsche · Sleepwear, Accessoires · Accessories |
+| Kinder · Kids | Baby · Baby, Oberteile · Tops, Hosen · Trousers, Röcke · Skirts, Kleider · Dresses, Jacken & Mäntel · Jackets & Coats, Unterwäsche · Underwear, Bademode · Swimwear, Nachtwäsche · Sleepwear, Accessoires · Accessories |
+| Taschen & Wohnen · Bags & Home | Taschen · Bags, Deko · Decor, Wohntextilien · Home textiles, Spielzeug & Amigurumi · Toys & Amigurumi |
+
+**Vordefinierte Tags:** Unisex · Unisex, Webware · Woven fabric, Dehnbare Stoffe · Stretch fabric. Eigene Tags (z. B. Kragenform) jederzeit dazu.
+
+**Zweisprachigkeit:** Vordefinierte Einträge haben einen festen `key` und beide Namen. Bei eigenen reicht ein Name; fehlt die andere Sprache, wird der vorhandene angezeigt.
+
+**Kachelbild:** Cover-Bild, wenn gesetzt. Sonst ein automatisch erzeugtes Vorschaubild aus der maßgeblichen PDF (Anleitung bevorzugt, sonst Kombi-PDF, sonst erste PDF): bevorzugt das größte eingebettete Foto der ersten zwei Seiten (meist das Foto des fertigen Stücks; kleine Bilder wie Logos zählen nicht; unabhängig von der Sprache, weil kein Text gelesen wird), sonst die gerenderte erste Seite. Sonst ein neutraler Platzhalter.
+
+**Release 2 (keine Spalten auf Vorrat; das Modell darf diese Erweiterung nur nicht verbauen, die Felder kommen in Release 2 mit eigenen Migrationen):** Größenbereich, Stoffempfehlung, Stoffverbrauch, Schwierigkeit, Status (fertig / will ich machen). Für Stricken und Häkeln zusätzlich Garn, Garnmenge, Nadelstärke und Maschenprobe.
+
+**Release 3: Plotten und Sticken.** Zwei weitere Bibliotheken (`plotting`, `embroidery`). Plotterdateien sind meist SVG, DXF, PNG oder Silhouette-Dateien. Stickdateien kommen in Maschinenformaten (z. B. PES, DST, JEF, VP3) und oft in mehreren Rahmengrößen pro Motiv. Dafür bekommt `pattern_files` dann ein Feld für Format und Größenvariante (z. B. 10×10 cm, 13×18 cm). Vorschaubilder für Stickformate brauchen eigene Konverter und kommen zuletzt; bis dahin dient ein mitgeliefertes Bild als Cover. Schon jetzt gilt deshalb: `craft` erweiterbar halten und Speicher und Upload nicht auf PDF beschränken.
+
+### Speicherorte
+
+| Was | Pfad |
+| --- | --- |
+| Dateien eines Musters | `storage/app/patterns/{pattern_id}/files/` |
+| Bilder eines Musters | `storage/app/patterns/{pattern_id}/images/` |
+| Vorschaubild | `storage/app/patterns/{pattern_id}/thumbnail.jpg` |
+| Staging beim Import | `storage/app/staging/{upload_id}/` (gelöscht bei Übernehmen oder Abbrechen) |
+| Eingang | `storage/app/inbox/` |
+
+Docker bindet nur `storage/app` und die Datenbank als Volumes ein; beides zusammen ist das Backup.
+
+## Oberfläche
+
+| Ansicht | Inhalt |
+| --- | --- |
+| Bibliothek | Kachelraster mit Kachelbild, Titel, Hersteller; Warnsymbol bei offenen Hinweisen |
+| Seitenleiste | Kategorienbaum (aufklappbar), darunter Eingang und Nacharbeiten mit Anzahl |
+| Filter und Suche | Volltextsuche über Titel, Hersteller, Tags; Filter nach Kategorie, Tag, Hersteller, Dateiformat (z. B. „hat Beamer-Datei“), Ebenen |
+| Detailseite | Cover groß, Titel, Hersteller, Kategorien, Tags, Notizen; Dateien gruppiert nach Inhalt mit Format- und Ebenen-Badges; Download und PDF-Vorschau (pdf.js); Bildergalerie; Kommentare |
+| Anlegen / Bearbeiten | Aufruf über einen immer sichtbaren „+“-Knopf in der Kopfleiste. Bibliothek wählbar (vorbelegt mit der gerade gewählten Bibliothek; bei „Alle“ Pflichtauswahl), Titel, Hersteller (mit Autovervollständigung oder neu), Kategorien, Tags, Dateien und Bilder per Drag & Drop oder „Durchsuchen…“, Eigenschaften je Datei (aus den Dateinamen-Regeln vorgeschlagen, änderbar), Cover festlegen. Speichern legt das Muster direkt an, ohne Vorschau-Tabelle |
+| Import | Ordner hochladen, Vorschau-Tabelle prüfen, übernehmen (siehe Import) |
+| Eingang | lose Dateien; mehrere auswählen und zu neuem oder bestehendem Muster zusammenfassen |
+| Nacharbeiten | alle Muster mit offenen Hinweisen, direkt bearbeitbar |
+| Einstellungen | Kategorien verwalten (verschieben, umbenennen), Tags und Hersteller zusammenführen |
+
+Die Kopfleiste hat einen immer sichtbaren „+“-Knopf. Er öffnet ein Menü: **Muster** (Maske „Anlegen“), **Ordner importieren** (Upload mit Vorschau), **Dateien in den Eingang**, **Kategorie**, **Tag**. Die gerade gewählte Bibliothek ist dabei jeweils vorbelegt.
+
+**Löschen:** Ein Muster wird über die Detailseite mit Rückfrage gelöscht. Option „Dateien in den Eingang legen“ (Standard: aus): aus = Muster, Dateien, Bilder, Kommentare und Hinweise endgültig löschen, inkl. Speicherordner; an = Dateien wandern in den Eingang, der Rest wird gelöscht. Einzelne Dateien lassen sich im Formular „Bearbeiten“ genauso löschen (mit derselben Option). Kein Papierkorb – die Originalordner sind das Backup.
+
+Ganz oben wählt ein Umschalter die Bibliothek (Nähen · Stricken · Häkeln · Alle). **„Alle“**: Raster gemischt, jede Kachel mit Bibliotheks-Icon; Seitenleiste zeigt die drei Kategorienbäume untereinander unter je einer Bibliotheks-Überschrift (gleichnamige Kategorien werden nicht zusammengelegt); Filter nur Tags, Hersteller, Suche. Start mit „Alle“, danach merkt sich die App die zuletzt gewählte Stellung. Seitenleiste, Filter und Formulare zeigen dann nur, was dazu passt, z. B. Beamer, A0 und Ebenen nur beim Nähen.
+
+## Import
+
+Der Import macht aus einem hochgeladenen Ordner einen Vorschlag, den du vor dem Speichern prüfst. Bei der vorhandenen Struktur `Schnittmuster/Damen/Oberteile/…` sind die Ordner Kategorien, einzelne PDFs und Muster-Ordner darin werden zu Schnittmustern.
+
+**Import-Entscheidung pro Ordnereintrag** (in dieser Reihenfolge):
+
+1. **Ist es eine Datei?**
+   - PDF direkt in einem Kategorie-Ordner → **Muster mit einer Datei**, Titel = Dateiname ohne Endung.
+   - Nicht unterstütztes Format → **übersprungen**.
+2. **Hat der Ordner Unterordner?** → **Kategorie**; die Prüfung beginnt für seinen Inhalt von vorn.
+3. **Enthält ein Dateiname ein Schlüsselwort, oder liegt ein Bild im Ordner?**
+   - ja → **ein Muster**, Titel = Ordnername.
+   - nein → **Kategorie mit Einzel-PDFs**, als *unsicher* markiert, in der Vorschau umschaltbar.
+
+Jede Datei wird außerdem auf Dubletten geprüft (SHA-256); Dubletten werden markiert und standardmäßig übersprungen.
+
+Nur ein Ordner ohne Unterordner und ohne Schlüsselwörter ist unklar; er wird markiert und lässt sich in der Vorschau umschalten.
+
+### Hochladen
+
+- Ordner per Drag & Drop (`DataTransferItem.webkitGetAsEntry`) oder Auswahl (`<input type="file" webkitdirectory>`); relative Pfade werden mitgeschickt.
+- Einzelne lose Dateien landen direkt im Eingang.
+- Große Dateien (A0, Beamer) in Chunks hochladen, mit Fortschrittsanzeige.
+- Upload geht zuerst in einen Staging-Bereich. Erst „Übernehmen“ kopiert in den App-Speicher; „Abbrechen“ löscht das Staging.
+- Der oberste gewählte Ordner (z. B. `Schnittmuster`) ist die Wurzel und wird keine Kategorie. Vor dem Import wählst du die Zielbibliothek; heißt ein Ordner direkt unter der Wurzel Nähen, Stricken oder Häkeln, wird sein Inhalt stattdessen dieser Bibliothek zugeordnet.
+
+### Ordner-Regeln
+
+| Fall | Ergebnis |
+| --- | --- |
+| Ordner hat Unterordner | Kategorie (verschachtelt, bestehende Kategorien mit gleichem Pfad werden wiederverwendet, auch über Synonyme wie Damen → Frauen, Herren → Männer; Liste in config/import.php) |
+| PDF direkt in einem Kategorie-Ordner | Schnittmuster mit einer Datei; Dateiname ohne Endung = Titel |
+| Ordner ohne Unterordner, Dateinamen enthalten Schlüsselwörter oder ein Bild liegt dabei | ein Schnittmuster; Ordnername = Titel |
+| Ordner ohne Unterordner, keine Schlüsselwörter | Kategorie mit Einzel-PDFs (unsicher, in der Vorschau umschaltbar) |
+| Gleiche Datei existiert schon (SHA-256) | als Dublette markiert, standardmäßig übersprungen |
+| Nicht unterstützte Dateien (zip, svg, dxf …) | in der Vorschau als „übersprungen“ gelistet |
+
+### Dateinamen-Regeln
+
+Groß-/Kleinschreibung egal, Treffer als ganzes Wort oder durch Leerzeichen, `_ - .` getrennt. Umlaute werden vor dem Vergleich angeglichen (ä → ae, ö → oe, ü → ue, ß → ss), damit z. B. „Naehanleitung“ wie „Nähanleitung“ erkannt wird.
+
+| Schlüsselwort im Dateinamen | Eigenschaft |
+| --- | --- |
+| anleitung, nähanleitung, nähbeschreibung, instructions, tutorial | Inhalt: Anleitung |
+| schnitt, schnittbogen, schnittteile | Inhalt: Schnittbogen |
+| a4, druck, print | Format: A4 |
+| a0, copyshop, plotter | Format: A0 |
+| letter | Format: US-Letter |
+| beamer, projektor, projector | Format: Beamer |
+| ebenen, layer, layers | Ebenen: ja |
+| jpg, jpeg, png, webp | Bild; Name mit cover/titel/title wird bevorzugt Cover, sonst das erste |
+
+„schnittmuster“ und „pattern“ sind bewusst keine Schlüsselwörter: Sie bezeichnen das ganze Muster, und Shops nennen damit auch Kombi-Dateien (z. B. `schnittmuster-1234.pdf`).
+
+**Inhalt** wird in dieser Reihenfolge bestimmt:
+
+1. Schlüsselwörter für Anleitung *und* Schnittbogen → Kombi.
+2. Schlüsselwort für genau einen Inhalt → dieser Inhalt.
+3. Kein Inhalt, aber ein Format im Namen, und unter den Dateien des Musters ist eine erkannte Anleitung → Schnittbogen (z. B. `A0-Wilma Oberstoff.pdf` neben `Mantel Wilma Naehanleitung.pdf`).
+4. Sonst wird geraten und die Datei als „geraten“ markiert: einzige Datei → Kombi; mehrere Dateien → Schnittbogen; A0 oder Beamer im Namen → immer Schnittbogen. Bei Stricken und Häkeln → Anleitung.
+
+**Format:** Schlüsselwort, sonst aus der PDF, sonst A4 (nicht „geraten“). **Ebenen:** Schlüsselwort, sonst aus der PDF, sonst nein.
+
+**Aus der PDF selbst** (nur Nähen, nur wo der Name nichts sagt; der Name hat immer Vorrang, das Ergebnis bleibt änderbar): Das Format kommt aus der Größe der ersten Seite – eine Seite mit etwa 84,1 cm Breite ist A0 bzw. Plotterrolle, eine noch größere Seite ist für den Beamer, kleine Seiten sind am Seitenverhältnis A4 oder US-Letter (auch beschnitten). „Hat Ebenen“, wenn mindestens zwei Ebenen wie Größen heißen (34, 36 …, XS–XL, 98/104); „Layer1“, „Ebene 1“ oder „019“ zählen nicht. Ein so erkanntes A0- oder Beamer-Format macht eine Datei ohne Inhalts-Schlüsselwort zum Schnittbogen wie das Wort im Namen. Einstellungen in config/import.php.
+
+Für Stricken und Häkeln kommen strickschrift, häkelschrift, chart und diagramm (Inhalt: Strick- oder Häkelschrift) sowie strickanleitung und häkelanleitung (Inhalt: Anleitung) dazu; Formatregeln entfallen dort. Die Schlüsselwörter liegen in einer Konfigurationsdatei, damit sie ohne Codeänderung erweiterbar sind.
+
+**Teile:** Manche Muster haben Dateien für mehrere Teile, z. B. Hose und Oberteil eines Schlafanzugs oder Oberstoff und Futter eines Mantels, oft jeweils in mehreren Formaten. Dafür gibt es vorerst kein eigenes Feld: Der Originalname jeder Datei wird angezeigt, und innerhalb einer Gruppe wird danach sortiert.
+
+### Vorschau
+
+- Baumtabelle: Pfad, erkannter Typ (Kategorie / Schnittmuster / Datei), Titel, Kategoriepfad, Datei-Eigenschaften, Hinweise.
+- Pro Ordner ein Umschalter „ist ein Schnittmuster / ist eine Kategorie“; die Vorschau rechnet sofort neu.
+- Titel, Hersteller und Datei-Eigenschaften direkt in der Tabelle änderbar; Hersteller für mehrere Zeilen auf einmal setzbar.
+- Zeilen abwählbar oder „ins Eingang“ schieben.
+- Hinweise markieren Zeilen, blockieren den Import aber nicht.
+- Übernehmen läuft in einer Transaktion; Vorschaubilder werden danach per Queue erzeugt.
+
+### Dubletten außerhalb des Ordner-Imports
+
+Beim Hochladen über „+ → Muster“ oder „+ → Dateien in den Eingang“ wird gewarnt, nicht verhindert: „Diese Datei gibt es schon in ‚…‘“ mit Link. Datei behalten oder mit einem Klick entfernen; behalten → beide Muster bekommen nach dem Speichern `possible_duplicate`. Typische Lösung: das eine Muster zusätzlich in die Kategorien des anderen legen und das andere löschen.
+
+### Eingang
+
+Lose oder beim Import zurückgestellte Dateien. Mehrfachauswahl → „Neues Schnittmuster“ (mit Vorschlag aus den Dateinamen) oder „Zu bestehendem hinzufügen“. Dieselben Dateinamen-Regeln schlagen die Eigenschaften vor.
+
+## Hinweis-System „Nacharbeiten“
+
+Prüfregeln markieren Schnittmuster, die noch aufgeräumt werden sollten, etwa eine Nadelwerk-Datei, die nur `12345.pdf` heißt. Hinweise blockieren nie etwas und verschwinden von selbst, sobald die Ursache behoben ist.
+
+| Regel | Auslöser | Phase |
+| --- | --- | --- |
+| `cryptic_title` | Titel nur Ziffern, oder Muster wie `scan_001`, `IMG_1234`, `download (3)` | 1 |
+| `missing_manufacturer` | kein Hersteller | 1 |
+| `missing_cover` | kein eigenes Bild (Vorschaubild zählt nicht) | 1 |
+| `guessed_file_properties` | mindestens eine Datei mit `guessed = true` | 1 |
+| `no_category` | keiner Kategorie zugeordnet | 1 |
+| `possible_duplicate` | gleiche Prüfsumme oder sehr ähnlicher Titel bei gleichem Hersteller | 1 |
+| `no_files` | Muster hat keine Dateien | 1 |
+
+- Regeln sind einzelne Klassen hinter einem gemeinsamen Interface, damit neue leicht dazukommen.
+- Neu berechnet nach jedem Speichern eines Musters und nach dem Import.
+- Anzeige: Markierung in der Import-Vorschau, Warnsymbol auf der Kachel, Liste unter „Nacharbeiten“, Filter in der Bibliothek.
+- Ein Hinweis kann bewusst ausgeblendet werden („hat wirklich keinen Hersteller“); `dismissed_at` merkt sich das. Das Ausblenden gilt nur, solange die Ursache besteht: Ist sie behoben, verschwindet der Hinweis samt Ausblendung; tritt sie später wieder auf, ist es ein neuer, sichtbarer Hinweis.
+- „Nacharbeiten“ hat einen Filter „Ausgeblendete zeigen“, dort lässt sich das Ausblenden rückgängig machen.
+- `possible_duplicate` bezieht sich auf ein konkretes anderes Muster (`pattern_hints.related_pattern_id`); eine neue mögliche Dublette ergibt einen neuen Hinweis.
+- **Phase 2 – Titelvorschlag:** Bei `cryptic_title` liest die App den PDF-Titel aus den Metadaten und den Text der ersten Seite und bietet einen Vorschlag an, der mit einem Klick übernommen wird. Nie automatisch übernehmen. Wie gut das bei echten Dateien (z. B. Nadelwerk) klappt, muss getestet werden.
+
+## Gestaltung
+
+Die Oberfläche wirkt wie ein gut sortierter Nähzimmerschrank: Papier, Leinen und Garn als Grundton, Messing und Kupfer als Steampunk-Akzent. Das Steampunk-Element bleibt ein Hauch: Bedienbarkeit bei 6 GB Mustern geht immer vor.
+
+### Farben
+
+| Token | Hell | Dunkel | Verwendung |
+| --- | --- | --- | --- |
+| `bg` | Leinen #F4EEE3 | Walnuss #2A211B | Seitenhintergrund |
+| `surface` | Papier #FBF8F2 | Mahagoni #3A2E26 | Kacheln, Panels |
+| `ink` | Tinte #2B2420 | Garnweiß #EDE4D6 | Text |
+| `brass` | Messing #B08D57 | Messing #C9A56A | primäre Buttons, aktive Auswahl, Rahmen |
+| `copper` | Kupfer #B5653B | Kupfer #D07A4C | Akzente, Hover |
+| `patina` | Grünspan #3F6B60 | Grünspan #7FB0A3 | Links, Filter-Chips |
+| `amber` | Bernstein #C98A1E | Bernstein #E0A84A | Hinweise „Nacharbeiten“ |
+| `oxblood` | Ochsenblut #8C2F2B | Ochsenblut #E3827A | Fehler, Löschen |
+| `on-brass` | Tinte #2B2420 | Walnuss #2A211B | Text und Symbole auf Messing |
+
+Messing nie als Textfarbe auf hellem Grund (zu wenig Kontrast); Text auf Messing ist immer `on-brass` (im Dunkelmodus wäre `ink` auf Messing zu kontrastarm). Kupfer und Bernstein im Hellmodus nur für Flächen, Rahmen und Symbole, nicht für Fließtext. Alle Kombinationen müssen WCAG AA erreichen. Hell- und Dunkelmodus von Anfang an; der Modus folgt dem System und lässt sich in den Einstellungen festlegen.
+
+### Schrift
+
+- Überschriften: eine Serifenschrift mit historischem Charakter, z. B. Libre Baskerville
+- Text und Bedienelemente: eine gut lesbare Sans, z. B. Source Sans 3
+- Maße, Größen, Dateiformate: eine Mono-Schrift, z. B. IBM Plex Mono, wie die Beschriftung eines Maßbands
+- Alle Schriften mit freier Lizenz (OFL) und lokal über @fontsource eingebunden, nie über ein CDN
+
+### Motive
+
+- **Nahtlinie:** gestrichelte Linie (wie Steppstich) als Trenner und als Rahmen um ausgewählte Kacheln
+- **Kacheln** wie Schnittmuster-Tüten: Papierfläche, Cover oben, kleine Messingecke als Akzent
+- **Format-Badges** (A0, Beamer, Ebenen, Rahmengröße) als kleine Messingschildchen in Mono-Schrift
+- **Bibliotheks-Icons:** eigene einfarbige SVGs für Nähen (kleine Nähmaschine), Stricken (Stricknadeln), Häkeln (Häkelnadel), Sticken (Stickrahmen), Plotten (Schneidmesser)
+- **Hinweis-Symbol:** eine Stecknadel statt eines Warndreiecks
+- **Fortschritt** beim Import als Maßband, Ladeanzeige als langsam drehendes Zahnrad
+- **Leere Zustände** mit einer kleinen Illustration (Garnrolle, Nadelkissen)
+- Dezente Papier- oder Leinenstruktur im Hintergrund, abschaltbar
+
+### Bedienung bleibt vorn
+
+- Kachelgröße einstellbar, zusätzlich eine kompakte Listenansicht für große Sammlungen
+- Tastaturkürzel für Suche (/), Mehrfachauswahl und Navigation im Raster
+- Animationen kurz und abschaltbar (respektiert `prefers-reduced-motion`)
+- Farben, Schriften und Abstände nur über Theme-Tokens (CSS-Variablen, in Tailwind eingebunden), damit das Theme später austauschbar ist
+
+## Phasen
+
+Release 1 besteht aus den Phasen 1–5; jede Phase endet mit lauffähiger App und grünen Tests, damit Claude Code schrittweise arbeiten kann.
+
+**Zuschnitt der Tickets:** Die Phasen geben die Reihenfolge vor; die Tickets darin sind senkrechte Scheiben von der Datenbank bis zur Oberfläche, jede für sich vorführbar. Das erste Ticket baut das Gerüst (Laravel, Tailwind, Theme-Tokens, Hell/Dunkel, Sprachdateien) und liefert schon „Muster mit Titel anlegen und als Kachel sehen“. Jede Tabelle, jeder Seeder und der Dummy-PDF-Generator kommen mit dem ersten Ticket, das sie braucht – nicht vorab in Phase 1.
+
+1. **Grundgerüst**
+   - Laravel-Projekt, SQLite, Tailwind lokal gebaut, Theme-Tokens, Sprachdateien (de, en vorbereitet)
+   - erstes Muster anlegen und als Kachel sehen (Tabellen, Seeder und Dummy-PDF-Generator folgen mit den Tickets, die sie brauchen)
+   - Docker Compose für den Betrieb (eigenes Ticket; entwickelt wird lokal)
+2. **Schnittmuster manuell verwalten**
+   - Anlegen und Bearbeiten: Bibliothek (Nähen, Stricken, Häkeln), Titel, Hersteller, Dateien mit Eigenschaften, Bilder und Cover
+   - Bibliothek als Kachelraster, Detailseite mit Download und pdf.js-Vorschau
+   - Vorschaubild der ersten PDF-Seite per Queue
+3. **Ordnen und finden**
+   - Verschachtelte Kategorien, Tags, Kommentare
+   - Seitenleiste, Volltextsuche, Filter (Kategorie, Tag, Hersteller, Format, Ebenen)
+4. **Import, Eingang, Nacharbeiten**
+   - Ordner-Upload mit Staging, Ordner- und Dateinamen-Regeln, Vorschau mit Umschaltern, Übernehmen
+   - Eingang mit Zusammenfassen
+   - Prüfregeln, Warnsymbol, Ansicht „Nacharbeiten“, Ausblenden
+5. **Veröffentlichung auf GitHub** (noch Release 1)
+   - Englische Oberfläche vollständig und umschaltbar, README (`README.md` englisch, `README.de.md` deutsch) und Lizenz
+6. **Release 2**
+   - Metadaten: Größenbereich, Stoffempfehlung, Stoffverbrauch, Schwierigkeit, Status; für Stricken und Häkeln Garn, Garnmenge, Nadelstärke, Maschenprobe
+   - Titelvorschläge aus PDF-Inhalt
+   - Optionaler Login
+7. **Release 3: Plotten und Sticken**
+   - Bibliotheken Plotten und Sticken mit eigenen Datei-Eigenschaften, Format und Größenvarianten (siehe Datenmodell, „Release 3: Plotten und Sticken“)
+8. **Später vielleicht**
+   - „Muster zusammenführen“ (Kategorien, Tags, Bilder, Kommentare, eindeutige Dateien in ein Muster übernehmen)
+   - ZIP-Import, Handy-Ansicht oder App
+
+## CLAUDE.md
+
+Die Arbeitsanweisungen für Claude Code liegen als `CLAUDE.md` im Wurzelverzeichnis des Repos (englisch). Die frühere Vorlage an dieser Stelle ist darin aufgegangen.

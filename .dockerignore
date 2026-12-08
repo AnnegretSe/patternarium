@@ -1,0 +1,25 @@
+# Never in the image: real patterns, local data, secrets, build output of the host.
+examples
+storage/app/*
+storage/logs/*
+storage/framework/cache/*
+storage/framework/sessions/*
+storage/framework/views/*
+storage/framework/testing
+database/*.sqlite*
+.env
+.env.*
+!.env.example
+vendor
+node_modules
+public/build
+public/hot
+public/vendor/pdfjs
+bootstrap/cache/*.php
+.git
+.scratch
+.idea
+.vscode
+.claude
+tests
+*.log

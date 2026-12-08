@@ -1,0 +1,302 @@
+# Specification: Schnittmuster-Verwaltung (pattern manager)
+
+[Deutsch](SPEC.md) · **English** — This is a translation; if the two differ, the German version applies.
+
+Dec 1, 2026 · @Anni
+
+## Goal and constraints
+
+A self-hosted web application for the desktop browser (designed for mouse, keyboard and a large screen; no phone app) that manages a private pattern collection the way Jellyfin manages a media collection: tile grid, filters, detail page, import of existing folders.
+
+**Three libraries:** sewing, knitting and crochet, like movies and shows in Jellyfin. All share the same interface but differ in file properties and (from release 2) in metadata. Every pattern belongs to exactly one library.
+
+- **Runs locally** (Docker on your own computer/NAS). The patterns are licensed, so files never leave the device.
+- **No external services:** no CDN, no external fonts, no tracking, no telemetry. All assets are bundled.
+- **One user, no login** in the first release. Optional login later for a possible public release.
+- **Possible later release on GitHub:** code, database and comments in English, UI prepared for multiple languages (German first). Real patterns never go into the repo, not even as test data.
+- **Files are copied into the app's storage.** Categories live in the database; the original folders stay untouched as a backup.
+
+## Tech stack
+
+| Area | Choice | Reason |
+| --- | --- | --- |
+| Backend | PHP 8.3+, Laravel | uploads, migrations, n:m relations, queues built in |
+| Database | SQLite | one file, no DB server, enough for a private collection |
+| UI | Blade + Livewire (Alpine.js only for small UI details), Tailwind (built locally) | no heavy SPA, everything bundled |
+| PDF preview | pdf.js (bundled locally) | view PDFs directly in the browser |
+| Thumbnails | Imagick + Ghostscript | first PDF page as tile image when there is no cover |
+| PDF text (phase 2) | smalot/pdfparser or pdftotext | title suggestions from metadata and first page |
+| Background jobs | Laravel Queue (database driver) | thumbnails and import outside the request |
+| Deployment | Docker Compose | volumes for database and file storage, like Jellyfin |
+| Tests | Pest | with self-generated dummy PDFs |
+
+## Data model
+
+Core idea: a pattern has any number of files, and each file describes itself through three properties (content, format, layers). That way every combination fits, from a single combined PDF to a full package with A4, A0, projector and layered files.
+
+| Table | Fields | Notes |
+| --- | --- | --- |
+| `patterns` | id, craft (required), title (required), manufacturer\_id (optional), cover\_image\_id (optional), notes, created\_at, updated\_at | title is the only required field |
+| `manufacturers` | id, name (unique) | own table for autocomplete and filters |
+| `pattern_files` | id, pattern\_id, storage\_path, original\_name, content\_type, paper\_format, has\_layers, size\_bytes, checksum\_sha256, guessed (bool) | `guessed` = properties were only guessed |
+| `categories` | id, craft, parent\_id (nullable), key (nullable), name\_de, name\_en (nullable), sort\_order | nested, one tree per library, e.g. Women → Tops |
+| `category_pattern` | category\_id, pattern\_id | n:m, a pattern in 1–x categories |
+| `tags` | id, key (nullable), name\_de, name\_en (nullable) | for special info like collar shape |
+| `pattern_tag` | pattern\_id, tag\_id | n:m |
+| `comments` | id, pattern\_id, body, created\_at | no author as long as there is no login |
+| `images` | id, pattern\_id, storage\_path, original\_name | several images per pattern, one is the cover |
+| `inbox_files` | id, storage\_path, original\_name, size\_bytes, checksum\_sha256, created\_at | unsorted files in the inbox; when assigned to a pattern, the file is moved and the row deleted |
+| `pattern_hints` | id, pattern\_id, rule, related\_pattern\_id (nullable), dismissed\_at (nullable) | hints ("Nacharbeiten"), see below |
+
+**File property values** (as PHP enums):
+
+- `content_type`: `instructions`, `pattern_sheet`, `combined` (instructions + pattern sheet), `chart` (knitting or crochet chart). Deliberately not `pattern`, because that already names the pattern itself (see GLOSSARY.md).
+- `paper_format`: `a4`, `a0`, `us_letter`, `projector`; extensible
+- `has_layers`: yes / no
+
+**Library** (`craft`): `sewing`, `knitting`, `crochet`. For knitting and crochet the UI hides format and layers; files there count as A4 without layers. Tags and manufacturers (for knitting and crochet usually individual designers) are shared across libraries.
+
+**Changing the library:** allowed in the edit form. After confirmation, the categories of the old library are removed (then `no_category` applies). Tags, manufacturer, images, comments and files stay; file properties that don't fit are kept but hidden (format and layers; an existing chart stays a chart, but cannot be newly chosen for sewing).
+
+### Predefined categories and tags
+
+On first start a seeder creates a base structure (three audiences plus Bags & Home for everything without an audience), identical for sewing, knitting and crochet. Everything is bilingual (German · English). Custom categories and tags can be added at any time; predefined ones can be renamed, moved or deleted (delete only when empty). A pattern may sit in any number of categories, e.g. a unisex shirt in Women → Tops and Men → Tops.
+
+| Base category | Subcategories |
+| --- | --- |
+| Frauen · Women | Oberteile · Tops, Hosen · Trousers, Röcke · Skirts, Kleider · Dresses, Jacken & Mäntel · Jackets & Coats, Unterwäsche · Underwear, Bademode · Swimwear, Sportbekleidung · Activewear, Nachtwäsche · Sleepwear, Accessoires · Accessories |
+| Männer · Men | Oberteile · Tops, Hosen · Trousers, Jacken & Mäntel · Jackets & Coats, Unterwäsche · Underwear, Bademode · Swimwear, Sportbekleidung · Activewear, Nachtwäsche · Sleepwear, Accessoires · Accessories |
+| Kinder · Kids | Baby · Baby, Oberteile · Tops, Hosen · Trousers, Röcke · Skirts, Kleider · Dresses, Jacken & Mäntel · Jackets & Coats, Unterwäsche · Underwear, Bademode · Swimwear, Nachtwäsche · Sleepwear, Accessoires · Accessories |
+| Taschen & Wohnen · Bags & Home | Taschen · Bags, Deko · Decor, Wohntextilien · Home textiles, Spielzeug & Amigurumi · Toys & Amigurumi |
+
+**Predefined tags:** Unisex · Unisex, Webware · Woven fabric, Dehnbare Stoffe · Stretch fabric. Custom tags (e.g. collar shape) can be added any time.
+
+**Bilingualism:** predefined entries have a fixed `key` and both names. Custom ones need only one name; if the other language is missing, the existing name is shown.
+
+**Tile image:** the cover image if set. Otherwise an automatically generated thumbnail from the relevant PDF (instructions preferred, otherwise the combined PDF, otherwise the first PDF): preferably the largest embedded photo on the first two pages (usually the photo of the finished piece; small images such as logos don't count; language-independent because no text is read), otherwise the rendered first page. Otherwise a neutral placeholder.
+
+**Release 2 (no columns in advance; the model only must not block this extension — the fields arrive in release 2 with their own migrations):** size range, fabric recommendation, fabric requirement, difficulty, status (done / want to make). For knitting and crochet additionally yarn, yarn amount, needle size and gauge.
+
+**Release 3: plotting and embroidery.** Two more libraries (`plotting`, `embroidery`). Plotter files are mostly SVG, DXF, PNG or Silhouette files. Embroidery files come in machine formats (e.g. PES, DST, JEF, VP3) and often in several hoop sizes per design. For that `pattern_files` will get a field for format and size variant (e.g. 10×10 cm, 13×18 cm). Thumbnails for embroidery formats need their own converters and come last; until then a bundled image serves as cover. So already now: keep `craft` extensible and don't restrict storage and upload to PDF.
+
+### Storage locations
+
+| What | Path |
+| --- | --- |
+| Files of a pattern | `storage/app/patterns/{pattern_id}/files/` |
+| Images of a pattern | `storage/app/patterns/{pattern_id}/images/` |
+| Thumbnail | `storage/app/patterns/{pattern_id}/thumbnail.jpg` |
+| Import staging | `storage/app/staging/{upload_id}/` (deleted on apply or cancel) |
+| Inbox | `storage/app/inbox/` |
+
+Docker mounts only `storage/app` and the database as volumes; together they are the backup.
+
+## User interface
+
+| View | Content |
+| --- | --- |
+| Library | tile grid with tile image, title, manufacturer; hint marker when there are open hints |
+| Sidebar | category tree (collapsible), below it Inbox and Nacharbeiten with counts |
+| Filter and search | full-text search over title, manufacturer, tags; filters by category, tag, manufacturer, file format (e.g. "has projector file"), layers |
+| Detail page | large cover, title, manufacturer, categories, tags, notes; files grouped by content with format and layer badges; download and PDF preview (pdf.js); image gallery; comments |
+| Create / edit | opened via an always-visible "+" button in the header. Library selectable (preset to the currently selected library; required choice under "All"), title, manufacturer (autocomplete or new), categories, tags, files and images via drag & drop or "Browse…", properties per file (suggested by the filename rules, editable), set cover. Saving creates the pattern directly, without a preview table |
+| Import | upload a folder, check the preview table, apply (see Import) |
+| Inbox | loose files; select several and combine them into a new or existing pattern |
+| Nacharbeiten | all patterns with open hints, directly editable |
+| Settings | manage categories (move, rename), merge tags and manufacturers |
+
+The header has an always-visible "+" button. It opens a menu: **Pattern** (create form), **Import folder** (upload with preview), **Files to inbox**, **Category**, **Tag**. The currently selected library is preset in each.
+
+**Deleting:** a pattern is deleted from the detail page after confirmation. Option "Move files to inbox" (default: off): off = pattern, files, images, comments and hints are deleted permanently, including the storage folder; on = files move to the inbox, the rest is deleted. Single files can be deleted the same way in the edit form (with the same option). No trash — the original folders are the backup.
+
+At the very top a switch selects the library (Sewing · Knitting · Crochet · All). **"All"**: mixed grid, every tile with its library icon; the sidebar shows the three category trees one below the other under a library heading each (categories with the same name are not merged); filters only tags, manufacturer, search. Starts with "All", afterwards the app remembers the last selection. Sidebar, filters and forms then show only what fits, e.g. projector, A0 and layers only for sewing.
+
+## Import
+
+The import turns an uploaded folder into a proposal that you check before saving. With the existing structure `Schnittmuster/Damen/Oberteile/…` the folders are categories; single PDFs and pattern folders inside them become patterns.
+
+**Import decision per folder entry** (in this order):
+
+1. **Is it a file?**
+   - PDF directly in a category folder → **pattern with one file**, title = filename without extension.
+   - Unsupported format → **skipped**.
+2. **Does the folder have subfolders?** → **category**; the check starts over for its contents.
+3. **Does a filename contain a keyword, or is there an image in the folder?**
+   - yes → **one pattern**, title = folder name.
+   - no → **category with single PDFs**, marked *uncertain*, switchable in the preview.
+
+Every file is also checked for duplicates (SHA-256); duplicates are marked and skipped by default.
+
+Only a folder without subfolders and without keywords is ambiguous; it is marked and can be switched in the preview.
+
+### Upload
+
+- Folder via drag & drop (`DataTransferItem.webkitGetAsEntry`) or selection (`<input type="file" webkitdirectory>`); relative paths are sent along.
+- Single loose files go straight to the inbox.
+- Large files (A0, projector) are uploaded in chunks, with progress display.
+- Upload first goes into a staging area. Only "Apply" copies into the app storage; "Cancel" deletes the staging.
+- The top selected folder (e.g. `Schnittmuster`) is the root and does not become a category. Before importing you choose the target library; if a folder directly below the root is named Nähen, Stricken or Häkeln (sewing, knitting, crochet), its contents are assigned to that library instead.
+
+### Folder rules
+
+| Case | Result |
+| --- | --- |
+| Folder has subfolders | category (nested; existing categories with the same path are reused, also via synonyms like Damen → Frauen, Herren → Männer; list in config/import.php) |
+| PDF directly in a category folder | pattern with one file; filename without extension = title |
+| Folder without subfolders, filenames contain keywords or an image is present | one pattern; folder name = title |
+| Folder without subfolders, no keywords | category with single PDFs (uncertain, switchable in the preview) |
+| Same file already exists (SHA-256) | marked as duplicate, skipped by default |
+| Unsupported files (zip, svg, dxf …) | listed as "skipped" in the preview |
+
+### Filename rules
+
+Case-insensitive; a match is a whole word or separated by spaces or `_ - .`. Umlauts are normalised before comparing (ä → ae, ö → oe, ü → ue, ß → ss), so that e.g. "Naehanleitung" is recognised like "Nähanleitung".
+
+| Keyword in filename | Property |
+| --- | --- |
+| anleitung, nähanleitung, nähbeschreibung, instructions, tutorial | content: instructions |
+| schnitt, schnittbogen, schnittteile | content: pattern sheet |
+| a4, druck, print | format: A4 |
+| a0, copyshop, plotter | format: A0 |
+| letter | format: US Letter |
+| beamer, projektor, projector | format: projector |
+| ebenen, layer, layers | layers: yes |
+| jpg, jpeg, png, webp | image; a name containing cover/titel/title is preferred as cover, otherwise the first |
+
+"schnittmuster" and "pattern" are deliberately not keywords: they name the whole pattern, and shops also use them for combined files (e.g. `schnittmuster-1234.pdf`).
+
+**Content** is determined in this order:
+
+1. Keywords for instructions *and* pattern sheet → combined.
+2. Keyword for exactly one content type → that content type.
+3. No content, but a format in the name, and among the pattern's files there is a recognised instructions file → pattern sheet (e.g. `A0-Wilma Oberstoff.pdf` next to `Mantel Wilma Naehanleitung.pdf`).
+4. Otherwise it is guessed and the file is marked "guessed": only file → combined; several files → pattern sheet; A0 or projector in the name → always pattern sheet. For knitting and crochet → instructions.
+
+**Format:** keyword, otherwise from the PDF, otherwise A4 (not "guessed"). **Layers:** keyword, otherwise from the PDF, otherwise no.
+
+**From the PDF itself** (sewing only, only where the name says nothing; the name always wins, the result stays changeable): the format comes from the size of the first page – a page about 84.1 cm wide is A0 or a plotter roll, an even larger page is for the projector, small pages are A4 or US Letter by their aspect ratio (trimmed ones too). "Has layers" when at least two layers are named like sizes (34, 36 …, XS–XL, 98/104); "Layer1", "Ebene 1" or "019" do not count. An A0 or projector format found this way makes a file without a content keyword a pattern sheet, like the word in the name. Settings in config/import.php.
+
+For knitting and crochet, strickschrift, häkelschrift, chart and diagramm (content: chart) as well as strickanleitung and häkelanleitung (content: instructions) are added; format rules don't apply there. The keywords live in a configuration file so they can be extended without code changes.
+
+**Parts:** Some patterns have files for several parts, e.g. trousers and top of pyjamas, or outer fabric and lining of a coat, often each in several formats. For now there is no field for this: the original name of every file is shown, and files within a group are sorted by it.
+
+### Preview
+
+- Tree table: path, detected type (category / pattern / file), title, category path, file properties, hints.
+- Per folder a switch "is a pattern / is a category"; the preview recalculates immediately.
+- Title, manufacturer and file properties editable directly in the table; manufacturer can be set for several rows at once.
+- Rows can be deselected or moved "to inbox".
+- Hints mark rows but never block the import.
+- Apply runs in one transaction; thumbnails are generated afterwards via the queue.
+
+### Duplicates outside the folder import
+
+When uploading via "+ → Pattern" or "+ → Files to inbox" the app warns but does not prevent: "This file already exists in '…'" with a link. Keep the file or remove it with one click; if kept, both patterns get `possible_duplicate` after saving. Typical resolution: put one pattern into the other's categories as well and delete the other.
+
+### Inbox
+
+Loose files or files set aside during import. Multi-select → "New pattern" (with a suggestion from the filenames) or "Add to existing". The same filename rules suggest the properties.
+
+## Hint system "Nacharbeiten"
+
+Check rules mark patterns that still need tidying up, e.g. a Nadelwerk file just called `12345.pdf`. Hints never block anything and disappear by themselves once the cause is fixed.
+
+| Rule | Trigger | Phase |
+| --- | --- | --- |
+| `cryptic_title` | title is digits only, or patterns like `scan_001`, `IMG_1234`, `download (3)` | 1 |
+| `missing_manufacturer` | no manufacturer | 1 |
+| `missing_cover` | no own image (thumbnail doesn't count) | 1 |
+| `guessed_file_properties` | at least one file with `guessed = true` | 1 |
+| `no_category` | not assigned to any category | 1 |
+| `possible_duplicate` | same checksum or very similar title with the same manufacturer | 1 |
+| `no_files` | pattern has no files | 1 |
+
+- Rules are individual classes behind a shared interface so new ones are easy to add.
+- Recalculated after every save of a pattern and after import.
+- Display: marker in the import preview, hint marker on the tile, list under "Nacharbeiten", filter in the library.
+- A hint can be deliberately dismissed ("really has no manufacturer"); `dismissed_at` remembers that. The dismissal only lasts while the cause exists: once fixed, the hint and its dismissal disappear; if the cause reappears later, it is a new, visible hint.
+- "Nacharbeiten" has a "Show dismissed" filter where a dismissal can be undone.
+- `possible_duplicate` refers to one specific other pattern (`pattern_hints.related_pattern_id`); a new possible duplicate produces a new hint.
+- **Phase 2 – title suggestion:** for `cryptic_title` the app reads the PDF title from the metadata and the text of the first page and offers a suggestion that can be accepted with one click. Never apply automatically. How well this works with real files (e.g. Nadelwerk) has to be tested.
+
+## Design
+
+The interface feels like a well-organised sewing-room cabinet: paper, linen and thread as the base tone, brass and copper as a steampunk accent. The steampunk element stays a hint: usability with 6 GB of patterns always comes first.
+
+### Colours
+
+| Token | Light | Dark | Use |
+| --- | --- | --- | --- |
+| `bg` | Linen #F4EEE3 | Walnut #2A211B | page background |
+| `surface` | Paper #FBF8F2 | Mahogany #3A2E26 | tiles, panels |
+| `ink` | Ink #2B2420 | Thread white #EDE4D6 | text |
+| `brass` | Brass #B08D57 | Brass #C9A56A | primary buttons, active selection, borders |
+| `copper` | Copper #B5653B | Copper #D07A4C | accents, hover |
+| `patina` | Verdigris #3F6B60 | Verdigris #7FB0A3 | links, filter chips |
+| `amber` | Amber #C98A1E | Amber #E0A84A | hints ("Nacharbeiten") |
+| `oxblood` | Oxblood #8C2F2B | Oxblood #E3827A | errors, delete |
+| `on-brass` | Ink #2B2420 | Walnut #2A211B | text and icons on brass |
+
+Never use brass as a text colour on a light background (too little contrast); text on brass is always `on-brass` (in dark mode `ink` on brass would lack contrast). In light mode, use copper and amber only for surfaces, borders and icons, not for body text. All combinations must meet WCAG AA. Light and dark mode from the start; the mode follows the system and can be fixed in the settings.
+
+### Typography
+
+- Headings: a serif with historical character, e.g. Libre Baskerville
+- Body text and controls: a readable sans, e.g. Source Sans 3
+- Measurements, sizes, file formats: a monospace font, e.g. IBM Plex Mono, like the print on a tape measure
+- All fonts under a free licence (OFL) and bundled locally via @fontsource, never via a CDN
+
+### Motifs
+
+- **Seam line:** dashed line (like a stitch) as divider and as frame around selected tiles
+- **Tiles** like pattern envelopes: paper surface, cover on top, small brass corner as accent
+- **Format badges** (A0, projector, layers, hoop size) as small brass plates in the monospace font
+- **Library icons:** custom single-colour SVGs for sewing (small sewing machine), knitting (knitting needles), crochet (crochet hook), embroidery (hoop), plotting (cutting blade)
+- **Hint symbol:** a pin instead of a warning triangle
+- **Progress** during import as a tape measure, loading indicator as a slowly turning gear
+- **Empty states** with a small illustration (spool of thread, pincushion)
+- Subtle paper or linen texture in the background, can be switched off
+
+### Usability comes first
+
+- Adjustable tile size, plus a compact list view for large collections
+- Keyboard shortcuts for search (/), multi-select and navigation in the grid
+- Short animations that can be turned off (respects `prefers-reduced-motion`)
+- Colours, fonts and spacing only via theme tokens (CSS variables, wired into Tailwind) so the theme can be swapped later
+
+## Phases
+
+Release 1 consists of phases 1–5; every phase ends with a running app and green tests so Claude Code can work step by step.
+
+**Ticket slicing:** the phases set the order; the tickets inside are vertical slices from database to UI, each demoable on its own. The first ticket builds the scaffold (Laravel, Tailwind, theme tokens, light/dark, language files) and already delivers "create a pattern with a title and see it as a tile". Every table, seeder and the dummy PDF generator arrive with the first ticket that needs them — not upfront in phase 1.
+
+1. **Scaffold**
+   - Laravel project, SQLite, Tailwind built locally, theme tokens, language files (de, en prepared)
+   - create a first pattern and see it as a tile (tables, seeders and dummy PDF generator follow with the tickets that need them)
+   - Docker Compose for operation (own ticket; development happens locally)
+2. **Manage patterns manually**
+   - Create and edit: library (sewing, knitting, crochet), title, manufacturer, files with properties, images and cover
+   - Library as tile grid, detail page with download and pdf.js preview
+   - Thumbnail of the first PDF page via queue
+3. **Organise and find**
+   - Nested categories, tags, comments
+   - Sidebar, full-text search, filters (category, tag, manufacturer, format, layers)
+4. **Import, inbox, Nacharbeiten**
+   - Folder upload with staging, folder and filename rules, preview with switches, apply
+   - Inbox with combining
+   - Check rules, hint marker, "Nacharbeiten" view, dismissing
+5. **Publishing on GitHub** (still release 1)
+   - English UI complete and switchable, README (`README.md` English, `README.de.md` German) and licence
+6. **Release 2**
+   - Metadata: size range, fabric recommendation, fabric requirement, difficulty, status; for knitting and crochet yarn, yarn amount, needle size, gauge
+   - Title suggestions from PDF content
+   - Optional login
+7. **Release 3: plotting and embroidery**
+   - Plotting and embroidery libraries with their own file properties, format and size variants (see data model, "Release 3: plotting and embroidery")
+8. **Maybe later**
+   - "Merge patterns" (move categories, tags, images, comments, unique files into one pattern)
+   - ZIP import, phone view or app
+
+## CLAUDE.md
+
+The working instructions for Claude Code live in `CLAUDE.md` at the repo root (English). The former template in this place has been merged into it.

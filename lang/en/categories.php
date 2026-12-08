@@ -1,0 +1,43 @@
+<?php
+
+return [
+    'title' => 'Categories',
+    'field' => 'Categories',
+    'field_hint' => '(optional, several possible)',
+    'none' => 'No categories yet.',
+    'show_all' => 'Show all patterns',
+    'expand' => 'Show or hide subcategories of :name',
+    'switch_warning' => '{1} Saving removes the category of the previous library.|[2,*] Saving removes the :count categories of the previous library.',
+    'switch_confirm' => '{1} Switch the library and remove the previous category?|[2,*] Switch the library and remove the :count previous categories?',
+    'fields' => [
+        'parent' => 'Inside',
+        'top_level' => '— top level —',
+        'name_de' => 'Name (German)',
+        'name_en' => 'Name (English)',
+        'name_hint' => 'One name is enough; if the other language is missing, the existing name is shown.',
+    ],
+    'create' => [
+        'title' => 'New category',
+        'save' => 'Create category',
+        'cancel' => 'Cancel',
+        'saved' => 'Category “:name” created.',
+    ],
+    'manage' => [
+        'title' => 'Manage categories',
+        'back' => 'Back to settings',
+        'new' => 'New category',
+        'pattern_count' => '{0} empty|{1} 1 pattern|[2,*] :count patterns',
+        'move_up' => 'Move :name up',
+        'move_down' => 'Move :name down',
+        'add_child' => 'Subcategory',
+        'edit' => 'Edit',
+        'delete' => 'Delete',
+        'delete_confirm' => 'Delete category “:name”?',
+        'save' => 'Save',
+        'cancel' => 'Cancel',
+        'not_empty_patterns' => '{1} “:name” cannot be deleted: it still contains 1 pattern.|[2,*] “:name” cannot be deleted: it still contains :count patterns.',
+        'not_empty_children' => '“:name” cannot be deleted: it still has subcategories. Move or delete them first.',
+        'invalid_parent' => 'Please choose a category of the same library.',
+        'cycle' => 'A category cannot be moved into itself or one of its subcategories.',
+    ],
+];

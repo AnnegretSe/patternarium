@@ -1,0 +1,397 @@
+<?php
+
+namespace App\Import;
+
+use App\Enums\Craft;
+use App\Files\FilePropertySuggester;
+use App\Files\PatternImageStore;
+use App\Files\PdfInspector;
+use App\Models\Category;
+use App\Models\PatternFile;
+use App\Support\SearchText;
+use Collator;
+
+/**
+ * Turns the files of a staging area into an import proposal (SPEC: Import-Entscheidung):
+ *
+ * - the top folder is the root and no category; a folder named after a library directly
+ *   under it (Nähen, Stricken, Häkeln) puts its content into that library;
+ * - a folder with subfolders is a category (an existing one with the same path is reused,
+ *   also through synonyms from config/import.php);
+ * - a folder without subfolders whose filenames contain a keyword, or with an image, is
+ *   one pattern; otherwise it is a category of single PDFs, marked uncertain;
+ * - a PDF directly in a category folder is a pattern with one file;
+ * - files that exist already (SHA-256) are duplicates and skipped; unsupported files
+ *   and images outside a pattern folder are listed as skipped;
+ * - files that were dropped without a folder go to the inbox.
+ *
+ * A folder without subfolders can be forced to be a pattern or a category ($decisions, the
+ * switch in the preview); such folders carry "toggle". Folders with subfolders always
+ * stay categories.
+ *
+ * The plan is plain arrays (it lives in a Livewire component). Node kinds:
+ * root, category, pattern, skipped; see the methods below for their keys. Every node,
+ * file and image has an "id" derived from its path, stable across re-planning, so
+ * corrections in the preview (ImportEdits) survive a switch.
+ */
+final class ImportPlanner
+{
+    /** @var array<string, string> checksum => relative path, for duplicates within the import */
+    private array $seen = [];
+
+    private string $stagingId = '';
+
+    /** @var array<string, string> relative path => sha256 */
+    private array $checksums = [];
+
+    /** @var array<string, string> folder path => "pattern" | "category" */
+    private array $decisions = [];
+
+    public function __construct(
+        private readonly ImportStaging $staging,
+        private readonly FilePropertySuggester $suggester,
+        private readonly PatternImageStore $images,
+        private readonly PdfInspector $inspector,
+    ) {}
+
+    /**
+     * @param  array<string, string>  $decisions  folder path => "pattern" | "category"
+     * @return array{roots: list<array<string, mixed>>, inbox: list<array{path: string, name: string}>}
+     */
+    public function plan(string $stagingId, Craft $craft, array $decisions = []): array
+    {
+        $this->stagingId = $stagingId;
+        $this->seen = [];
+        $this->decisions = $decisions;
+        $paths = $this->staging->files($stagingId);
+        $this->checksums = $this->staging->checksums($stagingId, array_values(array_filter(
+            $paths,
+            fn (string $path) => $this->isSupported($path),
+        )));
+        $tree = $this->tree($paths);
+
+        $roots = [];
+        foreach ($tree['dirs'] as $dir) {
+            $roots[] = $this->root($dir, $this->craftNamed($dir['name']) ?? $craft, allowCraftFolders: true);
+        }
+
+        return [
+            'roots' => $roots,
+            'inbox' => array_map(fn (string $name) => ['id' => self::id('f', $name), 'path' => $name, 'name' => $name], $tree['files']),
+        ];
+    }
+
+    /**
+     * A root (the top folder or a library folder under it): no category of its own. A root
+     * that is a pattern folder by the rules becomes that pattern.
+     *
+     * @param  array{name: string, path: string, dirs: array<string, mixed>, files: list<string>}  $dir
+     */
+    private function root(array $dir, Craft $craft, bool $allowCraftFolders): array
+    {
+        $decision = $this->decide($dir, $craft);
+        if ($decision === 'pattern' && $allowCraftFolders) {
+            return $this->pattern($dir, $craft, []);
+        }
+
+        return [
+            'kind' => 'root',
+            'id' => self::id('n', $dir['path']),
+            'name' => $dir['name'],
+            'path' => $dir['path'],
+            'craft' => $craft->value,
+            'uncertain' => $decision === 'uncertain',
+            // A library folder stays a root; it is no pattern folder of its own.
+            'toggle' => $allowCraftFolders && $dir['dirs'] === [],
+            'children' => $this->contents($dir, $craft, null, false, [], $allowCraftFolders),
+        ];
+    }
+
+    /**
+     * @param  list<string>  $categoryNames  category path of $dir, for display
+     * @return list<array<string, mixed>>
+     */
+    private function contents(array $dir, Craft $craft, ?int $parentId, bool $parentIsNew, array $categoryNames, bool $allowCraftFolders = false): array
+    {
+        $children = [];
+        foreach ($dir['dirs'] as $sub) {
+            $subCraft = $allowCraftFolders ? $this->craftNamed($sub['name']) : null;
+            $children[] = $subCraft
+                ? $this->root($sub, $subCraft, allowCraftFolders: false)
+                : $this->folder($sub, $craft, $parentId, $parentIsNew, $categoryNames);
+        }
+        foreach ($dir['files'] as $name) {
+            $children[] = $this->looseFile($this->join($dir['path'], $name), $name, $craft, $categoryNames);
+        }
+
+        return $children;
+    }
+
+    private function folder(array $dir, Craft $craft, ?int $parentId, bool $parentIsNew, array $categoryNames): array
+    {
+        $decision = $this->decide($dir, $craft);
+        if ($decision === 'pattern') {
+            return $this->pattern($dir, $craft, $categoryNames);
+        }
+
+        $existing = $parentIsNew ? null : $this->existingCategory($craft, $parentId, $dir['name']);
+        $names = [...$categoryNames, $existing?->name ?? $dir['name']];
+
+        return [
+            'kind' => 'category',
+            'id' => self::id('n', $dir['path']),
+            'name' => $dir['name'],
+            'path' => $dir['path'],
+            'craft' => $craft->value,
+            'existing_id' => $existing?->id,
+            'category_path' => implode(' › ', $names),
+            'uncertain' => $decision === 'uncertain',
+            'toggle' => $dir['dirs'] === [],
+            'children' => $this->contents($dir, $craft, $existing?->id, $existing === null, $names),
+        ];
+    }
+
+    /**
+     * "category" (has subfolders, or forced), "pattern" (forced, an image, or a keyword in
+     * the name of a file that is taken over; "plotter.svg" alone makes no pattern) or
+     * "uncertain".
+     */
+    private function decide(array $dir, Craft $craft): string
+    {
+        if ($dir['dirs'] !== []) {
+            return 'category';
+        }
+        $forced = $this->decisions[$dir['path']] ?? null;
+        if ($forced === 'pattern' || $forced === 'category') {
+            return $forced;
+        }
+        foreach ($dir['files'] as $name) {
+            if ($this->images->isImage($name) || ($this->isSupported($name) && $this->suggester->hasKeyword($name, $craft))) {
+                return 'pattern';
+            }
+        }
+
+        return 'uncertain';
+    }
+
+    /** A pattern folder: its files with suggested properties, its images and the cover. */
+    private function pattern(array $dir, Craft $craft, array $categoryNames): array
+    {
+        $files = [];
+        $images = [];
+        $skipped = [];
+        foreach ($dir['files'] as $name) {
+            $path = $this->join($dir['path'], $name);
+            if ($this->images->isImage($name)) {
+                $images[] = ['id' => self::id('i', $path), 'path' => $path, 'name' => $name, 'size' => filesize($this->staging->path($this->stagingId, $path))];
+            } elseif ($this->isSupported($name)) {
+                $files[] = $this->file($path, $name);
+            } else {
+                $skipped[] = $this->skipped($path, $name, 'unsupported');
+            }
+        }
+
+        $properties = $this->suggester->suggest(array_column($files, 'name'), $craft, inspect: $this->inspector(array_column($files, 'path')));
+        foreach ($files as $index => $file) {
+            $files[$index] += [
+                'content_type' => $properties[$index]->contentType->value,
+                'paper_format' => $properties[$index]->paperFormat->value,
+                'has_layers' => $properties[$index]->hasLayers,
+                'guessed' => $properties[$index]->guessed,
+            ];
+        }
+
+        return [
+            'kind' => 'pattern',
+            'id' => self::id('n', $dir['path']),
+            'title' => $dir['name'],
+            'path' => $dir['path'],
+            'toggle' => true,
+            'craft' => $craft->value,
+            'category_path' => implode(' › ', $categoryNames),
+            'files' => $files,
+            'images' => $images,
+            'cover' => $this->images->coverIndex(array_column($images, 'name')),
+            // Every file exists already: the pattern is most likely there.
+            'duplicate' => $files !== [] && array_filter($files, fn (array $file) => $file['duplicate_of'] === null) === [],
+            'children' => $skipped,
+        ];
+    }
+
+    /** A file directly in a category or root folder. */
+    private function looseFile(string $path, string $name, Craft $craft, array $categoryNames): array
+    {
+        if ($this->images->isImage($name)) {
+            return $this->skipped($path, $name, 'image_outside_pattern');
+        }
+        if (! $this->isSupported($name)) {
+            return $this->skipped($path, $name, 'unsupported');
+        }
+
+        $file = $this->file($path, $name);
+        if ($file['duplicate_of'] !== null) {
+            return $this->skipped($path, $name, 'duplicate', $file['duplicate_of']);
+        }
+        $properties = $this->suggester->suggest([$name], $craft, inspect: $this->inspector([$path]))[0];
+
+        return [
+            'kind' => 'pattern',
+            'id' => self::id('n', $path),
+            'title' => pathinfo($name, PATHINFO_FILENAME),
+            'path' => $path,
+            'toggle' => false,
+            'craft' => $craft->value,
+            'category_path' => implode(' › ', $categoryNames),
+            'files' => [$file + [
+                'content_type' => $properties->contentType->value,
+                'paper_format' => $properties->paperFormat->value,
+                'has_layers' => $properties->hasLayers,
+                'guessed' => $properties->guessed,
+            ]],
+            'images' => [],
+            'cover' => null,
+            'duplicate' => false,
+            'children' => [],
+        ];
+    }
+
+    /**
+     * A pattern file with its checksum and, if it exists already, where.
+     *
+     * @return array{id: string, path: string, name: string, size: int, checksum: string, duplicate_of: ?array{id: ?int, title: ?string, path: ?string}}
+     */
+    private function file(string $path, string $name): array
+    {
+        $absolute = $this->staging->path($this->stagingId, $path);
+        $checksum = $this->checksums[$path] ?? hash_file('sha256', $absolute);
+
+        $duplicateOf = null;
+        $existing = PatternFile::with('pattern')->where('checksum_sha256', $checksum)->first();
+        if ($existing) {
+            $duplicateOf = ['id' => $existing->pattern_id, 'title' => $existing->pattern->title, 'path' => null];
+        } elseif (isset($this->seen[$checksum])) {
+            $duplicateOf = ['id' => null, 'title' => null, 'path' => $this->seen[$checksum]];
+        } else {
+            $this->seen[$checksum] = $path;
+        }
+
+        return ['id' => self::id('f', $path), 'path' => $path, 'name' => $name, 'size' => filesize($absolute), 'checksum' => $checksum, 'duplicate_of' => $duplicateOf];
+    }
+
+    /**
+     * The PDF facts of these files by index, read (and remembered in the staging area)
+     * only when the suggester asks.
+     *
+     * @param  list<string>  $paths
+     */
+    private function inspector(array $paths): \Closure
+    {
+        return fn (int $index) => $this->staging->pdfFacts($this->stagingId, $paths[$index], $this->inspector);
+    }
+
+    private function skipped(string $path, string $name, string $reason, ?array $duplicateOf = null): array
+    {
+        return ['kind' => 'skipped', 'id' => self::id('s', $path), 'path' => $path, 'name' => $name, 'reason' => $reason, 'duplicate_of' => $duplicateOf];
+    }
+
+    private function isSupported(string $name): bool
+    {
+        return in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), config('import.supported_extensions'), true);
+    }
+
+    /** The category of this library with this name under $parentId, in either language or via a synonym. */
+    private function existingCategory(Craft $craft, ?int $parentId, string $name): ?Category
+    {
+        $wanted = [self::normalise($name)];
+        foreach (config('import.category_synonyms') as $from => $to) {
+            if (self::normalise($from) === $wanted[0]) {
+                $wanted[] = self::normalise($to);
+            }
+        }
+
+        return Category::query()
+            ->where('craft', $craft)
+            ->where('parent_id', $parentId)
+            ->orderBy('sort_order')
+            ->get()
+            ->first(fn (Category $category) => array_intersect($wanted, [
+                self::normalise((string) $category->name_de),
+                self::normalise((string) $category->name_en),
+            ]) !== []);
+    }
+
+    /** The library a folder is named after (Nähen, Stricken, Häkeln or the English names). */
+    private function craftNamed(string $name): ?Craft
+    {
+        $name = self::normalise($name);
+        foreach (Craft::cases() as $craft) {
+            foreach (['de', 'en'] as $locale) {
+                if (self::normalise(__('crafts.'.$craft->value, locale: $locale)) === $name) {
+                    return $craft;
+                }
+            }
+        }
+
+        return null;
+    }
+
+    private static function normalise(string $text): string
+    {
+        return trim(strtr(SearchText::fold($text), ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss']));
+    }
+
+    /** A short key for a path that Livewire can use in property paths (no dots or slashes). */
+    public static function id(string $prefix, string $path): string
+    {
+        return $prefix.substr(hash('xxh128', $path), 0, 16);
+    }
+
+    private function join(string $dir, string $name): string
+    {
+        return $dir === '' ? $name : "{$dir}/{$name}";
+    }
+
+    /**
+     * Nested folders from relative paths, subfolders and files sorted naturally.
+     * System files (.DS_Store …), hidden files and __MACOSX folders are left out.
+     *
+     * @param  list<string>  $paths
+     */
+    private function tree(array $paths): array
+    {
+        $root = ['name' => '', 'path' => '', 'dirs' => [], 'files' => []];
+        foreach ($paths as $path) {
+            $segments = explode('/', $path);
+            $name = array_pop($segments);
+            if ($this->ignored($name) || in_array('__MACOSX', $segments, true)) {
+                continue;
+            }
+            $node = &$root;
+            foreach ($segments as $segment) {
+                $node['dirs'][$segment] ??= ['name' => $segment, 'path' => $this->join($node['path'], $segment), 'dirs' => [], 'files' => []];
+                $node = &$node['dirs'][$segment];
+            }
+            $node['files'][] = $name;
+            unset($node);
+        }
+
+        return $this->sorted($root);
+    }
+
+    private function sorted(array $dir): array
+    {
+        // Like a file manager: umlauts in place ("Häkeln" before "Hosen"), numbers by value.
+        $collator = new Collator('de');
+        $collator->setAttribute(Collator::NUMERIC_COLLATION, Collator::ON);
+        uksort($dir['dirs'], fn ($a, $b) => $collator->compare((string) $a, (string) $b));
+        $dir['dirs'] = array_values(array_map(fn (array $sub) => $this->sorted($sub), $dir['dirs']));
+        usort($dir['files'], fn ($a, $b) => $collator->compare($a, $b));
+
+        return $dir;
+    }
+
+    private function ignored(string $name): bool
+    {
+        return str_starts_with($name, '.') || in_array(mb_strtolower($name), config('import.ignored_files'), true);
+    }
+}

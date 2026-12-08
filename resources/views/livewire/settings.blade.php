@@ -1,0 +1,54 @@
+<div class="mx-auto max-w-xl">
+    <h1 class="text-3xl">{{ __('settings.title') }}</h1>
+
+    <section class="seam mt-6 rounded-md border-2 bg-surface p-6">
+        <h2 class="text-xl">{{ __('settings.appearance.title') }}</h2>
+
+        <fieldset class="mt-4">
+            <legend class="font-semibold">{{ __('settings.appearance.theme') }}</legend>
+            <div class="mt-2 flex flex-wrap gap-3">
+                @foreach ($themes as $themeOption)
+                    <label
+                        class="flex cursor-pointer items-center gap-2 rounded-md border-2 border-ink/55 px-4 py-2 has-checked:border-brass has-checked:bg-brass has-checked:text-on-brass"
+                    >
+                        <input
+                            type="radio"
+                            name="theme"
+                            value="{{ $themeOption->value }}"
+                            wire:model.live="theme"
+                            class="accent-patina"
+                        >
+                        {{ $themeOption->label() }}
+                    </label>
+                @endforeach
+            </div>
+            <p class="mt-2 text-sm">{{ __('settings.appearance.hint') }}</p>
+        </fieldset>
+
+        <label class="mt-6 flex items-start gap-3">
+            <input type="checkbox" wire:model.live="texture" class="mt-1 size-4 accent-patina">
+            <span>
+                <span class="font-semibold">{{ __('settings.appearance.texture') }}</span>
+                <span class="block text-sm text-ink/75">{{ __('settings.appearance.texture_hint') }}</span>
+            </span>
+        </label>
+    </section>
+
+    <section class="seam mt-6 rounded-md border-2 bg-surface p-6">
+        <h2 class="text-xl">{{ __('settings.collection.title') }}</h2>
+        <ul class="mt-4 space-y-2">
+            <li>
+                <a href="{{ route('categories.index') }}" class="text-patina underline-offset-4 hover:underline" wire:navigate>
+                    {{ __('categories.manage.title') }}
+                </a>
+                <p class="text-sm text-ink/75">{{ __('settings.collection.categories_hint') }}</p>
+            </li>
+            <li>
+                <a href="{{ route('settings.merge') }}" class="text-patina underline-offset-4 hover:underline" wire:navigate>
+                    {{ __('merge.title') }}
+                </a>
+                <p class="text-sm text-ink/75">{{ __('settings.collection.merge_hint') }}</p>
+            </li>
+        </ul>
+    </section>
+</div>

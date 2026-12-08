@@ -1,0 +1,43 @@
+<?php
+
+return [
+    'title' => 'Kategorien',
+    'field' => 'Kategorien',
+    'field_hint' => '(optional, mehrere möglich)',
+    'none' => 'Noch keine Kategorien.',
+    'show_all' => 'Alle Muster zeigen',
+    'expand' => 'Unterkategorien von :name ein- oder ausblenden',
+    'switch_warning' => '{1} Beim Speichern wird die Kategorie der bisherigen Bibliothek entfernt.|[2,*] Beim Speichern werden die :count Kategorien der bisherigen Bibliothek entfernt.',
+    'switch_confirm' => '{1} Bibliothek wechseln und die bisherige Kategorie entfernen?|[2,*] Bibliothek wechseln und die :count bisherigen Kategorien entfernen?',
+    'fields' => [
+        'parent' => 'Liegt in',
+        'top_level' => '— oberste Ebene —',
+        'name_de' => 'Name (Deutsch)',
+        'name_en' => 'Name (Englisch)',
+        'name_hint' => 'Ein Name genügt; fehlt die andere Sprache, wird der vorhandene angezeigt.',
+    ],
+    'create' => [
+        'title' => 'Neue Kategorie',
+        'save' => 'Kategorie anlegen',
+        'cancel' => 'Abbrechen',
+        'saved' => 'Kategorie „:name“ angelegt.',
+    ],
+    'manage' => [
+        'title' => 'Kategorien verwalten',
+        'back' => 'Zurück zu den Einstellungen',
+        'new' => 'Neue Kategorie',
+        'pattern_count' => '{0} leer|{1} 1 Muster|[2,*] :count Muster',
+        'move_up' => ':name nach oben',
+        'move_down' => ':name nach unten',
+        'add_child' => 'Unterkategorie',
+        'edit' => 'Bearbeiten',
+        'delete' => 'Löschen',
+        'delete_confirm' => 'Kategorie „:name“ löschen?',
+        'save' => 'Speichern',
+        'cancel' => 'Abbrechen',
+        'not_empty_patterns' => '{1} „:name“ kann nicht gelöscht werden: Darin liegt noch 1 Muster.|[2,*] „:name“ kann nicht gelöscht werden: Darin liegen noch :count Muster.',
+        'not_empty_children' => '„:name“ kann nicht gelöscht werden: Sie hat noch Unterkategorien. Verschiebe oder lösche sie zuerst.',
+        'invalid_parent' => 'Bitte eine Kategorie derselben Bibliothek wählen.',
+        'cycle' => 'Eine Kategorie kann nicht in sich selbst oder in eine ihrer Unterkategorien verschoben werden.',
+    ],
+];

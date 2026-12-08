@@ -1,0 +1,22 @@
+<?php
+
+return [
+    'title' => 'Einstellungen',
+    'collection' => [
+        'title' => 'Sammlung',
+        'categories_hint' => 'Eigene Kategorien anlegen, umbenennen, verschieben und leere löschen.',
+        'merge_hint' => 'Doppelte Einträge wie „Nadelwerk“ und „nadelwerk Schnittmuster“ zu einem machen.',
+    ],
+    'appearance' => [
+        'title' => 'Darstellung',
+        'theme' => 'Farbmodus',
+        'themes' => [
+            'system' => 'Wie das System',
+            'light' => 'Hell',
+            'dark' => 'Dunkel',
+        ],
+        'hint' => 'Gilt für diesen Browser.',
+        'texture' => 'Papierstruktur im Hintergrund',
+        'texture_hint' => 'Eine feine Leinenstruktur hinter der Seite. Ausschalten, wenn sie stört.',
+    ],
+];

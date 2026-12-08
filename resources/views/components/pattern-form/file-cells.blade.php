@@ -1,0 +1,51 @@
+@props(['key', 'row', 'contentTypes', 'paperFormats', 'showPaperFormats'])
+{{-- Editable property cells of one file row; $key is the Livewire path, e.g. "rows.0" or "existing.2". --}}
+@php($id = str_replace('.', '-', $key))
+<td class="py-2 pr-3 align-top">
+    <span class="break-all">{{ $row['name'] }}</span>
+    <span class="block font-mono text-sm">{{ \Illuminate\Support\Number::fileSize($row['size'], precision: 1) }}</span>
+    @if ($row['guessed'])
+        <span
+            class="mt-1 inline-block rounded-sm bg-amber px-1.5 text-sm text-on-brass"
+            title="{{ __('files.guessed_hint') }}"
+        >{{ __('files.guessed') }}</span>
+    @endif
+</td>
+<td class="py-2 pr-3 align-top">
+    <label for="content-{{ $id }}" class="sr-only">{{ __('files.fields.content_type') }}: {{ $row['name'] }}</label>
+    <select
+        id="content-{{ $id }}"
+        wire:model.live="{{ $key }}.content_type"
+        class="w-full rounded-md border-2 border-ink/55 bg-bg px-2 py-1"
+    >
+        @foreach ($contentTypes as $type)
+            <option value="{{ $type->value }}">{{ $type->label() }}</option>
+        @endforeach
+    </select>
+    @error("{$key}.content_type")
+        <p class="mt-1 text-oxblood">{{ $message }}</p>
+    @enderror
+</td>
+@if ($showPaperFormats)
+    <td class="py-2 pr-3 align-top">
+        <label for="format-{{ $id }}" class="sr-only">{{ __('files.fields.paper_format') }}: {{ $row['name'] }}</label>
+        <select
+            id="format-{{ $id }}"
+            wire:model.live="{{ $key }}.paper_format"
+            class="rounded-md border-2 border-ink/55 bg-bg px-2 py-1 font-mono"
+        >
+            @foreach ($paperFormats as $format)
+                <option value="{{ $format->value }}">{{ $format->label() }}</option>
+            @endforeach
+        </select>
+        @error("{$key}.paper_format")
+            <p class="mt-1 text-oxblood">{{ $message }}</p>
+        @enderror
+    </td>
+    <td class="py-2 pr-3 align-top">
+        <label class="flex items-center gap-2 py-1">
+            <input type="checkbox" wire:model.live="{{ $key }}.has_layers" class="size-4 accent-patina">
+            <span class="sr-only">{{ __('files.fields.has_layers') }}: {{ $row['name'] }}</span>
+        </label>
+    </td>
+@endif

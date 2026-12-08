@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Providers;
+
+use App\Files\FilePropertySuggester;
+use App\Files\PatternImageStore;
+use App\Files\PdfInspector;
+use App\Hints\HintChecker;
+use App\Hints\Rules;
+use App\Support\SearchText;
+use Illuminate\Database\Events\ConnectionEstablished;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Number;
+use Illuminate\Support\ServiceProvider;
+
+class AppServiceProvider extends ServiceProvider
+{
+    /**
+     * Register any application services.
+     */
+    public function register(): void
+    {
+        // Rules of "Nacharbeiten"; a new rule only needs to be added here (and its texts).
+        $this->app->singleton(HintChecker::class, fn () => new HintChecker([
+            new Rules\CrypticTitle,
+            new Rules\MissingManufacturer,
+            new Rules\MissingCover,
+            new Rules\GuessedFileProperties,
+            new Rules\NoCategory,
+            new Rules\NoFiles,
+            new Rules\PossibleDuplicate,
+        ]));
+
+        $this->app->singleton(
+            FilePropertySuggester::class,
+            fn () => new FilePropertySuggester(config('import.keywords')),
+        );
+        $this->app->singleton(
+            PdfInspector::class,
+            fn () => new PdfInspector(config('import.pdf')),
+        );
+        $this->app->singleton(
+            PatternImageStore::class,
+            fn () => new PatternImageStore(config('import.keywords.cover'), config('import.image_extensions')),
+        );
+    }
+
+    /**
+     * Bootstrap any application services.
+     */
+    public function boot(): void
+    {
+        // File sizes and numbers in the UI language (e.g. "1,5 MB").
+        Number::useLocale(app()->getLocale());
+
+        // fold() for umlaut-aware search (App\Support\SearchText).
+        Event::listen(ConnectionEstablished::class, fn (ConnectionEstablished $event) => SearchText::register($event->connection));
+    }
+}

@@ -1,0 +1,40 @@
+# Patternarium with Docker Compose: `docker compose up -d`, then open http://<host>:8080
+# Data: the volumes "patterns" (uploaded files, images, thumbnails, inbox) and "database"
+# (SQLite file and the app key). Back up both; the container itself holds nothing else.
+services:
+  app:
+    build: .
+    image: patternarium:latest
+    restart: unless-stopped
+    ports:
+      - "${PATTERNARIUM_PORT:-8080}:8080"
+    environment:
+      APP_URL: "${APP_URL:-http://localhost:8080}"
+      APP_LOCALE: "${APP_LOCALE:-de}"
+    volumes:
+      - patterns:/var/www/html/storage/app
+      - database:/data
+    healthcheck:
+      test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/up') === false ? 1 : 0);"]
+      interval: 30s
+      timeout: 5s
+      start_period: 20s
+      retries: 3
+
+  worker:
+    image: patternarium:latest
+    command: ["worker"]
+    restart: unless-stopped
+    environment:
+      APP_URL: "${APP_URL:-http://localhost:8080}"
+      APP_LOCALE: "${APP_LOCALE:-de}"
+    volumes:
+      - patterns:/var/www/html/storage/app
+      - database:/data
+    depends_on:
+      app:
+        condition: service_healthy
+
+volumes:
+  patterns:
+  database:
