@@ -106,6 +106,34 @@ describe('the decision tree', function () {
             ->and($plan['roots'][0]['children'][1]['children'][0]['existing_id'])->toBeNull();
     });
 
+    it('reuses existing categories through English synonyms, apostrophes ignored', function (string $folder, string $key) {
+        $plan = plan(["Root/{$folder}/Sub/x.pdf" => 'x']);
+
+        expect($plan['roots'][0]['children'][0]['existing_id'])
+            ->toBe(Category::where(['craft' => 'sewing', 'parent_id' => null, 'key' => $key])->sole()->id);
+    })->with([
+        ['Ladies', 'women'],
+        ["Women's", 'women'],
+        ['Women’s', 'women'],
+        ['Woman', 'women'],
+        ["Men's", 'men'],
+        ['Mens', 'men'],
+        ["Children's", 'kids'],
+        ['Child', 'kids'],
+    ]);
+
+    it('maps synonyms below a category too', function (string $folder, string $key) {
+        $plan = plan(["Root/Women/{$folder}/Sub/x.pdf" => 'x']);
+        $women = Category::where(['craft' => 'sewing', 'key' => 'women'])->sole();
+
+        expect($plan['roots'][0]['children'][0]['children'][0]['existing_id'])
+            ->toBe(Category::where(['craft' => 'sewing', 'parent_id' => $women->id, 'key' => "women.{$key}"])->sole()->id);
+    })->with([
+        ['Pants', 'trousers'],
+        ['Jackets', 'jackets_coats'],
+        ['Mäntel', 'jackets_coats'],
+    ]);
+
     it('takes a pattern folder from an image as well', function () {
         expect(outline(plan([
             'Root/Kat/Mütze/Mütze.pdf' => 'm',

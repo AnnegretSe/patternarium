@@ -33,7 +33,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton(
             FilePropertySuggester::class,
-            fn () => new FilePropertySuggester(config('import.keywords')),
+            fn () => new FilePropertySuggester(config('import.keywords'), config('import.title_stopwords')),
         );
         $this->app->singleton(
             PdfInspector::class,

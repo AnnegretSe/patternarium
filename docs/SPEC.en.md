@@ -77,7 +77,11 @@ On first start a seeder creates a base structure (three audiences plus Bags & Ho
 
 **Release 2 (no columns in advance; the model only must not block this extension — the fields arrive in release 2 with their own migrations):** size range, fabric recommendation, fabric requirement, difficulty, status (done / want to make). For knitting and crochet additionally yarn, yarn amount, needle size and gauge.
 
-**Release 3: plotting and embroidery.** Two more libraries (`plotting`, `embroidery`). Plotter files are mostly SVG, DXF, PNG or Silhouette files. Embroidery files come in machine formats (e.g. PES, DST, JEF, VP3) and often in several hoop sizes per design. For that `pattern_files` will get a field for format and size variant (e.g. 10×10 cm, 13×18 cm). Thumbnails for embroidery formats need their own converters and come last; until then a bundled image serves as cover. So already now: keep `craft` extensible and don't restrict storage and upload to PDF.
+**Release 3: plotting.** One more library (`plotting`). Plotter files are mostly not PDFs but vector or image files: SVG, DXF, PNG or Silhouette files (`.studio3`), often several formats of the same design. For that `pattern_files` gets a field for the file format; thumbnails come from SVG and PNG directly.
+
+**Release 4: embroidery.** A library of its own (`embroidery`) as a release of its own, because embroidery files have more peculiarities: many machine formats (e.g. PES, DST, JEF, VP3, EXP, HUS) and often several hoop sizes per design. For that `pattern_files` will get a field for the size variant (e.g. 10×10 cm, 13×18 cm). Thumbnails for embroidery formats need their own converters; until then a bundled image serves as cover. Planned separately before implementing.
+
+So already now: keep `craft` extensible and don't restrict storage and upload to PDF.
 
 ### Storage locations
 
@@ -143,7 +147,7 @@ Only a folder without subfolders and without keywords is ambiguous; it is marked
 
 | Case | Result |
 | --- | --- |
-| Folder has subfolders | category (nested; existing categories with the same path are reused, also via synonyms like Damen → Frauen, Herren → Männer; list in config/import.php) |
+| Folder has subfolders | category (nested; existing categories with the same path are reused, also via synonyms like Damen/Ladies/Women's → Frauen, Herren/Men's → Männer, Children → Kinder, Pants → Hosen, Jackets/Coats → Jacken & Mäntel; apostrophes do not count; list in config/import.php) |
 | PDF directly in a category folder | pattern with one file; filename without extension = title |
 | Folder without subfolders, filenames contain keywords or an image is present | one pattern; folder name = title |
 | Folder without subfolders, no keywords | category with single PDFs (uncertain, switchable in the preview) |
@@ -152,20 +156,24 @@ Only a folder without subfolders and without keywords is ambiguous; it is marked
 
 ### Filename rules
 
-Case-insensitive; a match is a whole word or separated by spaces or `_ - .`. Umlauts are normalised before comparing (ä → ae, ö → oe, ü → ue, ß → ss), so that e.g. "Naehanleitung" is recognised like "Nähanleitung".
+Case-insensitive; a match is a whole word or separated by spaces or `_ - .`. Umlauts are normalised before comparing (ä → ae, ö → oe, ü → ue, ß → ss), so that e.g. "Naehanleitung" is recognised like "Nähanleitung". Keywords of several words ("copy shop") only match when these words follow each other directly (`Wilma_Copy-Shop.pdf`).
 
 | Keyword in filename | Property |
 | --- | --- |
-| anleitung, nähanleitung, nähbeschreibung, instructions, tutorial | content: instructions |
-| schnitt, schnittbogen, schnittteile | content: pattern sheet |
-| a4, druck, print | format: A4 |
-| a0, copyshop, plotter | format: A0 |
+| anleitung, nähanleitung, nähbeschreibung, instructions, tutorial, guide, manual, booklet | content: instructions |
+| schnitt, schnittbogen, schnittteile, pieces, sheets | content: pattern sheet |
+| beamer, projektor, projector, projection | format: projector |
+| a0, copyshop, copy shop, plotter, large format, wide format | format: A0 |
 | letter | format: US Letter |
-| beamer, projektor, projector | format: projector |
+| a4, druck, print | format: A4 |
 | ebenen, layer, layers | layers: yes |
 | jpg, jpeg, png, webp | image; a name containing cover/titel/title is preferred as cover, otherwise the first |
 
 "schnittmuster" and "pattern" are deliberately not keywords: they name the whole pattern, and shops also use them for combined files (e.g. `schnittmuster-1234.pdf`).
+
+For the **format** the first match in the order of the table wins: projector, A0 and US Letter before the generic "print"/"druck", so `A0 print.pdf` is A0.
+
+The **title suggestion** from the filenames leaves out all keywords, plus "schnittmuster", "pattern", the crafts (nähen, stricken, häkeln, sewing, knitting, crochet), "ebook" and "freebook", numbers and single letters (`config/import.php`, `title_stopwords`).
 
 **Content** is determined in this order:
 
@@ -293,10 +301,15 @@ Release 1 consists of phases 1–5; every phase ends with a running app and gree
    - Metadata: size range, fabric recommendation, fabric requirement, difficulty, status; for knitting and crochet yarn, yarn amount, needle size, gauge
    - Title suggestions from PDF content
    - Optional login
-7. **Release 3: plotting and embroidery**
-   - Plotting and embroidery libraries with their own file properties, format and size variants (see data model, "Release 3: plotting and embroidery")
+   - Design update: a bit more steampunk (details settled when implementing)
+   - An alternative theme "Atelier" (calm and modern, one accent colour), selectable in the settings (light and dark)
+7. **Release 3: plotting**
+   - Plotting library with plotter files (SVG, DXF, PNG, Silhouette), file format as a property and thumbnails (see data model, "Release 3: plotting")
    - Data export and import of the whole collection, e.g. to move from a test installation to the real one
-8. **Maybe later**
+   - Another theme "Garnkorb" (soft, pastel and wool colours)
+8. **Release 4: embroidery**
+   - Embroidery library with machine formats, hoop sizes and its own thumbnails (see data model, "Release 4: embroidery"); planned separately before implementing
+9. **Maybe later**
    - "Merge patterns" (move categories, tags, images, comments, unique files into one pattern)
    - ZIP import, phone view or app
 
