@@ -162,6 +162,7 @@ php artisan test     # Testsuite (Pest)
 - Alle Texte der Oberfläche stehen in `lang/de` und `lang/en`.
 - Farben, Schriften und Abstände kommen aus Theme-Tokens (siehe Abschnitt Gestaltung der Spezifikation). Schriften werden über @fontsource mitgeliefert.
 - Fachbegriffe: [GLOSSARY.md](GLOSSARY.md). Die Arbeit ist als Tickets in `.scratch/release-1/issues/` geplant.
+- Änderungen kommen nur über einen Pull Request nach `main`. GitHub Actions (`.github/workflows/tests.yml`) prüft bei jedem Pull Request Pint, die Tests und den Frontend-Build; erst wenn alles grün ist, wird gemergt.
 
 ## Gebaut mit
 

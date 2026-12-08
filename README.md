@@ -162,6 +162,7 @@ php artisan test     # test suite (Pest)
 - All user interface texts live in `lang/de` and `lang/en`.
 - Colours, fonts and spacing come from theme tokens (see the design section of the specification). Fonts are bundled via @fontsource.
 - Domain vocabulary: [GLOSSARY.md](GLOSSARY.md). Work is planned as tickets in `.scratch/release-1/issues/`.
+- Changes reach `main` only through a pull request. GitHub Actions (`.github/workflows/tests.yml`) runs Pint, the tests and the frontend build on every pull request; it must be green before merging.
 
 ## Built with
 
