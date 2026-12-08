@@ -20,7 +20,7 @@ Eine selbst gehostete Webanwendung für den Browser am PC (ausgelegt auf Maus, T
 
 | Bereich | Wahl | Grund |
 | --- | --- | --- |
-| Backend | PHP 8.3+, Laravel | Uploads, Migrationen, n:m-Beziehungen, Queues eingebaut |
+| Backend | PHP 8.4+, Laravel | Uploads, Migrationen, n:m-Beziehungen, Queues eingebaut |
 | Datenbank | SQLite | eine Datei, kein DB-Server, reicht für eine private Sammlung |
 | Oberfläche | Blade + Livewire (Alpine.js nur für kleine UI-Details), Tailwind (lokal gebaut) | kein schweres SPA, alles mitgeliefert |
 | PDF-Vorschau | pdf.js (lokal eingebunden) | PDFs direkt im Browser ansehen |

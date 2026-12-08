@@ -74,7 +74,7 @@ docker compose start
 
 ### Requirements
 
-- PHP 8.3 or newer with the extensions `pdo_sqlite`, `mbstring`, `xml`, `intl`, `fileinfo` and `imagick`
+- PHP 8.4 or newer with the extensions `pdo_sqlite`, `mbstring`, `xml`, `intl`, `fileinfo` and `imagick`
 - [Ghostscript](https://www.ghostscript.com/) (renders PDF pages for tile images)
 - [Composer](https://getcomposer.org/)
 - Node.js 20.19+ or 22.12+ with npm (only to build the frontend assets)
@@ -162,6 +162,7 @@ php artisan test     # test suite (Pest)
 - All user interface texts live in `lang/de` and `lang/en`.
 - Colours, fonts and spacing come from theme tokens (see the design section of the specification). Fonts are bundled via @fontsource.
 - Domain vocabulary: [GLOSSARY.md](GLOSSARY.md). Work is planned as tickets in `.scratch/release-1/issues/`.
+- Changes reach `main` only through a pull request. GitHub Actions (`.github/workflows/tests.yml`) runs Pint, the tests and the frontend build on every pull request; it must be green before merging.
 
 ## Built with
 

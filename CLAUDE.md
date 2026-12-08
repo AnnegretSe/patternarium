@@ -5,7 +5,7 @@ Full specification: docs/SPEC.md (German, authoritative; English translation in 
 Domain vocabulary: GLOSSARY.md.
 
 ## Stack
-- PHP 8.3+, Laravel, SQLite
+- PHP 8.4+, Laravel, SQLite
 - Blade + Livewire (Alpine.js only for small UI details), Tailwind (built locally)
 - pdf.js bundled locally, Imagick + Ghostscript for thumbnails
 - Laravel Queue (database driver), Docker Compose for deployment
