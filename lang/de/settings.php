@@ -16,6 +16,9 @@ return [
             'dark' => 'Dunkel',
         ],
         'hint' => 'Gilt für diesen Browser.',
+        'language' => 'Sprache',
+        // Each language under its own name, so it can be found in any interface language.
+        'languages' => ['de' => 'Deutsch', 'en' => 'English'],
         'texture' => 'Papierstruktur im Hintergrund',
         'texture_hint' => 'Eine feine Leinenstruktur hinter der Seite. Ausschalten, wenn sie stört.',
     ],

@@ -16,6 +16,9 @@ return [
             'dark' => 'Dark',
         ],
         'hint' => 'Applies to this browser.',
+        'language' => 'Language',
+        // Each language under its own name, so it can be found in any interface language.
+        'languages' => ['de' => 'Deutsch', 'en' => 'English'],
         'texture' => 'Paper texture in the background',
         'texture_hint' => 'A fine linen texture behind the page. Switch it off if it distracts.',
     ],

@@ -25,6 +25,27 @@
             <p class="mt-2 text-sm">{{ __('settings.appearance.hint') }}</p>
         </fieldset>
 
+        <fieldset class="mt-6">
+            <legend class="font-semibold">{{ __('settings.appearance.language') }}</legend>
+            <div class="mt-2 flex flex-wrap gap-3">
+                @foreach ($languages as $languageOption)
+                    <label
+                        lang="{{ $languageOption }}"
+                        class="flex cursor-pointer items-center gap-2 rounded-md border-2 border-ink/55 px-4 py-2 has-checked:border-brass has-checked:bg-brass has-checked:text-on-brass"
+                    >
+                        <input
+                            type="radio"
+                            name="language"
+                            value="{{ $languageOption }}"
+                            wire:model.live="language"
+                            class="accent-patina"
+                        >
+                        {{ __('settings.appearance.languages.'.$languageOption) }}
+                    </label>
+                @endforeach
+            </div>
+        </fieldset>
+
         <label class="mt-6 flex items-start gap-3">
             <input type="checkbox" wire:model.live="texture" class="mt-1 size-4 accent-patina">
             <span>
