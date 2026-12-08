@@ -67,6 +67,15 @@ class Library extends Component
     #[Url]
     public string $hints = '';
 
+    /** Search bar and filter panel are collapsed by default (ticket 27). Not in the URL; the
+     *  Alpine side changes them via $wire, so a re-render never collapses what is open. */
+    public bool $searchOpen = false;
+
+    public bool $filtersOpen = false;
+
+    /** The filters were opened by the search, so closing the search closes them too. */
+    public bool $filtersWithSearch = false;
+
     public string $view = '';
 
     public string $tileSize = '';
@@ -87,6 +96,11 @@ class Library extends Component
     {
         $this->view = LibraryView::fromCookie(request()->cookie(LibraryView::COOKIE))->value;
         $this->tileSize = TileSize::fromCookie(request()->cookie(TileSize::COOKIE))->value;
+
+        // "?search=1" comes from the magnifier in the header; an active search stays visible.
+        $fromMagnifier = request()->query('search') === '1';
+        $this->searchOpen = $fromMagnifier || SearchText::terms($this->q) !== [];
+        $this->filtersOpen = $this->filtersWithSearch = $fromMagnifier;
     }
 
     public function updatedView(): void
@@ -247,6 +261,7 @@ class Library extends Component
             'hintsCount' => $inLibrary()->whereHas('hints', fn ($hints) => $hints->open())->count(),
             'paperFormats' => PaperFormat::cases(),
             'chips' => $this->chips($activeCategory ? $tree->path($activeCategory->id) : [], $activeTag, $activeManufacturer, $activeFormat, $activeLayers, $activeHints),
+            'focusSearch' => request()->query('search') === '1',
             'filtered' => $activeCategory || $activeTag || $activeManufacturer || $activeFormat || $activeLayers || $activeHints || $terms !== [],
         ])->title(__('library.title'));
     }

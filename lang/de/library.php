@@ -4,7 +4,7 @@ return [
     'filters' => [
         'search' => 'Suche',
         'search_placeholder' => 'Titel, Hersteller oder Tag',
-        'search_shortcut' => 'Mit / in die Suche springen',
+        'toggle' => 'Filter',
         'search_chip' => 'Suche: „:term“',
         'any' => 'alle',
         'format' => 'Hat Datei im Format',
@@ -20,6 +20,7 @@ return [
         'view' => 'Ansicht',
         'views' => ['grid' => 'Kacheln', 'list' => 'Liste'],
         'size' => 'Kachelgröße',
+        'size_grid_only' => 'nur bei Kacheln',
         'sizes' => ['small' => 'klein', 'medium' => 'mittel', 'large' => 'groß'],
     ],
     'keyboard_help' => 'Pfeiltasten wechseln das Muster, Enter öffnet, Leertaste oder Strg+Klick wählt aus, Esc hebt die Auswahl auf.',
