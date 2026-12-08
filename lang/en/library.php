@@ -4,7 +4,7 @@ return [
     'filters' => [
         'search' => 'Search',
         'search_placeholder' => 'Title, manufacturer or tag',
-        'search_shortcut' => 'Press / to jump into the search',
+        'toggle' => 'Filters',
         'search_chip' => 'Search: “:term”',
         'any' => 'any',
         'format' => 'Has a file in format',
@@ -20,6 +20,7 @@ return [
         'view' => 'View',
         'views' => ['grid' => 'Tiles', 'list' => 'List'],
         'size' => 'Tile size',
+        'size_grid_only' => 'tiles only',
         'sizes' => ['small' => 'small', 'medium' => 'medium', 'large' => 'large'],
     ],
     'keyboard_help' => 'Arrow keys move between patterns, Enter opens, Space or Ctrl+click selects, Esc clears the selection.',

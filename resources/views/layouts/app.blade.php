@@ -31,6 +31,7 @@
             </div>
 
             <div class="flex items-center gap-2">
+                <x-search-button />
                 <x-plus-menu />
 
                 <a

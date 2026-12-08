@@ -4,6 +4,10 @@ return [
     'app_name' => 'Patternarium',
     'skip_to_content' => 'Skip to content',
     'settings' => 'Settings',
+    'search' => [
+        'open' => 'Search',
+        'hint' => 'Search (key /)',
+    ],
     'plus' => [
         'open' => 'Add new',
         'pattern' => 'Pattern',

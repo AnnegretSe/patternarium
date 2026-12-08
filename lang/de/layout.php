@@ -4,6 +4,10 @@ return [
     'app_name' => 'Patternarium',
     'skip_to_content' => 'Zum Inhalt springen',
     'settings' => 'Einstellungen',
+    'search' => [
+        'open' => 'Suchen',
+        'hint' => 'Suchen (Taste /)',
+    ],
     'plus' => [
         'open' => 'Neu anlegen',
         'pattern' => 'Muster',

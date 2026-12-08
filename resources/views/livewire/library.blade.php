@@ -48,69 +48,136 @@
         </nav>
 
         <div>
-            {{-- Search and filters; "/" anywhere on the page jumps into the search. --}}
+            {{-- Ticket 27: the controls row keeps its place in both views. The search bar opens from
+                 the magnifier in the header (which also opens the filters); the funnel shows the
+                 filters on their own. Behaviour: resources/js/library-search.js. --}}
+            @php($hasControls = $patterns->isNotEmpty() || $filtered)
             <div
-                class="mb-4 flex flex-wrap items-end gap-3"
-                x-on:keydown.slash.window="if (! ['INPUT', 'TEXTAREA', 'SELECT'].includes($event.target.tagName) && ! $event.target.isContentEditable) { $event.preventDefault(); $refs.search.focus() }"
+                data-library-search
+                x-data="librarySearch({ focus: @js($focusSearch) })"
+                x-on:open-search.window="openSearch()"
+                x-on:toggle-search.window="toggleSearch()"
+                x-effect="$dispatch('search-state', { open: $wire.searchOpen })"
             >
-                <div class="min-w-56 grow">
-                    <label for="search" class="text-sm font-semibold">{{ __('library.filters.search') }}</label>
-                    <div class="relative mt-1">
+                @if ($hasControls)
+                    <div class="mb-4 flex flex-wrap items-center gap-4" data-display-controls>
+                        <button
+                            type="button"
+                            data-filter-toggle
+                            aria-controls="filter-panel"
+                            x-bind:aria-expanded="$wire.filtersOpen.toString()"
+                            aria-expanded="{{ $filtersOpen ? 'true' : 'false' }}"
+                            x-on:click="toggleFilters()"
+                            class="flex items-center gap-1.5 rounded-md border-2 border-ink/55 px-3 py-1 text-sm aria-expanded:border-brass aria-expanded:bg-brass aria-expanded:text-on-brass"
+                        >
+                            <x-icons.funnel class="size-4" />
+                            {{ __('library.filters.toggle') }}
+                        </button>
+
+                        <div class="ms-auto flex flex-wrap items-center gap-4">
+                            <fieldset class="flex items-center gap-2">
+                                <legend class="sr-only">{{ __('library.display.view') }}</legend>
+                                @foreach ($views as $viewOption)
+                                    <label class="cursor-pointer rounded-md border-2 border-ink/55 px-3 py-1 text-sm has-checked:border-brass has-checked:bg-brass has-checked:text-on-brass has-focus-visible:outline-2 has-focus-visible:outline-patina">
+                                        <input type="radio" name="library-view" value="{{ $viewOption->value }}" wire:model.live="view" class="sr-only">
+                                        {{ $viewOption->label() }}
+                                    </label>
+                                @endforeach
+                            </fieldset>
+                            {{-- Stays in the list view (disabled) so nothing moves when switching. --}}
+                            @php($isList = $libraryView === \App\Enums\LibraryView::List)
+                            <div class="flex items-center gap-2">
+                                <label for="tile-size" @class(['text-sm font-semibold', 'text-ink/75' => $isList])>
+                                    {{ __('library.display.size') }}
+                                    @if ($isList)
+                                        <span class="font-normal">({{ __('library.display.size_grid_only') }})</span>
+                                    @endif
+                                </label>
+                                <select id="tile-size" @disabled($isList) wire:model.live="tileSize" class="rounded-md border-2 border-ink/55 bg-bg px-2 py-1 text-sm disabled:opacity-60">
+                                    @foreach ($tileSizes as $sizeOption)
+                                        <option value="{{ $sizeOption->value }}">{{ $sizeOption->label() }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                @endif
+
+                {{-- The filters sit below the search field. --}}
+                <div
+                    class="mb-4 flex flex-col gap-3"
+                    x-show="$wire.searchOpen || $wire.filtersOpen"
+                    @style(['display: none' => ! $searchOpen && ! $filtersOpen])
+                >
+                    <div
+                        x-show="$wire.searchOpen"
+                        data-search-bar="{{ $searchOpen ? 'open' : 'closed' }}"
+                        @style(['display: none' => ! $searchOpen])
+                    >
+                        <label for="search" class="text-sm font-semibold">{{ __('library.filters.search') }}</label>
                         <input
                             id="search"
                             type="search"
                             x-ref="search"
                             wire:model.live.debounce.300ms="q"
+                            x-on:keydown.escape="if ($event.target.value === '') closeSearch()"
                             placeholder="{{ __('library.filters.search_placeholder') }}"
                             autocomplete="off"
-                            class="block w-full rounded-md border-2 border-ink/55 bg-bg px-3 py-1.5 pe-9 focus:border-brass"
+                            class="mt-1 block w-full rounded-md border-2 border-ink/55 bg-bg px-3 py-1.5 focus:border-brass"
                         >
-                        <kbd class="pointer-events-none absolute end-2 top-1/2 -translate-y-1/2 rounded border border-ink/55 px-1.5 font-mono text-sm text-ink/75" title="{{ __('library.filters.search_shortcut') }}">/</kbd>
+                    </div>
+
+                    <div
+                        id="filter-panel"
+                        class="flex flex-wrap items-end gap-3"
+                        x-show="$wire.filtersOpen"
+                        data-filter-panel="{{ $filtersOpen ? 'open' : 'closed' }}"
+                        @style(['display: none' => ! $filtersOpen])
+                    >
+                        @if ($manufacturers->isNotEmpty())
+                            <div>
+                                <label for="filter-manufacturer" class="text-sm font-semibold">{{ __('manufacturers.field') }}</label>
+                                <select id="filter-manufacturer" wire:model.live="manufacturer" class="mt-1 block rounded-md border-2 border-ink/55 bg-bg px-2 py-1.5">
+                                    <option value="">{{ __('library.filters.any') }}</option>
+                                    @foreach ($manufacturers as $manufacturerOption)
+                                        <option value="{{ $manufacturerOption->id }}">{{ $manufacturerOption->name }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endif
+
+                        <label class="flex items-center gap-2 py-2">
+                            <input
+                                type="checkbox"
+                                @checked($hints === '1')
+                                x-on:change="$wire.set('hints', $event.target.checked ? '1' : '')"
+                                class="size-4 accent-patina"
+                            >
+                            {{ __('library.filters.hints') }}
+                        </label>
+
+                        @if ($showFileFilters)
+                            <div>
+                                <label for="filter-format" class="text-sm font-semibold">{{ __('library.filters.format') }}</label>
+                                <select id="filter-format" wire:model.live="format" class="mt-1 block rounded-md border-2 border-ink/55 bg-bg px-2 py-1.5 font-mono">
+                                    <option value="">{{ __('library.filters.any') }}</option>
+                                    @foreach ($paperFormats as $paperFormat)
+                                        <option value="{{ $paperFormat->value }}">{{ $paperFormat->label() }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                            <label class="flex items-center gap-2 py-2">
+                                <input
+                                    type="checkbox"
+                                    @checked($layers === '1')
+                                    x-on:change="$wire.set('layers', $event.target.checked ? '1' : '')"
+                                    class="size-4 accent-patina"
+                                >
+                                {{ __('library.filters.layers') }}
+                            </label>
+                        @endif
                     </div>
                 </div>
-
-                @if ($manufacturers->isNotEmpty())
-                    <div>
-                        <label for="filter-manufacturer" class="text-sm font-semibold">{{ __('manufacturers.field') }}</label>
-                        <select id="filter-manufacturer" wire:model.live="manufacturer" class="mt-1 block rounded-md border-2 border-ink/55 bg-bg px-2 py-1.5">
-                            <option value="">{{ __('library.filters.any') }}</option>
-                            @foreach ($manufacturers as $manufacturerOption)
-                                <option value="{{ $manufacturerOption->id }}">{{ $manufacturerOption->name }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                @endif
-
-                <label class="flex items-center gap-2 py-2">
-                    <input
-                        type="checkbox"
-                        @checked($hints === '1')
-                        x-on:change="$wire.set('hints', $event.target.checked ? '1' : '')"
-                        class="size-4 accent-patina"
-                    >
-                    {{ __('library.filters.hints') }}
-                </label>
-
-                @if ($showFileFilters)
-                    <div>
-                        <label for="filter-format" class="text-sm font-semibold">{{ __('library.filters.format') }}</label>
-                        <select id="filter-format" wire:model.live="format" class="mt-1 block rounded-md border-2 border-ink/55 bg-bg px-2 py-1.5 font-mono">
-                            <option value="">{{ __('library.filters.any') }}</option>
-                            @foreach ($paperFormats as $paperFormat)
-                                <option value="{{ $paperFormat->value }}">{{ $paperFormat->label() }}</option>
-                            @endforeach
-                        </select>
-                    </div>
-                    <label class="flex items-center gap-2 py-2">
-                        <input
-                            type="checkbox"
-                            @checked($layers === '1')
-                            x-on:change="$wire.set('layers', $event.target.checked ? '1' : '')"
-                            class="size-4 accent-patina"
-                        >
-                        {{ __('library.filters.layers') }}
-                    </label>
-                @endif
             </div>
 
             @if ($chips !== [])
@@ -195,28 +262,7 @@
             @else
                 <p class="sr-only" role="status">{{ trans_choice('library.filters.count', $patterns->count()) }}</p>
 
-                <div class="mb-4 flex flex-wrap items-center justify-end gap-4" data-display-controls>
-                    <fieldset class="flex items-center gap-2">
-                        <legend class="sr-only">{{ __('library.display.view') }}</legend>
-                        @foreach ($views as $viewOption)
-                            <label class="cursor-pointer rounded-md border-2 border-ink/55 px-3 py-1 text-sm has-checked:border-brass has-checked:bg-brass has-checked:text-on-brass has-focus-visible:outline-2 has-focus-visible:outline-patina">
-                                <input type="radio" name="library-view" value="{{ $viewOption->value }}" wire:model.live="view" class="sr-only">
-                                {{ $viewOption->label() }}
-                            </label>
-                        @endforeach
-                    </fieldset>
-                    @if ($libraryView === \App\Enums\LibraryView::Grid)
-                        <div class="flex items-center gap-2">
-                            <label for="tile-size" class="text-sm font-semibold">{{ __('library.display.size') }}</label>
-                            <select id="tile-size" wire:model.live="tileSize" class="rounded-md border-2 border-ink/55 bg-bg px-2 py-1 text-sm">
-                                @foreach ($tileSizes as $sizeOption)
-                                    <option value="{{ $sizeOption->value }}">{{ $sizeOption->label() }}</option>
-                                @endforeach
-                            </select>
-                        </div>
-                    @endif
-                    <p class="w-full text-end text-sm text-ink/75" id="keyboard-help">{{ __('library.keyboard_help') }}</p>
-                </div>
+                <p class="mb-2 text-end text-sm text-ink/75" id="keyboard-help">{{ __('library.keyboard_help') }}</p>
 
                 {{-- Arrow keys move between patterns, Enter opens, Space or Ctrl+click selects, Esc clears. --}}
                 <div

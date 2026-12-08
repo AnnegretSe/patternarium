@@ -73,10 +73,6 @@ describe('search', function () {
         library()->set('q', 'wilma')->assertSee('Mantel Wilma')->assertDontSee('Bluse Frieda');
     });
 
-    it('can be focused with the slash key', function () {
-        library()->assertSeeHtml('x-on:keydown.slash.window');
-    });
-
     it('respects the selected library', function () {
         Pattern::factory()->create(['craft' => Craft::Knitting, 'title' => 'Mantel gestrickt']);
 
