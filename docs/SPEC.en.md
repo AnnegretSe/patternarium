@@ -77,7 +77,11 @@ On first start a seeder creates a base structure (three audiences plus Bags & Ho
 
 **Release 2 (no columns in advance; the model only must not block this extension — the fields arrive in release 2 with their own migrations):** size range, fabric recommendation, fabric requirement, difficulty, status (done / want to make). For knitting and crochet additionally yarn, yarn amount, needle size and gauge.
 
-**Release 3: plotting and embroidery.** Two more libraries (`plotting`, `embroidery`). Plotter files are mostly SVG, DXF, PNG or Silhouette files. Embroidery files come in machine formats (e.g. PES, DST, JEF, VP3) and often in several hoop sizes per design. For that `pattern_files` will get a field for format and size variant (e.g. 10×10 cm, 13×18 cm). Thumbnails for embroidery formats need their own converters and come last; until then a bundled image serves as cover. So already now: keep `craft` extensible and don't restrict storage and upload to PDF.
+**Release 3: plotting.** One more library (`plotting`). Plotter files are mostly not PDFs but vector or image files: SVG, DXF, PNG or Silhouette files (`.studio3`), often several formats of the same design. For that `pattern_files` gets a field for the file format; thumbnails come from SVG and PNG directly.
+
+**Release 4: embroidery.** A library of its own (`embroidery`) as a release of its own, because embroidery files have more peculiarities: many machine formats (e.g. PES, DST, JEF, VP3, EXP, HUS) and often several hoop sizes per design. For that `pattern_files` will get a field for the size variant (e.g. 10×10 cm, 13×18 cm). Thumbnails for embroidery formats need their own converters; until then a bundled image serves as cover. Planned separately before implementing.
+
+So already now: keep `craft` extensible and don't restrict storage and upload to PDF.
 
 ### Storage locations
 
@@ -297,10 +301,15 @@ Release 1 consists of phases 1–5; every phase ends with a running app and gree
    - Metadata: size range, fabric recommendation, fabric requirement, difficulty, status; for knitting and crochet yarn, yarn amount, needle size, gauge
    - Title suggestions from PDF content
    - Optional login
-7. **Release 3: plotting and embroidery**
-   - Plotting and embroidery libraries with their own file properties, format and size variants (see data model, "Release 3: plotting and embroidery")
+   - Design update: a bit more steampunk (details settled when implementing)
+   - An alternative theme "Atelier" (calm and modern, one accent colour), selectable in the settings (light and dark)
+7. **Release 3: plotting**
+   - Plotting library with plotter files (SVG, DXF, PNG, Silhouette), file format as a property and thumbnails (see data model, "Release 3: plotting")
    - Data export and import of the whole collection, e.g. to move from a test installation to the real one
-8. **Maybe later**
+   - Another theme "Garnkorb" (soft, pastel and wool colours)
+8. **Release 4: embroidery**
+   - Embroidery library with machine formats, hoop sizes and its own thumbnails (see data model, "Release 4: embroidery"); planned separately before implementing
+9. **Maybe later**
    - "Merge patterns" (move categories, tags, images, comments, unique files into one pattern)
    - ZIP import, phone view or app
 

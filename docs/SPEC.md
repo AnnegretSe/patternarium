@@ -77,7 +77,11 @@ Ein Seeder legt beim ersten Start eine Grundstruktur an (drei Zielgruppen plus T
 
 **Release 2 (keine Spalten auf Vorrat; das Modell darf diese Erweiterung nur nicht verbauen, die Felder kommen in Release 2 mit eigenen Migrationen):** Größenbereich, Stoffempfehlung, Stoffverbrauch, Schwierigkeit, Status (fertig / will ich machen). Für Stricken und Häkeln zusätzlich Garn, Garnmenge, Nadelstärke und Maschenprobe.
 
-**Release 3: Plotten und Sticken.** Zwei weitere Bibliotheken (`plotting`, `embroidery`). Plotterdateien sind meist SVG, DXF, PNG oder Silhouette-Dateien. Stickdateien kommen in Maschinenformaten (z. B. PES, DST, JEF, VP3) und oft in mehreren Rahmengrößen pro Motiv. Dafür bekommt `pattern_files` dann ein Feld für Format und Größenvariante (z. B. 10×10 cm, 13×18 cm). Vorschaubilder für Stickformate brauchen eigene Konverter und kommen zuletzt; bis dahin dient ein mitgeliefertes Bild als Cover. Schon jetzt gilt deshalb: `craft` erweiterbar halten und Speicher und Upload nicht auf PDF beschränken.
+**Release 3: Plotten.** Eine weitere Bibliothek (`plotting`). Plotterdateien sind meist keine PDFs, sondern Vektor- oder Bilddateien: SVG, DXF, PNG oder Silhouette-Dateien (`.studio3`), oft mehrere Formate desselben Motivs. Dafür bekommt `pattern_files` ein Feld für das Dateiformat; Vorschaubilder entstehen aus SVG und PNG direkt.
+
+**Release 4: Sticken.** Eine eigene Bibliothek (`embroidery`) als eigenes Release, weil Stickdateien mehr Eigenheiten haben: viele Maschinenformate (z. B. PES, DST, JEF, VP3, EXP, HUS) und oft mehrere Rahmengrößen pro Motiv. Dafür bekommt `pattern_files` dann ein Feld für die Größenvariante (z. B. 10×10 cm, 13×18 cm). Vorschaubilder für Stickformate brauchen eigene Konverter; bis dahin dient ein mitgeliefertes Bild als Cover. Wird vor der Umsetzung eigens geplant.
+
+Schon jetzt gilt deshalb: `craft` erweiterbar halten und Speicher und Upload nicht auf PDF beschränken.
 
 ### Speicherorte
 
@@ -297,10 +301,15 @@ Release 1 besteht aus den Phasen 1–5; jede Phase endet mit lauffähiger App un
    - Metadaten: Größenbereich, Stoffempfehlung, Stoffverbrauch, Schwierigkeit, Status; für Stricken und Häkeln Garn, Garnmenge, Nadelstärke, Maschenprobe
    - Titelvorschläge aus PDF-Inhalt
    - Optionaler Login
-7. **Release 3: Plotten und Sticken**
-   - Bibliotheken Plotten und Sticken mit eigenen Datei-Eigenschaften, Format und Größenvarianten (siehe Datenmodell, „Release 3: Plotten und Sticken“)
+   - Design-Update: etwas mehr Steampunk (Details werden bei der Umsetzung geklärt)
+   - Ein alternatives Theme „Atelier“ (ruhig und modern, eine Akzentfarbe), in den Einstellungen wählbar (hell und dunkel)
+7. **Release 3: Plotten**
+   - Bibliothek Plotten mit Plotterdateien (SVG, DXF, PNG, Silhouette), Dateiformat als Eigenschaft und Vorschaubildern (siehe Datenmodell, „Release 3: Plotten“)
    - Datenexport und -import der ganzen Sammlung, z. B. um von einer Test-Installation in die echte umzuziehen
-8. **Später vielleicht**
+   - Weiteres Theme „Garnkorb“ (weich, Pastell- und Wollfarben)
+8. **Release 4: Sticken**
+   - Bibliothek Sticken mit Maschinenformaten, Rahmengrößen und eigenen Vorschaubildern (siehe Datenmodell, „Release 4: Sticken“); wird vor der Umsetzung eigens geplant
+9. **Später vielleicht**
    - „Muster zusammenführen“ (Kategorien, Tags, Bilder, Kommentare, eindeutige Dateien in ein Muster übernehmen)
    - ZIP-Import, Handy-Ansicht oder App
 
