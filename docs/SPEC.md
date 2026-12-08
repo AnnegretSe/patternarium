@@ -98,7 +98,7 @@ Docker bindet nur `storage/app` und die Datenbank als Volumes ein; beides zusamm
 | Bibliothek | Kachelraster mit Kachelbild, Titel, Hersteller; Warnsymbol bei offenen Hinweisen |
 | Seitenleiste | Kategorienbaum (aufklappbar), darunter Eingang und Nacharbeiten mit Anzahl |
 | Filter und Suche | Volltextsuche über Titel, Hersteller, Tags; Filter nach Kategorie, Tag, Hersteller, Dateiformat (z. B. „hat Beamer-Datei“), Ebenen |
-| Detailseite | Cover groß, Titel, Hersteller, Kategorien, Tags, Notizen; Dateien gruppiert nach Inhalt mit Format- und Ebenen-Badges; Download und PDF-Vorschau (pdf.js); Bildergalerie; Kommentare |
+| Detailseite | Links das Cover (etwa ein Drittel der Breite, per Klick groß). Daneben von oben: Bibliothek und Kategorien als schmale Zeile (Links in die Bibliothek), Titel, Hersteller, „Bearbeiten“, Tags, „Nacharbeiten“ (eingeklappt, mit Anzahl). Darunter Dateien gruppiert nach Inhalt mit Format- und Ebenen-Badges, Download und PDF-Vorschau (pdf.js); dann Kommentare; dann Bildergalerie; ganz unten unauffällig „Löschen“ |
 | Anlegen / Bearbeiten | Aufruf über einen immer sichtbaren „+“-Knopf in der Kopfleiste. Bibliothek wählbar (vorbelegt mit der gerade gewählten Bibliothek; bei „Alle“ Pflichtauswahl), Titel, Hersteller (mit Autovervollständigung oder neu), Kategorien, Tags, Dateien und Bilder per Drag & Drop oder „Durchsuchen…“, Eigenschaften je Datei (aus den Dateinamen-Regeln vorgeschlagen, änderbar), Cover festlegen. Speichern legt das Muster direkt an, ohne Vorschau-Tabelle |
 | Import | Ordner hochladen, Vorschau-Tabelle prüfen, übernehmen (siehe Import) |
 | Eingang | lose Dateien; mehrere auswählen und zu neuem oder bestehendem Muster zusammenfassen |
@@ -219,7 +219,7 @@ Prüfregeln markieren Schnittmuster, die noch aufgeräumt werden sollten, etwa e
 - Ein Hinweis kann bewusst ausgeblendet werden („hat wirklich keinen Hersteller“); `dismissed_at` merkt sich das. Das Ausblenden gilt nur, solange die Ursache besteht: Ist sie behoben, verschwindet der Hinweis samt Ausblendung; tritt sie später wieder auf, ist es ein neuer, sichtbarer Hinweis.
 - „Nacharbeiten“ hat einen Filter „Ausgeblendete zeigen“, dort lässt sich das Ausblenden rückgängig machen.
 - `possible_duplicate` bezieht sich auf ein konkretes anderes Muster (`pattern_hints.related_pattern_id`); eine neue mögliche Dublette ergibt einen neuen Hinweis.
-- **Phase 2 – Titelvorschlag:** Bei `cryptic_title` liest die App den PDF-Titel aus den Metadaten und den Text der ersten Seite und bietet einen Vorschlag an, der mit einem Klick übernommen wird. Nie automatisch übernehmen. Wie gut das bei echten Dateien (z. B. Nadelwerk) klappt, muss getestet werden.
+- **Phase 2 – Titelvorschlag:** Die App liest den PDF-Titel aus den Metadaten und den Text der ersten Seite, und zwar aus der Datei, die als Anleitung (oder kombiniert) erkannt ist. Daraus bietet sie einen Vorschlag an, der mit einem Klick übernommen wird: in „Nacharbeiten“ beim Hinweis `cryptic_title` und im Formular „Bearbeiten“ bei jedem Muster, wenn der Vorschlag vom Titel abweicht. Die Kacheln zeigen nur den Titel. Nie automatisch übernehmen. Wie gut das bei echten Dateien (z. B. Nadelwerk) klappt, muss getestet werden.
 
 ## Gestaltung
 
@@ -295,6 +295,7 @@ Release 1 besteht aus den Phasen 1–5; jede Phase endet mit lauffähiger App un
    - Optionaler Login
 7. **Release 3: Plotten und Sticken**
    - Bibliotheken Plotten und Sticken mit eigenen Datei-Eigenschaften, Format und Größenvarianten (siehe Datenmodell, „Release 3: Plotten und Sticken“)
+   - Datenexport und -import der ganzen Sammlung, z. B. um von einer Test-Installation in die echte umzuziehen
 8. **Später vielleicht**
    - „Muster zusammenführen“ (Kategorien, Tags, Bilder, Kommentare, eindeutige Dateien in ein Muster übernehmen)
    - ZIP-Import, Handy-Ansicht oder App

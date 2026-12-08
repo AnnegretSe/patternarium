@@ -63,6 +63,9 @@ class ShowPattern extends Component
         app(HintChecker::class)->refresh($this->pattern);
     }
 
+    /** "Nacharbeiten" box on the detail page: collapsed by default (ticket 28). */
+    public bool $hintsOpen = false;
+
     public string $commentBody = '';
 
     /** Typed tag; Enter adds it at once (SPEC wish, ticket 25). */
