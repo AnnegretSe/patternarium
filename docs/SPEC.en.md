@@ -98,7 +98,7 @@ Docker mounts only `storage/app` and the database as volumes; together they are 
 | Library | tile grid with tile image, title, manufacturer; hint marker when there are open hints |
 | Sidebar | category tree (collapsible), below it Inbox and Nacharbeiten with counts |
 | Filter and search | full-text search over title, manufacturer, tags; filters by category, tag, manufacturer, file format (e.g. "has projector file"), layers |
-| Detail page | large cover, title, manufacturer, categories, tags, notes; files grouped by content with format and layer badges; download and PDF preview (pdf.js); image gallery; comments |
+| Detail page | cover on the left (about a third of the width, enlarges on click). Next to it from the top: library and categories as a slim line (links into the library), title, manufacturer, "Edit", tags, "Nacharbeiten" (collapsed, with count). Below: files grouped by content with format and layer badges, download and PDF preview (pdf.js); then comments; then image gallery; at the very bottom an inconspicuous "Delete" |
 | Create / edit | opened via an always-visible "+" button in the header. Library selectable (preset to the currently selected library; required choice under "All"), title, manufacturer (autocomplete or new), categories, tags, files and images via drag & drop or "Browse…", properties per file (suggested by the filename rules, editable), set cover. Saving creates the pattern directly, without a preview table |
 | Import | upload a folder, check the preview table, apply (see Import) |
 | Inbox | loose files; select several and combine them into a new or existing pattern |
@@ -219,7 +219,7 @@ Check rules mark patterns that still need tidying up, e.g. a Nadelwerk file just
 - A hint can be deliberately dismissed ("really has no manufacturer"); `dismissed_at` remembers that. The dismissal only lasts while the cause exists: once fixed, the hint and its dismissal disappear; if the cause reappears later, it is a new, visible hint.
 - "Nacharbeiten" has a "Show dismissed" filter where a dismissal can be undone.
 - `possible_duplicate` refers to one specific other pattern (`pattern_hints.related_pattern_id`); a new possible duplicate produces a new hint.
-- **Phase 2 – title suggestion:** for `cryptic_title` the app reads the PDF title from the metadata and the text of the first page and offers a suggestion that can be accepted with one click. Never apply automatically. How well this works with real files (e.g. Nadelwerk) has to be tested.
+- **Phase 2 – title suggestion:** the app reads the PDF title from the metadata and the text of the first page of the file recognised as instructions (or combined). From that it offers a suggestion that can be accepted with one click: in "Nacharbeiten" with the `cryptic_title` hint, and in the edit form for every pattern whose suggestion differs from its title. Tiles show only the title. Never apply automatically. How well this works with real files (e.g. Nadelwerk) has to be tested.
 
 ## Design
 
@@ -295,6 +295,7 @@ Release 1 consists of phases 1–5; every phase ends with a running app and gree
    - Optional login
 7. **Release 3: plotting and embroidery**
    - Plotting and embroidery libraries with their own file properties, format and size variants (see data model, "Release 3: plotting and embroidery")
+   - Data export and import of the whole collection, e.g. to move from a test installation to the real one
 8. **Maybe later**
    - "Merge patterns" (move categories, tags, images, comments, unique files into one pattern)
    - ZIP import, phone view or app

@@ -1,25 +1,54 @@
 <div class="mx-auto max-w-5xl" x-data="{ enlarged: null }" x-on:keydown.escape.window="enlarged = null">
-    <div class="flex flex-col gap-6 sm:flex-row sm:items-start">
-        @if ($pattern->coverImage)
-            <img
-                data-pattern-cover
-                src="{{ route('images.show', [$pattern->coverImage, 'large']) }}"
-                alt="{{ $pattern->coverImage->original_name }}"
-                class="w-full max-w-xs rounded-md bg-surface shadow-sm ring-1 ring-ink/10"
+    {{-- Ticket 28: cover on the left (about a third), next to it library and categories,
+         title, manufacturer, edit, tags and the collapsed hints. Below: files, comments,
+         images; delete sits at the very bottom. --}}
+    @php
+        $coverSrc = match (true) {
+            $pattern->coverImage !== null => route('images.show', [$pattern->coverImage, 'large']),
+            $pattern->thumbnail_status === \App\Enums\ThumbnailStatus::Ready => route('patterns.thumbnail', ['pattern' => $pattern, 'v' => $pattern->thumbnail_updated_at?->timestamp]),
+            default => null,
+        };
+        $coverName = $pattern->coverImage?->original_name ?? $pattern->title;
+    @endphp
+    <div @class(['grid items-start gap-8', 'sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]' => $coverSrc])>
+        @if ($coverSrc)
+            <button
+                type="button"
+                class="block overflow-hidden rounded-md bg-surface shadow-sm ring-1 ring-ink/10 hover:ring-copper"
+                x-on:click="enlarged = @js(['src' => $coverSrc, 'name' => $coverName, 'original' => $pattern->coverImage ? route('images.show', [$pattern->coverImage, 'original']) : $coverSrc])"
+                title="{{ __('images.open_named', ['name' => $coverName]) }}"
             >
-        @elseif ($pattern->thumbnail_status === \App\Enums\ThumbnailStatus::Ready)
-            <img
-                data-pattern-cover
-                src="{{ route('patterns.thumbnail', ['pattern' => $pattern, 'v' => $pattern->thumbnail_updated_at?->timestamp]) }}"
-                alt=""
-                class="w-full max-w-xs rounded-md bg-surface shadow-sm ring-1 ring-ink/10"
-            >
+                <img
+                    data-pattern-cover
+                    src="{{ $coverSrc }}"
+                    alt="{{ $pattern->coverImage?->original_name ?? '' }}"
+                    class="w-full"
+                >
+            </button>
         @endif
 
         <div>
-            <p class="flex items-center gap-2">
-                <x-craft-icon :craft="$pattern->craft" class="size-5" />
-                {{ $pattern->craft->label() }}
+            <p data-pattern-context class="flex flex-wrap items-center gap-x-2 gap-y-1 text-ink/75">
+                <span class="flex items-center gap-1.5">
+                    <x-craft-icon :craft="$pattern->craft" class="size-5" />
+                    {{ $pattern->craft->label() }}
+                </span>
+                @if ($categoryPaths !== [])
+                    <span class="sr-only">{{ __('categories.title') }}:</span>
+                    @foreach ($categoryPaths as $path)
+                        <span aria-hidden="true">·</span>
+                        <a
+                            href="{{ route('library', ['category' => last($path)->id]) }}"
+                            class="rounded underline-offset-4 hover:text-patina hover:underline"
+                            wire:navigate
+                        >
+                            @foreach ($path as $step)
+                                @unless ($loop->first) <span aria-hidden="true">→</span><span class="sr-only">/</span> @endunless
+                                {{ $step->name }}
+                            @endforeach
+                        </a>
+                    @endforeach
+                @endif
             </p>
             <h1 class="mt-1 text-3xl">{{ $pattern->title }}</h1>
             @if ($pattern->manufacturer)
@@ -28,58 +57,27 @@
                     {{ $pattern->manufacturer->name }}
                 </p>
             @endif
-            @if ($categoryPaths !== [])
-                <div class="mt-3">
-                    <h2 class="sr-only">{{ __('categories.title') }}</h2>
-                    <ul class="flex flex-wrap gap-2">
-                        @foreach ($categoryPaths as $path)
-                            <li>
-                                <a
-                                    href="{{ route('library', ['category' => last($path)->id]) }}"
-                                    class="seam inline-block rounded-md border-2 px-2 py-0.5 text-sm hover:border-copper hover:text-patina"
-                                    wire:navigate
-                                >
-                                    @foreach ($path as $step)
-                                        @unless ($loop->first) <span aria-hidden="true">→</span><span class="sr-only">/</span> @endunless
-                                        {{ $step->name }}
-                                    @endforeach
-                                </a>
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-            @if ($hints->isNotEmpty())
-                <div class="mt-4 rounded-md border-s-4 border-amber bg-surface px-4 py-3" aria-labelledby="hints-heading">
-                    <h2 id="hints-heading" class="flex items-center gap-2 font-sans font-semibold">
-                        <x-icons.pin class="size-4 text-amber" />{{ __('hints.title') }}
-                    </h2>
-                    <ul class="mt-1 space-y-1">
-                        @foreach ($hints as $hint)
-                            <li wire:key="hint-{{ $hint->id }}" class="flex flex-wrap items-center gap-x-3">
-                                <span class="grow"><x-hint-label :hint="$hint" /></span>
-                                <button type="button" wire:click="dismissHint({{ $hint->id }})" class="rounded px-2 py-0.5 text-sm text-patina hover:bg-bg" title="{{ __('hints.dismiss_hint') }}">
-                                    {{ __('hints.dismiss') }}
-                                </button>
-                            </li>
-                        @endforeach
-                    </ul>
-                </div>
-            @endif
-            <div class="mt-3" data-pattern-tags>
+
+            <a
+                href="{{ route('patterns.edit', $pattern) }}"
+                class="mt-4 inline-block rounded-md bg-brass px-4 py-1.5 font-semibold text-on-brass hover:ring-2 hover:ring-copper"
+                wire:navigate
+            >{{ __('patterns.edit.action') }}</a>
+
+            <div class="mt-5" data-pattern-tags>
                 <h2 class="sr-only">{{ __('tags.title') }}</h2>
                 <ul class="flex flex-wrap items-center gap-2">
                     @foreach ($tags as $tag)
-                        <li wire:key="pattern-tag-{{ $tag->id }}" class="flex items-center rounded-full text-sm ring-1 ring-ink/20 hover:ring-copper">
+                        <li wire:key="pattern-tag-{{ $tag->id }}" class="flex items-center rounded-full ring-1 ring-ink/20 hover:ring-copper">
                             <a
                                 href="{{ route('library', ['tag' => $tag->id]) }}"
-                                class="py-0.5 ps-3 pe-1 hover:text-patina"
+                                class="py-1 ps-3.5 pe-1 hover:text-patina"
                                 wire:navigate
                             >{{ $tag->name }}</a>
                             <button
                                 type="button"
                                 wire:click="removeTag({{ $tag->id }})"
-                                class="rounded-full px-1.5 text-oxblood hover:bg-bg"
+                                class="me-1 rounded-full px-1.5 text-oxblood hover:bg-bg"
                                 title="{{ __('tags.remove', ['name' => $tag->name]) }}"
                             >
                                 <span aria-hidden="true">✕</span>
@@ -98,7 +96,7 @@
                                 maxlength="100"
                                 autocomplete="off"
                                 placeholder="{{ __('tags.add_placeholder') }}"
-                                class="w-40 rounded-full border-2 border-ink/55 bg-bg px-3 py-0.5 text-sm focus:border-brass"
+                                class="w-44 rounded-full border-2 border-ink/55 bg-bg px-3.5 py-1 focus:border-brass"
                                 @error('tagInput') aria-invalid="true" aria-describedby="detail-tag-error" @enderror
                             >
                             <datalist id="detail-tag-suggestions">
@@ -106,7 +104,7 @@
                                     <option value="{{ $suggestion }}"></option>
                                 @endforeach
                             </datalist>
-                            <button type="submit" class="rounded-full border-2 border-brass px-2 text-sm hover:bg-bg" title="{{ __('tags.add_to_pattern') }}">
+                            <button type="submit" class="rounded-full border-2 border-brass px-2.5 py-0.5 hover:bg-bg" title="{{ __('tags.add_to_pattern') }}">
                                 <span aria-hidden="true">+</span>
                                 <span class="sr-only">{{ __('tags.add_to_pattern') }}</span>
                             </button>
@@ -118,46 +116,44 @@
                 @enderror
             </div>
 
-            <div class="mt-4 flex flex-wrap items-center gap-3">
-                <a
-                    href="{{ route('patterns.edit', $pattern) }}"
-                    class="rounded-md bg-brass px-4 py-1.5 font-semibold text-on-brass hover:ring-2 hover:ring-copper"
-                    wire:navigate
-                >{{ __('patterns.edit.action') }}</a>
-                <div x-data="{ asking: false, toInbox: false }" class="contents">
-                    <button
-                        type="button"
-                        x-on:click="asking = true; $nextTick(() => $refs.confirmDelete.focus())"
-                        x-show="! asking"
-                        class="rounded-md border-2 border-oxblood px-4 py-1 text-oxblood hover:bg-bg"
-                    >{{ __('patterns.delete.action') }}</button>
-                    <div
-                        x-cloak
-                        x-show="asking"
-                        x-on:keydown.escape="asking = false"
-                        role="alertdialog"
-                        aria-labelledby="delete-question"
-                        class="w-full rounded-md border-2 border-oxblood bg-surface p-4"
+            @if ($hints->isNotEmpty())
+                {{-- Collapsed by default; open/closed lives in $wire so re-renders keep it. --}}
+                <div class="mt-5 rounded-md border-s-4 border-amber bg-surface px-4 py-2" data-pattern-hints>
+                    <h2 class="font-sans font-semibold">
+                        <button
+                            type="button"
+                            class="flex w-full items-center gap-2 py-1 text-start"
+                            aria-controls="pattern-hints"
+                            aria-expanded="{{ $hintsOpen ? 'true' : 'false' }}"
+                            x-bind:aria-expanded="$wire.hintsOpen.toString()"
+                            x-on:click="$wire.hintsOpen = ! $wire.hintsOpen"
+                        >
+                            <x-icons.pin class="size-4 text-amber" />
+                            {{ __('hints.title') }}
+                            <span data-hints-count="{{ $hints->count() }}" class="rounded-full bg-bg px-2 font-mono text-sm ring-1 ring-ink/20">{{ $hints->count() }}</span>
+                            <svg viewBox="0 0 16 16" class="ms-auto size-4 transition-transform" x-bind:class="$wire.hintsOpen && 'rotate-90'" aria-hidden="true">
+                                <path d="M6 3l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" />
+                            </svg>
+                        </button>
+                    </h2>
+                    <ul
+                        id="pattern-hints"
+                        class="mb-1 mt-1 space-y-1"
+                        x-show="$wire.hintsOpen"
+                        data-hints-list="{{ $hintsOpen ? 'open' : 'closed' }}"
+                        @style(['display: none' => ! $hintsOpen])
                     >
-                        <p id="delete-question">{{ __('patterns.delete.confirm', ['title' => $pattern->title]) }}</p>
-                        <label class="mt-2 flex items-center gap-2" data-delete-to-inbox>
-                            <input type="checkbox" x-model="toInbox" class="size-4 accent-patina">
-                            {{ __('patterns.delete.to_inbox') }}
-                        </label>
-                        <div class="mt-3 flex flex-wrap gap-3">
-                            <button
-                                type="button"
-                                x-ref="confirmDelete"
-                                x-on:click="$wire.deletePattern(toInbox)"
-                                class="rounded-md bg-oxblood px-4 py-1.5 font-semibold text-surface hover:opacity-90"
-                            >{{ __('patterns.delete.confirm_action') }}</button>
-                            <button type="button" x-on:click="asking = false" class="text-patina underline-offset-4 hover:underline">
-                                {{ __('patterns.delete.cancel') }}
-                            </button>
-                        </div>
-                    </div>
+                        @foreach ($hints as $hint)
+                            <li wire:key="hint-{{ $hint->id }}" class="flex flex-wrap items-center gap-x-3">
+                                <span class="grow"><x-hint-label :hint="$hint" /></span>
+                                <button type="button" wire:click="dismissHint({{ $hint->id }})" class="rounded px-2 py-0.5 text-sm text-patina hover:bg-bg" title="{{ __('hints.dismiss_hint') }}">
+                                    {{ __('hints.dismiss') }}
+                                </button>
+                            </li>
+                        @endforeach
+                    </ul>
                 </div>
-            </div>
+            @endif
         </div>
     </div>
 
@@ -205,6 +201,55 @@
         @empty
             <p class="mt-2">{{ __('files.none') }}</p>
         @endforelse
+    </section>
+
+    <section aria-labelledby="comments-heading" class="seam mt-6 rounded-md border-2 bg-surface p-6">
+        <h2 id="comments-heading" class="text-xl">{{ __('comments.title') }}</h2>
+
+        <form wire:submit="addComment" class="mt-4" novalidate>
+            <label for="comment-body" class="sr-only">{{ __('comments.field') }}</label>
+            <textarea
+                id="comment-body"
+                wire:model="commentBody"
+                rows="3"
+                maxlength="5000"
+                placeholder="{{ __('comments.placeholder') }}"
+                class="block w-full rounded-md border-2 border-ink/55 bg-bg px-3 py-2 focus:border-brass"
+                @error('commentBody') aria-invalid="true" aria-describedby="comment-error" @enderror
+            ></textarea>
+            @error('commentBody')
+                <p id="comment-error" class="mt-2 text-oxblood">{{ $message }}</p>
+            @enderror
+            <div class="mt-2 flex justify-end">
+                <button type="submit" class="rounded-md bg-brass px-4 py-1.5 font-semibold text-on-brass hover:ring-2 hover:ring-copper">
+                    {{ __('comments.save') }}
+                </button>
+            </div>
+        </form>
+
+        @if ($comments->isEmpty())
+            <p class="mt-4 text-ink/75">{{ __('comments.none') }}</p>
+        @else
+            <ul class="mt-4 space-y-3">
+                @foreach ($comments as $comment)
+                    <li wire:key="comment-{{ $comment->id }}" class="seam border-t-2 pt-3">
+                        <div class="flex items-baseline justify-between gap-3">
+                            <time datetime="{{ $comment->created_at->toIso8601String() }}" class="font-mono text-sm text-ink/75">
+                                {{ $comment->created_at->locale(app()->getLocale())->isoFormat('LL') }}
+                            </time>
+                            <button
+                                type="button"
+                                wire:click="deleteComment({{ $comment->id }})"
+                                wire:confirm="{{ __('comments.delete_confirm') }}"
+                                class="rounded px-2 py-1 text-sm text-oxblood hover:bg-bg"
+                            >{{ __('comments.delete') }}</button>
+                        </div>
+                        {{-- Escaped as usual; whitespace-pre-line keeps the line breaks. --}}
+                        <p class="mt-1 whitespace-pre-line break-words">{{ $comment->body }}</p>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
     </section>
 
     <section aria-labelledby="images-heading" class="seam mt-6 rounded-md border-2 bg-surface p-6">
@@ -274,54 +319,39 @@
         @enderror
     </section>
 
-    <section aria-labelledby="comments-heading" class="seam mt-6 rounded-md border-2 bg-surface p-6">
-        <h2 id="comments-heading" class="text-xl">{{ __('comments.title') }}</h2>
-
-        <form wire:submit="addComment" class="mt-4" novalidate>
-            <label for="comment-body" class="sr-only">{{ __('comments.field') }}</label>
-            <textarea
-                id="comment-body"
-                wire:model="commentBody"
-                rows="3"
-                maxlength="5000"
-                placeholder="{{ __('comments.placeholder') }}"
-                class="block w-full rounded-md border-2 border-ink/55 bg-bg px-3 py-2 focus:border-brass"
-                @error('commentBody') aria-invalid="true" aria-describedby="comment-error" @enderror
-            ></textarea>
-            @error('commentBody')
-                <p id="comment-error" class="mt-2 text-oxblood">{{ $message }}</p>
-            @enderror
-            <div class="mt-2 flex justify-end">
-                <button type="submit" class="rounded-md bg-brass px-4 py-1.5 font-semibold text-on-brass hover:ring-2 hover:ring-copper">
-                    {{ __('comments.save') }}
+    <div x-data="{ asking: false, toInbox: false }" class="seam mt-10 flex flex-col items-end gap-3 border-t-2 pt-4" data-pattern-delete>
+        <button
+            type="button"
+            x-on:click="asking = true; $nextTick(() => $refs.confirmDelete.focus())"
+            x-show="! asking"
+            class="rounded px-2 py-1 text-sm text-oxblood underline-offset-4 hover:bg-bg hover:underline"
+        >{{ __('patterns.delete.action') }}</button>
+        <div
+            x-cloak
+            x-show="asking"
+            x-on:keydown.escape="asking = false"
+            role="alertdialog"
+            aria-labelledby="delete-question"
+            class="w-full rounded-md border-2 border-oxblood bg-surface p-4"
+        >
+            <p id="delete-question">{{ __('patterns.delete.confirm', ['title' => $pattern->title]) }}</p>
+            <label class="mt-2 flex items-center gap-2" data-delete-to-inbox>
+                <input type="checkbox" x-model="toInbox" class="size-4 accent-patina">
+                {{ __('patterns.delete.to_inbox') }}
+            </label>
+            <div class="mt-3 flex flex-wrap gap-3">
+                <button
+                    type="button"
+                    x-ref="confirmDelete"
+                    x-on:click="$wire.deletePattern(toInbox)"
+                    class="rounded-md bg-oxblood px-4 py-1.5 font-semibold text-surface hover:opacity-90"
+                >{{ __('patterns.delete.confirm_action') }}</button>
+                <button type="button" x-on:click="asking = false" class="text-patina underline-offset-4 hover:underline">
+                    {{ __('patterns.delete.cancel') }}
                 </button>
             </div>
-        </form>
-
-        @if ($comments->isEmpty())
-            <p class="mt-4 text-ink/75">{{ __('comments.none') }}</p>
-        @else
-            <ul class="mt-4 space-y-3">
-                @foreach ($comments as $comment)
-                    <li wire:key="comment-{{ $comment->id }}" class="seam border-t-2 pt-3">
-                        <div class="flex items-baseline justify-between gap-3">
-                            <time datetime="{{ $comment->created_at->toIso8601String() }}" class="font-mono text-sm text-ink/75">
-                                {{ $comment->created_at->locale(app()->getLocale())->isoFormat('LL') }}
-                            </time>
-                            <button
-                                type="button"
-                                wire:click="deleteComment({{ $comment->id }})"
-                                wire:confirm="{{ __('comments.delete_confirm') }}"
-                                class="rounded px-2 py-1 text-sm text-oxblood hover:bg-bg"
-                            >{{ __('comments.delete') }}</button>
-                        </div>
-                        {{-- Escaped as usual; whitespace-pre-line keeps the line breaks. --}}
-                        <p class="mt-1 whitespace-pre-line break-words">{{ $comment->body }}</p>
-                    </li>
-                @endforeach
-            </ul>
-        @endif
-    </section>
+        </div>
+    </div>
 
     {{-- Enlarged image --}}
     <div
