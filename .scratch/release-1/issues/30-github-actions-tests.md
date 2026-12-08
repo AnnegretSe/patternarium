@@ -14,8 +14,8 @@
 - [x] Composer- und npm-Cache, damit ein Lauf schnell bleibt
 - [x] Ein klar benannter Job, der als Pflicht-Check gewählt werden kann
 - [x] README (EN + DE), Abschnitt Entwicklung: kurzer Hinweis auf die Prüfung und den Ablauf über Pull Requests
-- [ ] Anleitung für den User: Ruleset für `main` auf GitHub einrichten (Pull Request nötig, Status-Check muss grün sein, kein Force-Push). Das stellt der User selbst ein.
-- [ ] Erster Pull Request mit grünem Lauf
+- [x] Anleitung für den User: Ruleset für `main` auf GitHub einrichten (Pull Request nötig, Status-Check muss grün sein, kein Force-Push). Das stellt der User selbst ein.
+- [x] Erster Pull Request mit grünem Lauf
 
 ## Comments
 
