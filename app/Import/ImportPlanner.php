@@ -337,7 +337,8 @@ final class ImportPlanner
 
     private static function normalise(string $text): string
     {
-        return trim(strtr(SearchText::fold($text), ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss']));
+        // Apostrophes are dropped, so "Women's" (also with ’) compares like "womens".
+        return trim(strtr(SearchText::fold($text), ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss', "'" => '', '’' => '']));
     }
 
     /** A short key for a path that Livewire can use in property paths (no dots or slashes). */

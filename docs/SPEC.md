@@ -143,7 +143,7 @@ Nur ein Ordner ohne Unterordner und ohne Schlüsselwörter ist unklar; er wird m
 
 | Fall | Ergebnis |
 | --- | --- |
-| Ordner hat Unterordner | Kategorie (verschachtelt, bestehende Kategorien mit gleichem Pfad werden wiederverwendet, auch über Synonyme wie Damen → Frauen, Herren → Männer; Liste in config/import.php) |
+| Ordner hat Unterordner | Kategorie (verschachtelt, bestehende Kategorien mit gleichem Pfad werden wiederverwendet, auch über Synonyme wie Damen/Ladies/Women's → Frauen, Herren/Men's → Männer, Children → Kinder, Pants → Hosen, Jackets/Coats → Jacken & Mäntel; Apostrophe zählen nicht; Liste in config/import.php) |
 | PDF direkt in einem Kategorie-Ordner | Schnittmuster mit einer Datei; Dateiname ohne Endung = Titel |
 | Ordner ohne Unterordner, Dateinamen enthalten Schlüsselwörter oder ein Bild liegt dabei | ein Schnittmuster; Ordnername = Titel |
 | Ordner ohne Unterordner, keine Schlüsselwörter | Kategorie mit Einzel-PDFs (unsicher, in der Vorschau umschaltbar) |
@@ -152,20 +152,24 @@ Nur ein Ordner ohne Unterordner und ohne Schlüsselwörter ist unklar; er wird m
 
 ### Dateinamen-Regeln
 
-Groß-/Kleinschreibung egal, Treffer als ganzes Wort oder durch Leerzeichen, `_ - .` getrennt. Umlaute werden vor dem Vergleich angeglichen (ä → ae, ö → oe, ü → ue, ß → ss), damit z. B. „Naehanleitung“ wie „Nähanleitung“ erkannt wird.
+Groß-/Kleinschreibung egal, Treffer als ganzes Wort oder durch Leerzeichen, `_ - .` getrennt. Umlaute werden vor dem Vergleich angeglichen (ä → ae, ö → oe, ü → ue, ß → ss), damit z. B. „Naehanleitung“ wie „Nähanleitung“ erkannt wird. Schlüsselwörter aus mehreren Wörtern („copy shop“) treffen nur, wenn diese Wörter direkt aufeinander folgen (`Wilma_Copy-Shop.pdf`).
 
 | Schlüsselwort im Dateinamen | Eigenschaft |
 | --- | --- |
-| anleitung, nähanleitung, nähbeschreibung, instructions, tutorial | Inhalt: Anleitung |
-| schnitt, schnittbogen, schnittteile | Inhalt: Schnittbogen |
-| a4, druck, print | Format: A4 |
-| a0, copyshop, plotter | Format: A0 |
+| anleitung, nähanleitung, nähbeschreibung, instructions, tutorial, guide, manual, booklet | Inhalt: Anleitung |
+| schnitt, schnittbogen, schnittteile, pieces, sheets | Inhalt: Schnittbogen |
+| beamer, projektor, projector, projection | Format: Beamer |
+| a0, copyshop, copy shop, plotter, large format, wide format | Format: A0 |
 | letter | Format: US-Letter |
-| beamer, projektor, projector | Format: Beamer |
+| a4, druck, print | Format: A4 |
 | ebenen, layer, layers | Ebenen: ja |
 | jpg, jpeg, png, webp | Bild; Name mit cover/titel/title wird bevorzugt Cover, sonst das erste |
 
 „schnittmuster“ und „pattern“ sind bewusst keine Schlüsselwörter: Sie bezeichnen das ganze Muster, und Shops nennen damit auch Kombi-Dateien (z. B. `schnittmuster-1234.pdf`).
+
+Beim **Format** gewinnt das erste passende in der Reihenfolge der Tabelle: Beamer, A0 und US-Letter vor dem allgemeinen „print“/„druck“, `A0 print.pdf` ist also A0.
+
+Der **Titelvorschlag** aus den Dateinamen lässt alle Schlüsselwörter weg, dazu „schnittmuster“, „pattern“, die Handwerke (nähen, stricken, häkeln, sewing, knitting, crochet), „ebook“ und „freebook“, Zahlen und einzelne Buchstaben (`config/import.php`, `title_stopwords`).
 
 **Inhalt** wird in dieser Reihenfolge bestimmt:
 

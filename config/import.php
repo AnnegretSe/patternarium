@@ -6,6 +6,8 @@
  * Keywords match whole words of a filename: words are split at anything that is
  * not a letter or digit (spaces, _ - . and so on). Case does not matter, and
  * umlauts are normalised on both sides (ä → ae, ö → oe, ü → ue, ß → ss).
+ * A keyword of several words ("copy shop") matches when these words follow each
+ * other in the name ("Wilma_Copy-Shop.pdf"), never when they are apart.
  *
  * "schnittmuster" and "pattern" are deliberately missing: they name the whole
  * pattern, and shops use them for combined files too (schnittmuster-1234.pdf).
@@ -15,8 +17,8 @@ return [
     'keywords' => [
 
         'content_type' => [
-            'instructions' => ['anleitung', 'nähanleitung', 'nähbeschreibung', 'instructions', 'tutorial'],
-            'pattern_sheet' => ['schnitt', 'schnittbogen', 'schnittteile'],
+            'instructions' => ['anleitung', 'nähanleitung', 'nähbeschreibung', 'instructions', 'tutorial', 'guide', 'manual', 'booklet'],
+            'pattern_sheet' => ['schnitt', 'schnittbogen', 'schnittteile', 'pieces', 'sheets'],
         ],
 
         // Additional content keywords per library (craft value).
@@ -31,12 +33,14 @@ return [
             ],
         ],
 
-        // Only used for libraries with paper formats (sewing).
+        // Only used for libraries with paper formats (sewing). The first format that
+        // matches wins, so the specific ones come before the generic "print"/"druck":
+        // "A0 print.pdf" is A0.
         'paper_format' => [
-            'a4' => ['a4', 'druck', 'print'],
-            'a0' => ['a0', 'copyshop', 'plotter'],
+            'projector' => ['beamer', 'projektor', 'projector', 'projection'],
+            'a0' => ['a0', 'copyshop', 'copy shop', 'plotter', 'large format', 'wide format'],
             'us_letter' => ['letter'],
-            'projector' => ['beamer', 'projektor', 'projector'],
+            'a4' => ['a4', 'druck', 'print'],
         ],
 
         'layers' => ['ebenen', 'layer', 'layers'],
@@ -45,6 +49,14 @@ return [
         // otherwise the first image becomes the cover.
         'cover' => ['cover', 'titel', 'title'],
 
+    ],
+
+    // Words the title suggestion leaves out besides all keywords above, numbers and
+    // single letters: generic words, the crafts and shop labels.
+    'title_stopwords' => [
+        'schnittmuster', 'pattern',
+        'nähen', 'stricken', 'häkeln', 'sewing', 'knitting', 'crochet',
+        'ebook', 'freebook',
     ],
 
     // Reading the PDF itself where the filename says nothing about format or layers
@@ -71,10 +83,25 @@ return [
     'ignored_files' => ['.ds_store', 'thumbs.db', 'desktop.ini'],
 
     // Folder import: a folder with the key's name reuses the category named like the
-    // value (both lower case; compared with umlauts and case folded).
+    // value, in German or English (both lower case; compared with umlauts and case
+    // folded and apostrophes removed, so "Women's" is "womens").
     'category_synonyms' => [
         'damen' => 'frauen',
+        'ladies' => 'frauen',
+        'womens' => 'frauen',
+        'woman' => 'frauen',
         'herren' => 'männer',
+        'mens' => 'männer',
+        'man' => 'männer',
+        'children' => 'kinder',
+        'childrens' => 'kinder',
+        'child' => 'kinder',
+        'babies' => 'baby',
+        'pants' => 'hosen',
+        'jackets' => 'jacken & mäntel',
+        'coats' => 'jacken & mäntel',
+        'jacken' => 'jacken & mäntel',
+        'mäntel' => 'jacken & mäntel',
     ],
 
 ];

@@ -22,8 +22,12 @@ final class FilePropertySuggester
 {
     /**
      * @param  array<string, mixed>  $keywords  config('import.keywords')
+     * @param  list<string>  $titleStopwords  config('import.title_stopwords')
      */
-    public function __construct(private readonly array $keywords) {}
+    public function __construct(
+        private readonly array $keywords,
+        private readonly array $titleStopwords = [],
+    ) {}
 
     /**
      * @param  list<string>  $filenames  original names, in upload order
@@ -151,8 +155,9 @@ final class FilePropertySuggester
     /**
      * A title from the filenames: the words every file shares (a package like
      * "A0-Wilma Oberstoff.pdf", "Wilma Naehanleitung.pdf" gives "Wilma"); without a
-     * shared word, the words of the instructions file or the first file. Keywords,
-     * numbers and single letters are left out. Empty when nothing is left.
+     * shared word, the words of the instructions file or the first file. Keywords (also
+     * those of several words), the title stopwords, numbers and single letters are left
+     * out. Empty when nothing is left.
      *
      * @param  list<string>  $filenames
      */
@@ -162,18 +167,31 @@ final class FilePropertySuggester
             return '';
         }
 
-        $stopwords = ['schnittmuster', 'pattern'];
+        $stopwords = array_map($this->normalise(...), $this->titleStopwords);
+        $phrases = [];
         $keywords = $this->keywords; // array_walk_recursive takes a reference
-        array_walk_recursive($keywords, function (string $keyword) use (&$stopwords) {
-            $stopwords[] = $this->normalise($keyword);
+        array_walk_recursive($keywords, function (string $keyword) use (&$stopwords, &$phrases) {
+            $words = $this->keywordWords($keyword);
+            if (count($words) > 1) {
+                $phrases[] = $words;
+            } else {
+                $stopwords[] = $words[0] ?? '';
+            }
         });
 
-        $titleWords = function (string $filename) use ($stopwords): array {
+        $titleWords = function (string $filename) use ($stopwords, $phrases): array {
             $words = preg_split('/[^\p{L}\p{N}]+/u', pathinfo($filename, PATHINFO_FILENAME), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $normalised = array_map($this->normalise(...), $words);
+            foreach ($phrases as $phrase) {
+                foreach ($this->phrasePositions($normalised, $phrase) as $start) {
+                    array_splice($normalised, $start, count($phrase), array_fill(0, count($phrase), ''));
+                }
+            }
 
-            return array_values(array_filter($words, fn (string $word) => mb_strlen($word) > 1
+            return array_values(array_filter($words, fn (string $word, int $i) => $normalised[$i] !== ''
+                && mb_strlen($word) > 1
                 && ! ctype_digit($word)
-                && ! in_array($this->normalise($word), $stopwords, true)));
+                && ! in_array($normalised[$i], $stopwords, true), ARRAY_FILTER_USE_BOTH));
         };
         $lists = array_map($titleWords, $filenames);
 
@@ -208,12 +226,49 @@ final class FilePropertySuggester
     }
 
     /**
-     * @param  list<string>  $words
+     * Whether any keyword occurs in the words; a keyword of several words only as these
+     * words one after the other.
+     *
+     * @param  list<string>  $words  normalised
      * @param  list<string>  $keywords
      */
     private function hits(array $words, array $keywords): bool
     {
-        return array_intersect($words, array_map($this->normalise(...), $keywords)) !== [];
+        foreach ($keywords as $keyword) {
+            if ($this->phrasePositions($words, $this->keywordWords($keyword)) !== []) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Where the phrase starts in the words.
+     *
+     * @param  list<string>  $words  normalised
+     * @param  list<string>  $phrase  normalised, not empty
+     * @return list<int>
+     */
+    private function phrasePositions(array $words, array $phrase): array
+    {
+        $length = count($phrase);
+        $positions = [];
+        for ($i = 0; $length > 0 && $i + $length <= count($words); $i++) {
+            if (array_slice($words, $i, $length) === $phrase) {
+                $positions[] = $i;
+            }
+        }
+
+        return $positions;
+    }
+
+    /**
+     * @return list<string> the normalised words of a keyword ("copy shop" → copy, shop)
+     */
+    private function keywordWords(string $keyword): array
+    {
+        return preg_split('/[^\p{L}\p{N}]+/u', $this->normalise($keyword), -1, PREG_SPLIT_NO_EMPTY) ?: [];
     }
 
     /**

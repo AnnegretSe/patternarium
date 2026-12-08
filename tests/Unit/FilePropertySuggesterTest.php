@@ -7,7 +7,9 @@ use App\Files\FilePropertySuggester;
 
 function suggester(): FilePropertySuggester
 {
-    return new FilePropertySuggester((require __DIR__.'/../../config/import.php')['keywords']);
+    $config = require __DIR__.'/../../config/import.php';
+
+    return new FilePropertySuggester($config['keywords'], $config['title_stopwords']);
 }
 
 /**
@@ -192,5 +194,53 @@ describe('title suggestion', function () {
         'only keywords' => [['Anleitung.pdf', 'A0.pdf'], ''],
         'umlauts kept' => [['Ärmelschoner_Schnittbogen_A4.pdf'], 'Ärmelschoner'],
         'empty' => [[], ''],
+    ]);
+});
+
+describe('English names (ticket 29)', function () {
+    it('recognises the new content keywords', function (string $name, string $expected) {
+        expect(suggestFor([$name, 'Anleitung.pdf'])[$name])->toBe($expected);
+    })->with([
+        ['Wilma sewing guide.pdf', 'instructions|a4|flat|sure'],
+        ['Wilma manual.pdf', 'instructions|a4|flat|sure'],
+        ['Wilma booklet.pdf', 'instructions|a4|flat|sure'],
+        ['Wilma pattern pieces.pdf', 'pattern_sheet|a4|flat|sure'],
+        ['Wilma sheets.pdf', 'pattern_sheet|a4|flat|sure'],
+    ]);
+
+    it('matches multi-word keywords only as whole, consecutive words', function (string $name, string $format) {
+        expect(suggester()->suggest([$name, 'Anleitung.pdf'], Craft::Sewing)[0]->paperFormat->value)->toBe($format);
+    })->with([
+        'copy shop' => ['Wilma copy shop.pdf', 'a0'],
+        'copy_shop' => ['Wilma_Copy_Shop.pdf', 'a0'],
+        'large format' => ['Wilma large-format.pdf', 'a0'],
+        'wide format' => ['Wilma Wide Format.pdf', 'a0'],
+        'words apart' => ['copy of Wilma shop.pdf', 'a4'],
+        'wrong order' => ['Wilma shop copy.pdf', 'a4'],
+        'projection' => ['Wilma projection.pdf', 'projector'],
+    ]);
+
+    it('lets the specific formats win over the generic print', function (string $name, string $format) {
+        expect(suggester()->suggest([$name, 'Anleitung.pdf'], Craft::Sewing)[0]->paperFormat->value)->toBe($format);
+    })->with([
+        ['Wilma A0 print.pdf', 'a0'],
+        ['Wilma copy shop print.pdf', 'a0'],
+        ['Wilma projector print.pdf', 'projector'],
+        ['Wilma US letter print.pdf', 'us_letter'],
+        ['Wilma Druck Beamer.pdf', 'projector'],
+        ['Wilma print at home.pdf', 'a4'],
+    ]);
+
+    it('leaves craft words, ebook, freebook and multi-word keywords out of the title', function (array $names, string $title) {
+        expect(suggester()->suggestTitle($names))->toBe($title);
+    })->with([
+        'sewing' => [['Sewing Blouse Lotte.pdf'], 'Blouse Lotte'],
+        'knitting' => [['Knitting Hat Wilma.pdf'], 'Hat Wilma'],
+        'crochet' => [['crochet_amigurumi_frieda.pdf'], 'Amigurumi frieda'],
+        'German crafts' => [['Nähen Bluse Lotte.pdf', 'Stricken Häkeln Bluse Lotte.pdf'], 'Bluse Lotte'],
+        'ebook' => [['eBook Bluse Lotte.pdf'], 'Bluse Lotte'],
+        'freebook' => [['Freebook Mütze Wilma.pdf'], 'Mütze Wilma'],
+        'copy shop' => [['Copy Shop Bluse Lotte.pdf'], 'Bluse Lotte'],
+        'copy alone stays' => [['Copy Cat Dress.pdf'], 'Copy Cat Dress'],
     ]);
 });

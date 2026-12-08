@@ -143,7 +143,7 @@ Only a folder without subfolders and without keywords is ambiguous; it is marked
 
 | Case | Result |
 | --- | --- |
-| Folder has subfolders | category (nested; existing categories with the same path are reused, also via synonyms like Damen → Frauen, Herren → Männer; list in config/import.php) |
+| Folder has subfolders | category (nested; existing categories with the same path are reused, also via synonyms like Damen/Ladies/Women's → Frauen, Herren/Men's → Männer, Children → Kinder, Pants → Hosen, Jackets/Coats → Jacken & Mäntel; apostrophes do not count; list in config/import.php) |
 | PDF directly in a category folder | pattern with one file; filename without extension = title |
 | Folder without subfolders, filenames contain keywords or an image is present | one pattern; folder name = title |
 | Folder without subfolders, no keywords | category with single PDFs (uncertain, switchable in the preview) |
@@ -152,20 +152,24 @@ Only a folder without subfolders and without keywords is ambiguous; it is marked
 
 ### Filename rules
 
-Case-insensitive; a match is a whole word or separated by spaces or `_ - .`. Umlauts are normalised before comparing (ä → ae, ö → oe, ü → ue, ß → ss), so that e.g. "Naehanleitung" is recognised like "Nähanleitung".
+Case-insensitive; a match is a whole word or separated by spaces or `_ - .`. Umlauts are normalised before comparing (ä → ae, ö → oe, ü → ue, ß → ss), so that e.g. "Naehanleitung" is recognised like "Nähanleitung". Keywords of several words ("copy shop") only match when these words follow each other directly (`Wilma_Copy-Shop.pdf`).
 
 | Keyword in filename | Property |
 | --- | --- |
-| anleitung, nähanleitung, nähbeschreibung, instructions, tutorial | content: instructions |
-| schnitt, schnittbogen, schnittteile | content: pattern sheet |
-| a4, druck, print | format: A4 |
-| a0, copyshop, plotter | format: A0 |
+| anleitung, nähanleitung, nähbeschreibung, instructions, tutorial, guide, manual, booklet | content: instructions |
+| schnitt, schnittbogen, schnittteile, pieces, sheets | content: pattern sheet |
+| beamer, projektor, projector, projection | format: projector |
+| a0, copyshop, copy shop, plotter, large format, wide format | format: A0 |
 | letter | format: US Letter |
-| beamer, projektor, projector | format: projector |
+| a4, druck, print | format: A4 |
 | ebenen, layer, layers | layers: yes |
 | jpg, jpeg, png, webp | image; a name containing cover/titel/title is preferred as cover, otherwise the first |
 
 "schnittmuster" and "pattern" are deliberately not keywords: they name the whole pattern, and shops also use them for combined files (e.g. `schnittmuster-1234.pdf`).
+
+For the **format** the first match in the order of the table wins: projector, A0 and US Letter before the generic "print"/"druck", so `A0 print.pdf` is A0.
+
+The **title suggestion** from the filenames leaves out all keywords, plus "schnittmuster", "pattern", the crafts (nähen, stricken, häkeln, sewing, knitting, crochet), "ebook" and "freebook", numbers and single letters (`config/import.php`, `title_stopwords`).
 
 **Content** is determined in this order:
 
