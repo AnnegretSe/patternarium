@@ -88,6 +88,9 @@
             @enderror
         </div>
 
+        {{-- Release 2, ticket 04 --}}
+        <x-pattern-form.status-field :statuses="$statuses" />
+
         <fieldset>
             <legend class="font-semibold">{{ __('categories.field') }}</legend>
             <span class="text-sm text-ink/75">{{ __('categories.field_hint') }}</span>

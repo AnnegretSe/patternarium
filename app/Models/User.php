@@ -18,6 +18,14 @@ class User extends Authenticatable
     use HasFactory, Notifiable;
 
     /**
+     * The user everything belongs to while nobody is logged in (release 2). Created once
+     * by a migration; resolve it through App\Support\CurrentUser, not directly.
+     */
+    public const DEFAULT_EMAIL = 'default@patternarium.invalid';
+
+    public const DEFAULT_NAME = 'Patternarium';
+
+    /**
      * Get the attributes that should be cast.
      *
      * @return array<string, string>

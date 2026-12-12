@@ -215,7 +215,7 @@ class Library extends Component
         ));
 
         $patterns = $inView()
-            ->with(['coverImage', 'manufacturer'])
+            ->with(['coverImage', 'manufacturer', 'currentStatus'])
             ->withExists(['hints as has_open_hints' => fn ($hints) => $hints->open()])
             ->when($activeHints, fn ($query) => $query->whereHas('hints', fn ($hints) => $hints->open()))
             ->when($activeTag, fn ($query) => $query->whereHas('tags', fn ($tags) => $tags->whereKey($activeTag->id)))

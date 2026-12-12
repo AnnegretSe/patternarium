@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Categories\CategoryTree;
 use App\Enums\ContentType;
+use App\Enums\PatternStatus;
 use App\Files\PatternImageStore;
 use App\Hints\HintChecker;
 use App\Models\Category;
@@ -51,6 +52,20 @@ class ShowPattern extends Component
         $images->delete($this->pattern->images()->findOrFail($imageId));
         $this->pattern->refresh();
         $this->refreshHints();
+    }
+
+    /**
+     * Release 2, ticket 04: switches the status in place; choosing the current one
+     * again removes it. Unknown values are ignored.
+     */
+    public function setStatus(string $value): void
+    {
+        $status = PatternStatus::tryFrom($value);
+        if ($status === null) {
+            return;
+        }
+
+        $this->pattern->setStatus($this->pattern->status === $status ? null : $status);
     }
 
     public function dismissHint(int $hintId): void

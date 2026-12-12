@@ -41,6 +41,7 @@ class CreatePattern extends PatternForm
                 'manufacturer_id' => $this->resolveManufacturer()?->id,
             ]);
 
+            $pattern->setStatus($this->statusValue());
             $this->saveCategories($pattern);
             $this->saveTags($pattern);
 

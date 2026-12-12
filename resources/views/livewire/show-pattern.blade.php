@@ -58,6 +58,9 @@
                 </p>
             @endif
 
+            {{-- Release 2, ticket 04 --}}
+            <x-status-switcher :status="$pattern->status" class="mt-3" />
+
             <a
                 href="{{ route('patterns.edit', $pattern) }}"
                 class="mt-4 inline-block rounded-md bg-brass px-4 py-1.5 font-semibold text-on-brass hover:ring-2 hover:ring-copper"

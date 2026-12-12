@@ -19,16 +19,20 @@
         </span>
     @endif
 
-    @if ($showCraft)
-        <span
-            data-craft-icon
-            class="absolute left-2 top-2 z-10 rounded-full bg-surface p-1.5 shadow-sm"
-            title="{{ $pattern->craft->label() }}"
-        >
-            <x-craft-icon :craft="$pattern->craft" class="size-5" />
-            <span class="sr-only">{{ $pattern->craft->label() }}</span>
-        </span>
-    @endif
+    {{-- Top left: library icon (under "Alle") and, from release 2, the status mark. --}}
+    <div class="absolute left-2 top-2 z-10 flex flex-col gap-1.5">
+        @if ($showCraft)
+            <span
+                data-craft-icon
+                class="rounded-full bg-surface p-1.5 shadow-sm"
+                title="{{ $pattern->craft->label() }}"
+            >
+                <x-craft-icon :craft="$pattern->craft" class="size-5" />
+                <span class="sr-only">{{ $pattern->craft->label() }}</span>
+            </span>
+        @endif
+        <x-status-mark :status="$pattern->status" />
+    </div>
 
     @if ($pattern->coverImage)
         <img
