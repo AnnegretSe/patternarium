@@ -312,6 +312,7 @@ Release 1 consists of phases 1–5; every phase ends with a running app and gree
 9. **Maybe later**
    - "Merge patterns" (move categories, tags, images, comments, unique files into one pattern)
    - ZIP import, phone view or app
+   - Open projector and A0 files with Pattern Projector (link on the detail page; wait for the new version of Pattern Projector)
 
 ## CLAUDE.md
 

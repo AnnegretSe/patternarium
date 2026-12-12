@@ -312,6 +312,7 @@ Release 1 besteht aus den Phasen 1–5; jede Phase endet mit lauffähiger App un
 9. **Später vielleicht**
    - „Muster zusammenführen“ (Kategorien, Tags, Bilder, Kommentare, eindeutige Dateien in ein Muster übernehmen)
    - ZIP-Import, Handy-Ansicht oder App
+   - Beamer- und A0-Dateien mit Pattern Projector öffnen (Link auf der Detailseite; abwarten, wie die neue Version von Pattern Projector aussieht)
 
 ## CLAUDE.md
 
