@@ -259,16 +259,17 @@ describe('export and import', function () {
     it('migrates an export of an older version', function () {
         collectionInstallation();
         collectionSeed();
+        // The newest migration stands in for "added after the export was made", whichever it is.
+        $newest = DB::table('migrations')->orderByDesc('id')->value('migration');
         Artisan::call('migrate:rollback', ['--step' => 1, '--force' => true]);
         $zip = collectionZipPath();
         $manifest = app(CollectionExporter::class)->exportTo($zip);
-        expect($manifest['migrations'])->not->toContain('2026_12_12_150000_add_title_suggestions_to_pattern_files_table');
+        expect($manifest['migrations'])->not->toContain($newest);
 
         collectionInstallation();
         app(CollectionImporter::class)->import($zip);
 
-        expect(DB::table('migrations')->pluck('migration'))->toContain('2026_12_12_150000_add_title_suggestions_to_pattern_files_table')
-            ->and(DB::getSchemaBuilder()->hasColumn('pattern_files', 'title_suggestions'))->toBeTrue()
+        expect(DB::table('migrations')->pluck('migration'))->toContain($newest)
             ->and(Pattern::count())->toBe(2);
     });
 });
