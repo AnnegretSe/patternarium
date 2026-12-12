@@ -305,6 +305,27 @@ Messing nie als Textfarbe auf hellem Grund (zu wenig Kontrast); Text auf Messing
 - **Leere Zustände** mit einer kleinen Illustration (Garnrolle, Nadelkissen)
 - Dezente Papier- oder Leinenstruktur im Hintergrund, abschaltbar
 
+### Zweites Theme „Atelier“ (Release 2)
+
+Entschieden 2026-12-12. In den Einstellungen wählbar als „Design: Steampunk · Atelier“, frei kombinierbar mit dem Farbmodus (System / hell / dunkel); Standard Steampunk. Gespeichert wie die übrigen Einstellungen (bei aktivem Login pro Person, sonst im Browser); die Anmeldeseite nutzt den Browser. Weitere Themes (z. B. „Garnkorb“ in Release 3) kommen als weitere Auswahl dazu.
+
+Atelier ist das ruhige, moderne Gegenstück: viel Weiß bzw. Anthrazit, eine Akzentfarbe **Pflaume**, schlichte Sans (Source Sans 3) auch für Überschriften, Logo-Symbol eine Garnrolle als Linienzeichnung. Keine Nieten, Rahmen, Metallglanz, Ornamente und keine Papierstruktur; Kacheln und Panels flach mit feinen Linien. Bedeutungstragende Icons (Bibliotheken, Status, Stecknadel, Garnrollen) bleiben.
+
+| Rolle | Hell | Dunkel |
+| --- | --- | --- |
+| Hintergrund | #F6F6F3 | #1B1D20 |
+| Fläche | #FFFFFF | #25282C |
+| Text | #1F2328 | #ECECEA |
+| Linien | #DCDCD6 | #3A3E44 |
+| gedämpfter Text | #5B6067 | #A7ABB2 |
+| Akzent-Fläche (Knöpfe, aktive Auswahl, Chips) | Pflaume #6B3A5E, Schrift weiß | Pflaume #6B3A5E, Schrift weiß |
+| Akzent-Text (Links, Beschriftung in Akzentfarbe) | #6B3A5E | Textfarbe #ECECEA (Links unterstrichen) |
+| Akzent-Linie (Umrandungen, Garnrollen, Logo) | #6B3A5E | #9A5F88 |
+| Hinweise | #A86A00 | #E0A84A |
+| Fehler, Löschen | #B3261E | #F2867C |
+
+Im Dunkelmodus bleibt die Pflaume der Flächen bewusst so dunkel wie im Hellmodus (Wunsch des Users); nur Linien werden so weit aufgehellt, dass sie 3:1 erreichen. Alle Kombinationen WCAG AA.
+
 ### Bedienung bleibt vorn
 
 - Kachelgröße einstellbar, zusätzlich eine kompakte Listenansicht für große Sammlungen

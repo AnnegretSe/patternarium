@@ -305,6 +305,27 @@ Never use brass as a text colour on a light background (too little contrast); te
 - **Empty states** with a small illustration (spool of thread, pincushion)
 - Subtle paper or linen texture in the background, can be switched off
 
+### Second theme "Atelier" (release 2)
+
+Decided 2026-12-12. Selectable in the settings as "Design: Steampunk · Atelier", freely combined with the colour mode (system / light / dark); default steampunk. Stored like the other settings (per person while the login is on, otherwise in the browser); the sign-in page uses the browser's. Further themes (e.g. "Garnkorb" in release 3) are added as further choices.
+
+Atelier is the calm, modern counterpart: lots of white or anthracite, one accent colour **plum**, a plain sans (Source Sans 3) for headings too, a thread spool line drawing as logo symbol. No rivets, frames, metallic sheen, ornaments and no paper texture; tiles and panels flat with fine lines. Icons that carry meaning (libraries, status, pin, spools) stay.
+
+| Role | Light | Dark |
+| --- | --- | --- |
+| Background | #F6F6F3 | #1B1D20 |
+| Surface | #FFFFFF | #25282C |
+| Text | #1F2328 | #ECECEA |
+| Lines | #DCDCD6 | #3A3E44 |
+| Muted text | #5B6067 | #A7ABB2 |
+| Accent fill (buttons, active selection, chips) | plum #6B3A5E, white text | plum #6B3A5E, white text |
+| Accent text (links, labels in accent colour) | #6B3A5E | text colour #ECECEA (links underlined) |
+| Accent line (borders, spools, logo) | #6B3A5E | #9A5F88 |
+| Hints | #A86A00 | #E0A84A |
+| Errors, delete | #B3261E | #F2867C |
+
+In dark mode the plum of fills deliberately stays as dark as in light mode (the user's wish); only lines are lightened enough to reach 3:1. All combinations WCAG AA.
+
 ### Usability comes first
 
 - Adjustable tile size, plus a compact list view for large collections
