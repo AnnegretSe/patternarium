@@ -75,7 +75,24 @@ On first start a seeder creates a base structure (three audiences plus Bags & Ho
 
 **Tile image:** the cover image if set. Otherwise an automatically generated thumbnail from the relevant PDF (instructions preferred, otherwise the combined PDF, otherwise the first PDF): preferably the largest embedded photo on the first two pages (usually the photo of the finished piece; small images such as logos don't count; language-independent because no text is read), otherwise the rendered first page. Otherwise a neutral placeholder.
 
-**Release 2 (no columns in advance; the model only must not block this extension — the fields arrive in release 2 with their own migrations):** size range, fabric recommendation, fabric requirement, difficulty, status (done / want to make). For knitting and crochet additionally yarn, yarn amount, needle size and gauge.
+**Release 2: metadata** (own migrations; all fields optional, decided 2026-12-12):
+
+- **Status** (`status`, PHP enum, nullable): *want to make* (`want_to_make`), *in progress* (`in_progress`), *done* (`done`). Empty = simply in the collection. No "times made" counter; that belongs in the comments.
+- **Difficulty** (`difficulty`, PHP enum, nullable): *beginner* (`beginner`), *intermediate* (`intermediate`), *advanced* (`advanced`). Shown as 1–3 thread spools with the label.
+- **Fact sheet** (Steckbrief): free-text fields (nullable), not filterable, single-language as entered:
+
+| Field | Column | Sewing | Knitting | Crochet |
+| --- | --- | --- | --- | --- |
+| Sizes | `sizes` | ✓ | ✓ | ✓ |
+| Fabric recommendation | `fabric_recommendation` | ✓ | – | – |
+| Fabric requirement | `fabric_requirement` | ✓ | – | – |
+| Yarn | `yarn` | – | ✓ | ✓ |
+| Yarn amount | `yarn_amount` | – | ✓ | ✓ |
+| Needle size (crochet: "hook size") | `needle_size` | – | ✓ | ✓ |
+| Gauge | `gauge` | – | ✓ | ✓ |
+| Notions (haberdashery, materials) | `notions` | ✓ | ✓ | ✓ |
+
+Fields that do not fit the library are hidden in the UI; their content stays stored when the library changes (like format and layers). Only status and difficulty are filterable; sizes are deliberately free text (too many size systems). Metadata suggestions from the PDF text are not part of release 2 (`.scratch/later/`).
 
 **Release 3: plotting.** One more library (`plotting`). Plotter files are mostly not PDFs but vector or image files: SVG, DXF, PNG or Silhouette files (`.studio3`), often several formats of the same design. For that `pattern_files` gets a field for the file format; thumbnails come from SVG and PNG directly.
 
@@ -99,11 +116,11 @@ Docker mounts only `storage/app` and the database as volumes; together they are 
 
 | View | Content |
 | --- | --- |
-| Library | tile grid with tile image, title, manufacturer; hint marker when there are open hints |
+| Library | tile grid with tile image, title, manufacturer; hint marker when there are open hints; from release 2 a small status mark (bookmark = want to make, needle and thread = in progress, tick = done). The list view also has one column each for status and difficulty (spools). Multi-select sets status and difficulty besides category, tag and manufacturer |
 | Sidebar | category tree (collapsible), below it Inbox and Nacharbeiten with counts |
-| Filter and search | full-text search over title, manufacturer, tags; filters by category, tag, manufacturer, file format (e.g. "has projector file"), layers |
-| Detail page | cover on the left (about a third of the width, enlarges on click). Next to it from the top: library and categories as a slim line (links into the library), title, manufacturer, "Edit", tags, "Nacharbeiten" (collapsed, with count). Below: files grouped by content with format and layer badges, download and PDF preview (pdf.js); then comments; then image gallery; at the very bottom an inconspicuous "Delete" |
-| Create / edit | opened via an always-visible "+" button in the header. Library selectable (preset to the currently selected library; required choice under "All"), title, manufacturer (autocomplete or new), categories, tags, files and images via drag & drop or "Browse…", properties per file (suggested by the filename rules, editable), set cover. Saving creates the pattern directly, without a preview table |
+| Filter and search | full-text search over title, manufacturer, tags and (from release 2) the fact sheet fields except sizes; filters by category, tag, manufacturer, file format (e.g. "has projector file"), layers; from release 2 status and difficulty (multi-select, each with "no status" / "not set", also under "All", active filters as chips) |
+| Detail page | cover on the left (about a third of the width, enlarges on click). Next to it from the top: library and categories as a slim line (links into the library), title, manufacturer, from release 2 status (switchable in place) and difficulty (spools), "Edit", tags, from release 2 the fact sheet (label and value, filled fields only, measurements in the mono font; all empty = no fact sheet), "Nacharbeiten" (collapsed, with count). Below: files grouped by content with format and layer badges, download and PDF preview (pdf.js); then comments; then image gallery; at the very bottom an inconspicuous "Delete" |
+| Create / edit | opened via an always-visible "+" button in the header. Library selectable (preset to the currently selected library; required choice under "All"), title, manufacturer (autocomplete or new), categories, tags, from release 2 status, difficulty and the library's fact sheet fields, files and images via drag & drop or "Browse…", properties per file (suggested by the filename rules, editable), set cover. Saving creates the pattern directly, without a preview table |
 | Import | upload a folder, check the preview table, apply (see Import) |
 | Inbox | loose files; select several and combine them into a new or existing pattern |
 | Nacharbeiten | all patterns with open hints, directly editable |
@@ -298,7 +315,7 @@ Release 1 consists of phases 1–5; every phase ends with a running app and gree
 5. **Publishing on GitHub** (still release 1)
    - English UI complete and switchable, README (`README.md` English, `README.de.md` German) and licence
 6. **Release 2**
-   - Metadata: size range, fabric recommendation, fabric requirement, difficulty, status; for knitting and crochet yarn, yarn amount, needle size, gauge
+   - Metadata: status and difficulty (filterable), fact sheet with sizes, notions and, depending on the library, fabric recommendation and fabric requirement or yarn, yarn amount, needle size, gauge (see data model, "Release 2: metadata")
    - Title suggestions from PDF content
    - Optional login
    - Design update: a bit more steampunk (details settled when implementing)

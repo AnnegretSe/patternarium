@@ -75,7 +75,24 @@ Ein Seeder legt beim ersten Start eine Grundstruktur an (drei Zielgruppen plus T
 
 **Kachelbild:** Cover-Bild, wenn gesetzt. Sonst ein automatisch erzeugtes Vorschaubild aus der maßgeblichen PDF (Anleitung bevorzugt, sonst Kombi-PDF, sonst erste PDF): bevorzugt das größte eingebettete Foto der ersten zwei Seiten (meist das Foto des fertigen Stücks; kleine Bilder wie Logos zählen nicht; unabhängig von der Sprache, weil kein Text gelesen wird), sonst die gerenderte erste Seite. Sonst ein neutraler Platzhalter.
 
-**Release 2 (keine Spalten auf Vorrat; das Modell darf diese Erweiterung nur nicht verbauen, die Felder kommen in Release 2 mit eigenen Migrationen):** Größenbereich, Stoffempfehlung, Stoffverbrauch, Schwierigkeit, Status (fertig / will ich machen). Für Stricken und Häkeln zusätzlich Garn, Garnmenge, Nadelstärke und Maschenprobe.
+**Release 2: Metadaten** (eigene Migrationen; alle Felder optional, entschieden 2026-12-12):
+
+- **Status** (`status`, PHP-Enum, nullable): *will ich machen* (`want_to_make`), *in Arbeit* (`in_progress`), *fertig* (`done`). Leer = einfach in der Sammlung. Kein Zähler „so oft gemacht“, das gehört in die Kommentare.
+- **Schwierigkeit** (`difficulty`, PHP-Enum, nullable): *Anfänger* (`beginner`), *Fortgeschritten* (`intermediate`), *Profi* (`advanced`). Angezeigt als 1–3 Garnrollen mit Bezeichnung.
+- **Steckbrief:** Freitextfelder (nullable), nicht filterbar, einsprachig wie eingegeben:
+
+| Feld | Spalte | Nähen | Stricken | Häkeln |
+| --- | --- | --- | --- | --- |
+| Größen | `sizes` | ✓ | ✓ | ✓ |
+| Stoffempfehlung | `fabric_recommendation` | ✓ | – | – |
+| Stoffverbrauch | `fabric_requirement` | ✓ | – | – |
+| Garn | `yarn` | – | ✓ | ✓ |
+| Garnmenge | `yarn_amount` | – | ✓ | ✓ |
+| Nadelstärke (Häkeln: „Häkelnadel“) | `needle_size` | – | ✓ | ✓ |
+| Maschenprobe | `gauge` | – | ✓ | ✓ |
+| Zubehör (Kurzwaren, Material) | `notions` | ✓ | ✓ | ✓ |
+
+Felder, die nicht zur Bibliothek passen, blendet die Oberfläche aus; ihr Inhalt bleibt beim Wechsel der Bibliothek gespeichert (wie Format und Ebenen). Nur Status und Schwierigkeit sind filterbar; die Größen sind bewusst Freitext (zu viele Größensysteme). Vorschläge für Metadaten aus dem PDF-Text sind nicht Teil von Release 2 (`.scratch/later/`).
 
 **Release 3: Plotten.** Eine weitere Bibliothek (`plotting`). Plotterdateien sind meist keine PDFs, sondern Vektor- oder Bilddateien: SVG, DXF, PNG oder Silhouette-Dateien (`.studio3`), oft mehrere Formate desselben Motivs. Dafür bekommt `pattern_files` ein Feld für das Dateiformat; Vorschaubilder entstehen aus SVG und PNG direkt.
 
@@ -99,11 +116,11 @@ Docker bindet nur `storage/app` und die Datenbank als Volumes ein; beides zusamm
 
 | Ansicht | Inhalt |
 | --- | --- |
-| Bibliothek | Kachelraster mit Kachelbild, Titel, Hersteller; Warnsymbol bei offenen Hinweisen |
+| Bibliothek | Kachelraster mit Kachelbild, Titel, Hersteller; Warnsymbol bei offenen Hinweisen; ab Release 2 ein kleines Status-Zeichen (Lesezeichen = will ich machen, Nadel mit Faden = in Arbeit, Häkchen = fertig). Die Listenansicht hat zusätzlich je eine Spalte Status und Schwierigkeit (Garnrollen). Die Mehrfachauswahl setzt neben Kategorie, Tag und Hersteller auch Status und Schwierigkeit |
 | Seitenleiste | Kategorienbaum (aufklappbar), darunter Eingang und Nacharbeiten mit Anzahl |
-| Filter und Suche | Volltextsuche über Titel, Hersteller, Tags; Filter nach Kategorie, Tag, Hersteller, Dateiformat (z. B. „hat Beamer-Datei“), Ebenen |
-| Detailseite | Links das Cover (etwa ein Drittel der Breite, per Klick groß). Daneben von oben: Bibliothek und Kategorien als schmale Zeile (Links in die Bibliothek), Titel, Hersteller, „Bearbeiten“, Tags, „Nacharbeiten“ (eingeklappt, mit Anzahl). Darunter Dateien gruppiert nach Inhalt mit Format- und Ebenen-Badges, Download und PDF-Vorschau (pdf.js); dann Kommentare; dann Bildergalerie; ganz unten unauffällig „Löschen“ |
-| Anlegen / Bearbeiten | Aufruf über einen immer sichtbaren „+“-Knopf in der Kopfleiste. Bibliothek wählbar (vorbelegt mit der gerade gewählten Bibliothek; bei „Alle“ Pflichtauswahl), Titel, Hersteller (mit Autovervollständigung oder neu), Kategorien, Tags, Dateien und Bilder per Drag & Drop oder „Durchsuchen…“, Eigenschaften je Datei (aus den Dateinamen-Regeln vorgeschlagen, änderbar), Cover festlegen. Speichern legt das Muster direkt an, ohne Vorschau-Tabelle |
+| Filter und Suche | Volltextsuche über Titel, Hersteller, Tags und (ab Release 2) die Steckbrief-Felder außer den Größen; Filter nach Kategorie, Tag, Hersteller, Dateiformat (z. B. „hat Beamer-Datei“), Ebenen; ab Release 2 Status und Schwierigkeit (Mehrfachauswahl, je mit „ohne Status“ bzw. „ohne Angabe“, auch in „Alle“, aktive Filter als Chips) |
+| Detailseite | Links das Cover (etwa ein Drittel der Breite, per Klick groß). Daneben von oben: Bibliothek und Kategorien als schmale Zeile (Links in die Bibliothek), Titel, Hersteller, ab Release 2 Status (direkt umschaltbar) und Schwierigkeit (Garnrollen), „Bearbeiten“, Tags, ab Release 2 der Steckbrief (Bezeichnung und Wert, nur gefüllte Felder, Maße in Mono-Schrift; ganz leer = kein Steckbrief), „Nacharbeiten“ (eingeklappt, mit Anzahl). Darunter Dateien gruppiert nach Inhalt mit Format- und Ebenen-Badges, Download und PDF-Vorschau (pdf.js); dann Kommentare; dann Bildergalerie; ganz unten unauffällig „Löschen“ |
+| Anlegen / Bearbeiten | Aufruf über einen immer sichtbaren „+“-Knopf in der Kopfleiste. Bibliothek wählbar (vorbelegt mit der gerade gewählten Bibliothek; bei „Alle“ Pflichtauswahl), Titel, Hersteller (mit Autovervollständigung oder neu), Kategorien, Tags, ab Release 2 Status, Schwierigkeit und die Steckbrief-Felder der Bibliothek, Dateien und Bilder per Drag & Drop oder „Durchsuchen…“, Eigenschaften je Datei (aus den Dateinamen-Regeln vorgeschlagen, änderbar), Cover festlegen. Speichern legt das Muster direkt an, ohne Vorschau-Tabelle |
 | Import | Ordner hochladen, Vorschau-Tabelle prüfen, übernehmen (siehe Import) |
 | Eingang | lose Dateien; mehrere auswählen und zu neuem oder bestehendem Muster zusammenfassen |
 | Nacharbeiten | alle Muster mit offenen Hinweisen, direkt bearbeitbar |
@@ -298,7 +315,7 @@ Release 1 besteht aus den Phasen 1–5; jede Phase endet mit lauffähiger App un
 5. **Veröffentlichung auf GitHub** (noch Release 1)
    - Englische Oberfläche vollständig und umschaltbar, README (`README.md` englisch, `README.de.md` deutsch) und Lizenz
 6. **Release 2**
-   - Metadaten: Größenbereich, Stoffempfehlung, Stoffverbrauch, Schwierigkeit, Status; für Stricken und Häkeln Garn, Garnmenge, Nadelstärke, Maschenprobe
+   - Metadaten: Status und Schwierigkeit (filterbar), Steckbrief mit Größen, Zubehör und je nach Bibliothek Stoffempfehlung und Stoffverbrauch bzw. Garn, Garnmenge, Nadelstärke, Maschenprobe (siehe Datenmodell, „Release 2: Metadaten“)
    - Titelvorschläge aus PDF-Inhalt
    - Optionaler Login
    - Design-Update: etwas mehr Steampunk (Details werden bei der Umsetzung geklärt)
