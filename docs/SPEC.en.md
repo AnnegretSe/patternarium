@@ -348,6 +348,22 @@ In dark mode the plum of fills deliberately stays as dark as in light mode (the 
 
 Decided 2026-12-12. Soft and cosy, with its own subtle motifs: colours **lavender & mint** (accent fill lavender #B8A6E0 with dark text #231C3A, second wool colour mint #A8DCC8; accent line in light mode #7B66B5), headings, logo and tile titles in **Nunito**, text in Source Sans 3. Logo a **ball of yarn**, divider a **row of stitches** (small "V"s) instead of the stitch line, strongly rounded corners and buttons, soft shadow, light **knit texture** in the background (switchable like the paper texture). In dark mode the pastel fills keep their light colour with dark text (as wished for Atelier). All combinations WCAG AA.
 
+Implemented (release 3, ticket 02) with these values:
+
+| Role | Light | Dark |
+| --- | --- | --- |
+| Background | #F7F5FB | #24222B |
+| Surface | #FFFFFF | #2F2C38 |
+| Text | #2F2B3A | #EEEBF6 |
+| Accent fill (buttons, active selection) | lavender #B8A6E0, text #231C3A | lavender #B8A6E0, text #231C3A |
+| Accent text (links, labels in accent colour) | #6B56A5 | #B8A6E0 |
+| Accent line (borders, spools, logo) | #7B66B5 | #B8A6E0 |
+| Second wool colour (format badges, placeholder tiles) | mint #A8DCC8 | mint #A8DCC8 |
+| Hints | #9A6400, white text | #E0A84A, text #24222B |
+| Errors, delete | #B3261E | #F2867C |
+
+Deviation: accent text in light mode is #6B56A5 instead of #7B66B5, because #7B66B5 only reaches 4.4:1 on the background; as a line (3:1) #7B66B5 stays. Lavender does not reach 3:1 as a line on light grounds, so borders and icons that are brass elsewhere are drawn in the accent line colour in Garnkorb; fills stay lavender. Format badges are mint pills with dark text. The background texture setting is named after the design: "Paper texture in the background" (steampunk) or "Knit texture in the background" (Garnkorb); Atelier keeps it hidden.
+
 ### Usability comes first
 
 - Adjustable tile size, plus a compact list view for large collections

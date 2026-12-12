@@ -13,8 +13,9 @@ return [
         'styles' => [
             'steampunk' => 'Steampunk',
             'atelier' => 'Atelier',
+            'garnkorb' => 'Garnkorb',
         ],
-        'style_hint' => 'Steampunk: Messing, Papier und Holz. Atelier: ruhig und schlicht. Beide gibt es hell und dunkel.',
+        'style_hint' => 'Steampunk: Messing, Papier und Holz. Atelier: ruhig und schlicht. Garnkorb: weich und gemütlich, Lavendel und Mint. Alle gibt es hell und dunkel.',
         'theme' => 'Farbmodus',
         'themes' => [
             'system' => 'Wie das System',
@@ -25,7 +26,16 @@ return [
         'language' => 'Sprache',
         // Each language under its own name, so it can be found in any interface language.
         'languages' => ['de' => 'Deutsch', 'en' => 'English'],
-        'texture' => 'Papierstruktur im Hintergrund',
-        'texture_hint' => 'Eine feine Leinenstruktur hinter der Seite. Ausschalten, wenn sie stört.',
+        // The background texture switch is named after the texture of the chosen design.
+        'textures' => [
+            'steampunk' => [
+                'label' => 'Papierstruktur im Hintergrund',
+                'hint' => 'Eine feine Leinenstruktur hinter der Seite. Ausschalten, wenn sie stört.',
+            ],
+            'garnkorb' => [
+                'label' => 'Strickstruktur im Hintergrund',
+                'hint' => 'Feine Maschen hinter der Seite. Ausschalten, wenn sie stören.',
+            ],
+        ],
     ],
 ];

@@ -67,13 +67,15 @@
             </div>
         </fieldset>
 
-        {{-- The atelier style has no paper texture (ticket 03), so the option only shows for steampunk. --}}
-        @if ($style === \App\Enums\DesignStyle::Steampunk->value)
+        {{-- One switch for the background texture, named after the design's texture: linen paper
+             (steampunk) or knitting (garnkorb, release 3). Atelier has none, so it is hidden there. --}}
+        @php($currentStyle = \App\Enums\DesignStyle::fromCookie($style))
+        @if ($currentStyle->hasTexture())
         <label class="mt-6 flex items-start gap-3">
             <input type="checkbox" wire:model.live="texture" class="mt-1 size-4 accent-patina">
             <span>
-                <span class="font-semibold">{{ __('settings.appearance.texture') }}</span>
-                <span class="block text-sm text-ink/75">{{ __('settings.appearance.texture_hint') }}</span>
+                <span class="font-semibold">{{ $currentStyle->textureLabel() }}</span>
+                <span class="block text-sm text-ink/75">{{ $currentStyle->textureHint() }}</span>
             </span>
         </label>
         @endif
