@@ -6,7 +6,7 @@
         @if ($categoriesRemovedOnSave > 0)
             wire:confirm="{{ trans_choice('categories.switch_confirm', $categoriesRemovedOnSave) }}"
         @endif
-        class="seam mt-6 space-y-6 rounded-md border-2 bg-surface p-6"
+        class="rivets seam mt-6 space-y-6 rounded-md border-2 bg-surface p-6"
         novalidate
         x-data="{ uploading: false }"
         x-on:livewire-upload-start="uploading = true"
@@ -177,7 +177,7 @@
         <x-pattern-form.fact-sheet :fields="$factSheetFields" :craft="$factSheetCraft" />
 
         <section aria-labelledby="files-heading">
-            <h2 id="files-heading" class="font-sans font-semibold">{{ __('files.title') }}</h2>
+            <h2 id="files-heading" class="label-plate text-lg">{{ __('files.title') }}</h2>
 
             <x-drop-zone
                 model="newFiles"

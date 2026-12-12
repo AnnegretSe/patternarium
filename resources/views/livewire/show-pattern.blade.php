@@ -14,7 +14,7 @@
         @if ($coverSrc)
             <button
                 type="button"
-                class="block overflow-hidden rounded-md bg-surface shadow-sm ring-1 ring-ink/10 hover:ring-copper"
+                class="frame-brass block overflow-hidden rounded-md bg-surface shadow-sm ring-1 ring-ink/10 hover:ring-copper"
                 x-on:click="enlarged = @js(['src' => $coverSrc, 'name' => $coverName, 'original' => $pattern->coverImage ? route('images.show', [$pattern->coverImage, 'original']) : $coverSrc])"
                 title="{{ __('images.open_named', ['name' => $coverName]) }}"
             >
@@ -50,7 +50,7 @@
                     @endforeach
                 @endif
             </p>
-            <h1 class="mt-1 text-3xl">{{ $pattern->title }}</h1>
+            <h1 class="mt-1 text-4xl">{{ $pattern->title }}</h1>
             @if ($pattern->manufacturer)
                 <p data-pattern-manufacturer class="mt-1 text-lg text-ink/75">
                     <span class="sr-only">{{ __('manufacturers.field') }}:</span>
@@ -168,7 +168,7 @@
         </div>
     </div>
 
-    <section aria-labelledby="files-heading" class="seam mt-6 rounded-md border-2 bg-surface p-6">
+    <section aria-labelledby="files-heading" class="frame-double mt-8 rounded-md bg-surface p-6">
         <h2 id="files-heading" class="text-xl">{{ __('files.title') }}</h2>
 
         @forelse ($groups as $group)
@@ -214,7 +214,7 @@
         @endforelse
     </section>
 
-    <section aria-labelledby="comments-heading" class="seam mt-6 rounded-md border-2 bg-surface p-6">
+    <section aria-labelledby="comments-heading" class="frame-double mt-8 rounded-md bg-surface p-6">
         <h2 id="comments-heading" class="text-xl">{{ __('comments.title') }}</h2>
 
         <form wire:submit="addComment" class="mt-4" novalidate>
@@ -270,7 +270,7 @@
         @endif
     </section>
 
-    <section aria-labelledby="images-heading" class="seam mt-6 rounded-md border-2 bg-surface p-6">
+    <section aria-labelledby="images-heading" class="frame-double mt-8 rounded-md bg-surface p-6">
         <h2 id="images-heading" class="text-xl">{{ __('images.title') }}</h2>
 
         @if ($images->isEmpty())

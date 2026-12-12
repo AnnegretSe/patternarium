@@ -1,7 +1,7 @@
 @props(['title' => null])
 @php($theme = \App\Enums\Theme::fromCookie(\App\Support\Preferences::get(\App\Enums\Theme::COOKIE)))
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="{{ $theme->value }}" data-texture="{{ \App\Support\PaperTexture::enabled() ? 'on' : 'off' }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="{{ $theme->value }}" data-texture="{{ \App\Support\PaperTexture::enabled() ? 'on' : 'off' }}" data-style="steampunk">
 <head>
     @include('layouts.partials.head', ['title' => $title])
 </head>
@@ -15,9 +15,10 @@
         {{ __('layout.skip_to_content') }}
     </a>
 
-    <header class="seam border-b-2 bg-surface">
+    <header class="brass-rail bg-surface">
         <div class="mx-auto flex max-w-7xl items-center gap-4 px-6 py-3">
-            <a href="{{ route('library') }}" class="font-serif text-xl font-bold tracking-wide" wire:navigate>
+            <a href="{{ route('library') }}" class="flex items-center gap-2 font-serif text-2xl" wire:navigate>
+                <x-icons.sewing-machine-classic class="logo-machine h-8 w-auto text-brass" />
                 {{ __('layout.app_name') }}
             </a>
 

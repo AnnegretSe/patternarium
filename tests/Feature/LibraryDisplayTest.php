@@ -231,6 +231,8 @@ describe('contrast (WCAG AA)', function () {
                 ->and(contrast($t['amber'], $t[$ground]))->toBeGreaterThanOrEqual(2.5, "{$mode}: amber on {$ground}")
                 ->and(contrast($t['copper'], $t[$ground]))->toBeGreaterThanOrEqual(3.0, "{$mode}: copper on {$ground}");
         }
+        // ticket 02: the metallic sheen runs from brass-hi mixed into brass down to brass
+        expect(contrast($t['on-brass'], blend($t['brass-hi'], $t['brass'], 0.55)))->toBeGreaterThanOrEqual(4.5, "{$mode}: on-brass on the sheen");
         expect(contrast($t['on-brass'], $t['brass']))->toBeGreaterThanOrEqual(4.5, "{$mode}: on-brass on brass")
             ->and(contrast($t['on-brass'], $t['amber']))->toBeGreaterThanOrEqual(4.5, "{$mode}: on-brass on amber");
     })->with(['light', 'dark']);

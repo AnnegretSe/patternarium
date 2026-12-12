@@ -13,8 +13,8 @@
         <x-people.reenable-login :manager="$current" />
     @elseif (! $loginEnabled)
         {{-- Ticket 09: switch the login on --}}
-        <section class="seam mt-6 rounded-md border-2 bg-surface p-6" data-enable-login>
-            <h2 class="text-xl">{{ __('people.enable.title') }}</h2>
+        <section class="rivets seam mt-6 rounded-md border-2 bg-surface p-6" data-enable-login>
+            <h2 class="label-plate text-xl">{{ __('people.enable.title') }}</h2>
             <p class="mt-2">{{ __('people.enable.intro') }}</p>
             <p class="mt-2 text-sm text-ink/75">{{ __('people.enable.you_manage') }}</p>
 
@@ -48,8 +48,8 @@
         @if ($current->is_manager)
             <livewire:people.manage-people />
         @else
-        <section class="seam mt-6 rounded-md border-2 bg-surface p-6" data-people-list>
-            <h2 class="text-xl">{{ __('people.list.title') }}</h2>
+        <section class="rivets seam mt-6 rounded-md border-2 bg-surface p-6" data-people-list>
+            <h2 class="label-plate text-xl">{{ __('people.list.title') }}</h2>
             <p class="mt-2">{{ __('people.list.enabled') }}</p>
             <ul class="mt-4 space-y-2">
                 @foreach ($people as $person)

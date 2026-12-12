@@ -278,7 +278,7 @@ The interface feels like a well-organised sewing-room cabinet with a clear steam
 | `brass-lo` | brass shadow #6E4E1D | brass shadow #8D6527 | shadow in gradients, rivets |
 | `copper` | copper #A4532A | copper #DF8352 | accents, hover |
 | `patina` | verdigris #2F5D52 | verdigris #86BBA9 | links, filter chips |
-| `amber` | amber #C98A1E | amber #E0A84A | "Nacharbeiten" hints |
+| `amber` | amber #B8801A | amber #E0A84A | "Nacharbeiten" hints |
 | `oxblood` | oxblood #842A24 | oxblood #EA8A80 | errors, delete |
 | `on-brass` | ink #1F150E | ebony #1B130E | text and icons on brass |
 

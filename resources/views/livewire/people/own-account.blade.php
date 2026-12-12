@@ -1,6 +1,6 @@
-<section class="seam mt-6 rounded-md border-2 bg-surface p-6" data-own-account>
+<section class="rivets seam mt-6 rounded-md border-2 bg-surface p-6" data-own-account>
     {{-- Ticket 10: every person changes their own name and password. --}}
-    <h2 class="text-xl">{{ __('people.own.title') }}</h2>
+    <h2 class="label-plate text-xl">{{ __('people.own.title') }}</h2>
 
     @if ($notice !== '')
         <p role="status" class="mt-4 rounded-md border-l-4 border-patina bg-bg px-4 py-2">{{ $notice }}</p>

@@ -1,7 +1,7 @@
 <div class="mx-auto max-w-2xl">
     <h1 class="text-3xl">{{ __('categories.create.title') }}</h1>
 
-    <form wire:submit="save" class="seam mt-6 space-y-6 rounded-md border-2 bg-surface p-6" novalidate>
+    <form wire:submit="save" class="rivets seam mt-6 space-y-6 rounded-md border-2 bg-surface p-6" novalidate>
         <fieldset>
             <legend class="font-semibold">{{ __('patterns.fields.craft') }}</legend>
             <div class="mt-2 flex flex-wrap gap-3">

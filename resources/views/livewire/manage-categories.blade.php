@@ -37,7 +37,7 @@
         </div>
     @enderror
 
-    <section class="seam mt-6 rounded-md border-2 bg-surface p-4">
+    <section class="rivets seam mt-6 rounded-md border-2 bg-surface p-4">
         @if ($rows === [])
             <p class="text-ink/75">{{ __('categories.none') }}</p>
         @else

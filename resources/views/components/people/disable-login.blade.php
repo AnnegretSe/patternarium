@@ -1,6 +1,6 @@
 {{-- Ticket 13: the managing person switches the login off, after a question with a warning. --}}
-<section class="seam mt-6 rounded-md border-2 bg-surface p-6" data-disable-login x-data="{ asking: false }">
-    <h2 class="text-xl">{{ __('login_switch.disable.title') }}</h2>
+<section class="rivets seam mt-6 rounded-md border-2 bg-surface p-6" data-disable-login x-data="{ asking: false }">
+    <h2 class="label-plate text-xl">{{ __('login_switch.disable.title') }}</h2>
     <p class="mt-2">{{ __('login_switch.disable.intro') }}</p>
 
     <button

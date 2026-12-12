@@ -278,7 +278,7 @@ Die Oberfläche wirkt wie ein gut sortierter Nähzimmerschrank mit deutlichem St
 | `brass-lo` | Messing-Schatten #6E4E1D | Messing-Schatten #8D6527 | Schatten in Verläufen, Nieten |
 | `copper` | Kupfer #A4532A | Kupfer #DF8352 | Akzente, Hover |
 | `patina` | Grünspan #2F5D52 | Grünspan #86BBA9 | Links, Filter-Chips |
-| `amber` | Bernstein #C98A1E | Bernstein #E0A84A | Hinweise „Nacharbeiten“ |
+| `amber` | Bernstein #B8801A | Bernstein #E0A84A | Hinweise „Nacharbeiten“ |
 | `oxblood` | Ochsenblut #842A24 | Ochsenblut #EA8A80 | Fehler, Löschen |
 | `on-brass` | Tinte #1F150E | Ebenholz #1B130E | Text und Symbole auf Messing |
 

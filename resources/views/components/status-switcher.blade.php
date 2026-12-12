@@ -14,7 +14,7 @@
                 title="{{ __($pressed ? 'status.clear' : 'status.set', ['status' => $option->label()]) }}"
                 @class([
                     'flex items-center gap-1.5 rounded-full px-3 py-1 text-sm ring-1',
-                    'bg-patina text-surface ring-patina' => $pressed,
+                    'bg-brass font-semibold text-on-brass ring-brass-lo' => $pressed,
                     'text-ink/75 ring-ink/55 hover:text-ink hover:ring-copper' => ! $pressed,
                 ])
             >
