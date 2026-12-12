@@ -58,6 +58,12 @@ final class PatternImageStore
             && in_array($extension, $this->motifExtensions, true);
     }
 
+    /** An image named like a mockup or preview ("stern_mockup.png"): keywords.image in config/import.php. */
+    public function isMockup(string $filename): bool
+    {
+        return $this->hasWord($filename, $this->imageKeywords);
+    }
+
     private static function extension(string $filename): string
     {
         return strtolower(pathinfo($filename, PATHINFO_EXTENSION));

@@ -30,6 +30,14 @@ RUN install-php-extensions intl imagick pdo_sqlite opcache zip \
     && apt-get install -y --no-install-recommends ghostscript \
     && rm -rf /var/lib/apt/lists/*
 
+# Release 3: ImageMagick renders plotter motifs. The app only ever hands it sanitised SVGs
+# (App\Thumbnails\SvgSanitizer); as a second fence, ImageMagick itself may not fetch URLs
+# or read files through indirect coders.
+RUN for policy in /etc/ImageMagick-*/policy.xml; do \
+        [ -f "$policy" ] || continue; \
+        sed -i 's#</policymap>#  <policy domain="coder" rights="none" pattern="{URL,HTTP,HTTPS,FTP,MSL,TEXT,EPHEMERAL}" />\n  <policy domain="path" rights="none" pattern="@*" />\n</policymap>#' "$policy"; \
+    done
+
 RUN a2enmod rewrite \
     && rm /etc/apache2/sites-enabled/000-default.conf \
     && sed -i 's/^Listen 80$//' /etc/apache2/ports.conf

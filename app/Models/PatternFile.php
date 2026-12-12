@@ -21,6 +21,9 @@ class PatternFile extends Model
 
     public const DISK = 'patterns';
 
+    /** Release 3: motif preview sizes (longest side in pixels), PNG with transparency. */
+    public const MOTIF_PREVIEW_SIZES = ['grid' => 400, 'large' => 1600];
+
     protected function casts(): array
     {
         return [
@@ -43,6 +46,17 @@ class PatternFile extends Model
     public function formatLabel(): string
     {
         return strtoupper(pathinfo($this->original_name, PATHINFO_EXTENSION));
+    }
+
+    /** Rendered preview of a motif file: storage/app/patterns/{pattern_id}/motifs/{file_id}-{size}.png */
+    public function motifPreviewPath(string $size): string
+    {
+        return self::motifPreviewDirectory($this->pattern_id)."/{$this->id}-{$size}.png";
+    }
+
+    public static function motifPreviewDirectory(int $patternId): string
+    {
+        return "{$patternId}/motifs";
     }
 
     /**

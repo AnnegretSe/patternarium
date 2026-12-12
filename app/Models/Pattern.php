@@ -6,6 +6,7 @@ use App\Enums\Craft;
 use App\Enums\Difficulty;
 use App\Enums\FactSheetField;
 use App\Enums\ThumbnailStatus;
+use App\Files\PatternImageStore;
 use App\Models\Concerns\HasPersonalStatus;
 use Database\Factories\PatternFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -97,6 +98,22 @@ class Pattern extends Model
     public function coverImage(): BelongsTo
     {
         return $this->belongsTo(PatternImage::class, 'cover_image_id');
+    }
+
+    /**
+     * The image shown as tile image (SPEC: Kachelbild): the cover; in plotting (release 3)
+     * without a cover an image named like a mockup. Null means the generated thumbnail
+     * (first motif or PDF) or the placeholder.
+     */
+    public function tileImage(): ?PatternImage
+    {
+        if ($this->coverImage !== null || ! $this->craft->hasMotifs()) {
+            return $this->coverImage;
+        }
+
+        $images = app(PatternImageStore::class);
+
+        return $this->images->sortBy('id')->first(fn (PatternImage $image) => $images->isMockup($image->original_name));
     }
 
     public function thumbnailPath(): string

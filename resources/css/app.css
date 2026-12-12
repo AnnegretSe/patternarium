@@ -391,6 +391,16 @@
     display: none !important;
 }
 
+/* Release 3, ticket 04: light checkerboard behind plotter motifs, so transparent motifs stay
+   visible. Mixed mostly with white, so it stays light in dark mode too; the theme tints it. */
+.motif-checker {
+    --checker-light: color-mix(in srgb, var(--theme-surface) 12%, white);
+    --checker-dark: color-mix(in srgb, var(--theme-brass) 16%, var(--checker-light));
+    background-color: var(--checker-light);
+    background-image: conic-gradient(var(--checker-dark) 25%, transparent 0 50%, var(--checker-dark) 0 75%, transparent 0);
+    background-size: 16px 16px;
+}
+
 /* Upload progress as a tape measure: brass tape, ink ticks every 4 px, longer ones every 40 px. */
 .tape-measure {
     position: relative;

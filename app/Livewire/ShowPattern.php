@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Categories\CategoryTree;
 use App\Enums\ContentType;
 use App\Enums\PatternStatus;
+use App\Files\Motifs;
 use App\Files\PatternImageStore;
 use App\Hints\HintChecker;
 use App\Models\Category;
@@ -15,7 +16,7 @@ use App\Patterns\DeletePattern;
 use App\Support\CurrentUser;
 use App\Support\Login;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -163,26 +164,27 @@ class ShowPattern extends Component
     }
 
     /**
-     * Release 3: files of one name with different extensions ("stern.svg", "stern.png")
-     * are one motif in several formats (GLOSSARY: Motif). Sorted by name, formats by
-     * extension. Until the motif grid (ticket 04) they are shown in the file list.
+     * Release 3: the motif grid (ticket 04). Each motif with its preview URLs, or none
+     * while the preview is missing (being made, or the format has none).
      *
-     * @param  Collection<int, PatternFile>  $files  sorted by name
-     * @return list<array{name: string, files: list<PatternFile>}>
+     * @return list<array{name: string, files: list<PatternFile>, grid: ?string, large: ?string}>
      */
-    private static function motifs(Collection $files): array
+    private function motifGrid(): array
     {
-        $motifs = [];
-        foreach ($files as $file) {
-            $name = pathinfo($file->original_name, PATHINFO_FILENAME);
-            $motifs[mb_strtolower($name)] ??= ['name' => $name, 'files' => []];
-            $motifs[mb_strtolower($name)]['files'][] = $file;
-        }
-        foreach ($motifs as $key => $motif) {
-            usort($motifs[$key]['files'], fn (PatternFile $a, PatternFile $b) => strcmp($a->formatLabel(), $b->formatLabel()));
-        }
+        $disk = Storage::disk(PatternFile::DISK);
+        $version = $this->pattern->thumbnail_updated_at?->timestamp;
 
-        return array_values($motifs);
+        return array_map(function (array $motif) use ($disk, $version) {
+            $preview = $motif['preview'];
+            $ready = $preview !== null && $disk->exists($preview->motifPreviewPath('grid'));
+
+            return [
+                'name' => $motif['name'],
+                'files' => $motif['files'],
+                'grid' => $ready ? route('pattern-files.motif', [$preview, 'grid', 'v' => $version]) : null,
+                'large' => $ready ? route('pattern-files.motif', [$preview, 'large', 'v' => $version]) : null,
+            ];
+        }, Motifs::of($this->pattern));
     }
 
     public function render(): View
@@ -201,13 +203,14 @@ class ShowPattern extends Component
             ])
             ->filter(fn (array $group) => $group['files']->isNotEmpty())
             ->map(fn (array $group) => $group + [
-                'motifs' => $group['type'] === ContentType::Motif ? self::motifs($group['files']) : null,
+                'motifs' => $group['type'] === ContentType::Motif ? Motifs::group($group['files']) : null,
             ])
             ->values();
 
         return view('livewire.show-pattern', [
             'groups' => $groups,
             'images' => $this->pattern->images()->orderBy('id')->get(),
+            'motifGrid' => $this->motifGrid(),
             'categoryPaths' => $this->categoryPaths(),
             'hints' => $this->pattern->hints()->open()->with('relatedPattern')->orderBy('id')->get(),
             'comments' => $this->pattern->comments()->with('author')->get(),

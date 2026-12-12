@@ -62,4 +62,9 @@ return [
     'as_image_named' => 'Use :name as image',
     'as_motif' => 'Use as motif',
     'as_motif_named' => 'Use :name as motif',
+    // Release 3, ticket 04: the motif grid.
+    'motif_open' => 'Enlarge motif :name',
+    'motif_pending' => 'Preview is being made …',
+    'motif_no_preview' => 'No preview',
+    'download_as' => 'Download :format',
 ];

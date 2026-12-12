@@ -45,6 +45,25 @@ class PatternFileController
         ], 'inline');
     }
 
+    /**
+     * Release 3: the rendered preview of a motif ("grid" or "large"), a PNG made by the
+     * thumbnail job. The SVG itself is never served inline.
+     */
+    public function motifPreview(PatternFile $patternFile, string $size): StreamedResponse
+    {
+        abort_unless(array_key_exists($size, PatternFile::MOTIF_PREVIEW_SIZES), 404);
+        $disk = Storage::disk(PatternFile::DISK);
+        $path = $patternFile->motifPreviewPath($size);
+        abort_unless($disk->exists($path), 404);
+
+        // The URL carries ?v=<timestamp> of the tile image, so a new preview gets a new URL.
+        return $disk->response($path, pathinfo($patternFile->original_name, PATHINFO_FILENAME).'.png', [
+            'Content-Type' => 'image/png',
+            'Cache-Control' => 'private, max-age=31536000, immutable',
+            ...self::SAFE_DOWNLOAD_HEADERS,
+        ], 'inline');
+    }
+
     public static function isPdf(Filesystem $disk, PatternFile $patternFile): bool
     {
         return PdfCheck::isPdf($disk, $patternFile->storage_path, $patternFile->original_name);

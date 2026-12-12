@@ -62,4 +62,9 @@ return [
     'as_image_named' => ':name als Bild verwenden',
     'as_motif' => 'Als Motiv verwenden',
     'as_motif_named' => ':name als Motiv verwenden',
+    // Release 3, Ticket 04: das Motiv-Raster.
+    'motif_open' => 'Motiv :name vergrößern',
+    'motif_pending' => 'Vorschau wird erstellt …',
+    'motif_no_preview' => 'Keine Vorschau',
+    'download_as' => ':format herunterladen',
 ];
