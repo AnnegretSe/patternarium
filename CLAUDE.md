@@ -6,7 +6,7 @@ Domain vocabulary: GLOSSARY.md.
 
 ## Stack
 - PHP 8.4+, Laravel, SQLite
-- Blade + Livewire (Alpine.js only for small UI details), Tailwind (built locally)
+  - Blade + Livewire (Alpine.js only for small UI details), T ailwind (built locally)
 - pdf.js bundled locally, Imagick + Ghostscript for thumbnails
 - Laravel Queue (database driver), Docker Compose for deployment
 - Tests: Pest
