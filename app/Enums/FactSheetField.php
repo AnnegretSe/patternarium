@@ -16,6 +16,8 @@ enum FactSheetField: string
     case NeedleSize = 'needle_size';
     case Gauge = 'gauge';
     case Notions = 'notions';
+    /** Release 3: what the purchase allows (private, commercial …); plotting and sewing. */
+    case UsageLicense = 'usage_license';
 
     public const MAX_LENGTH = 2000;
 
@@ -24,6 +26,10 @@ enum FactSheetField: string
     {
         if ($this === self::NeedleSize && $craft === Craft::Crochet) {
             return __('fact_sheet.fields.hook_size');
+        }
+        // Plotter motifs have measurements, not garment sizes (release 3).
+        if ($this === self::Sizes && $craft === Craft::Plotting) {
+            return __('fact_sheet.fields.dimensions');
         }
 
         return __('fact_sheet.fields.'.$this->value);
@@ -38,7 +44,7 @@ enum FactSheetField: string
     /** Longer lists get a text area in the form. */
     public function isMultiline(): bool
     {
-        return $this === self::Notions || $this === self::FabricRecommendation;
+        return in_array($this, [self::Notions, self::FabricRecommendation, self::UsageLicense], true);
     }
 
     /**

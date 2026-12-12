@@ -30,10 +30,17 @@ describe('fields per library', function () {
     it('gives every library its own fields', function (Craft $craft, array $fields) {
         expect(array_map(fn (FactSheetField $field) => $field->value, $craft->factSheetFields()))->toBe($fields);
     })->with([
-        'sewing' => [Craft::Sewing, ['sizes', 'fabric_recommendation', 'fabric_requirement', 'notions']],
+        'sewing' => [Craft::Sewing, ['sizes', 'fabric_recommendation', 'fabric_requirement', 'notions', 'usage_license']],
         'knitting' => [Craft::Knitting, ['sizes', 'yarn', 'yarn_amount', 'needle_size', 'gauge', 'notions']],
         'crochet' => [Craft::Crochet, ['sizes', 'yarn', 'yarn_amount', 'needle_size', 'gauge', 'notions']],
+        'plotting' => [Craft::Plotting, ['sizes', 'notions', 'usage_license']],
     ]);
+
+    it('calls the sizes dimensions when plotting', function () {
+        expect(FactSheetField::Sizes->label(Craft::Plotting))->toBe('Maße')
+            ->and(FactSheetField::Sizes->label(Craft::Sewing))->toBe('Größen')
+            ->and(FactSheetField::UsageLicense->label(Craft::Sewing))->toBe('Nutzung / Lizenz');
+    });
 
     it('calls the needle size a hook size when crocheting', function () {
         expect(FactSheetField::NeedleSize->label(Craft::Knitting))->toBe(__('fact_sheet.fields.needle_size'))

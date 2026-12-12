@@ -107,6 +107,7 @@ Felder, die nicht zur Bibliothek passen, blendet die Oberfläche aus; ihr Inhalt
 - **Filter:** „hat SVG“ / „hat PNG“ in der Bibliothek Plotten.
 - **Steckbrief Plotten:** Maße (Spalte `sizes`, beim Plotten „Maße“ benannt), Zubehör (`notions`) und neu **Nutzung / Lizenz** (`usage_license`, auch beim Nähen).
 - **Vordefinierte Kategorien Plotten:** Anlässe · Occasions (Weihnachten · Christmas, Ostern · Easter, Geburtstag · Birthday, Hochzeit · Wedding, Halloween · Halloween, Taufe & Geburt · Baptism & Birth, Schulanfang · Back to School) und Motive · Motifs (Tiere · Animals, Pflanzen & Blumen · Plants & Flowers, Sprüche & Schriftzüge · Quotes & Lettering, Muster & Ornamente · Patterns & Ornaments, Kinder · Kids). Material als **vordefinierte Tags** (bibliotheksübergreifend): Flex & Flock · HTV, Vinyl & Aufkleber · Vinyl & Stickers, Papier & Karten · Paper & Cards, Holz · Wood.
+- **Umsetzung (Ticket 03, 2026-12-12):** Feste Keys der Kategorien `occasions.*` und `motifs.*` (z. B. `occasions.christmas`, `motifs.quotes_lettering`), der Material-Tags `htv`, `vinyl`, `paper`, `wood`; ein eigener Tag gleichen Namens wird beim Update zum vordefinierten statt eines Doppels. Die Umschaltung PNG ⇄ Bild gibt es in der Import-Vorschau und im Formular „Anlegen“/„Bearbeiten“ (für neue Dateien, also auch aus dem Eingang); wechselt dort die Bibliothek, werden neue PNGs nach der Regel neu einsortiert (außerhalb von Plotten ist ein PNG immer ein Bild). Die Volltextsuche durchsucht nur Dateien mit Inhalt Motiv, nicht die Anleitung. Der Filter steht als `filetype=svg|png` in der URL und gilt für jede Datei mit dieser Endung. Jeder Datei-Download (auch aus dem Eingang) kommt als Anhang mit `Content-Security-Policy: sandbox` und `X-Content-Type-Options: nosniff`; SVG wird nie inline ausgeliefert. Bis Ticket 04 stehen die Motive in der Dateiliste (eine Zeile je Motiv, Formate als Download-Badges), und das Kachelbild kommt aus Cover, Vorschaubild einer PDF oder Platzhalter.
 
 **Release 4: Sticken.** Eine eigene Bibliothek (`embroidery`) als eigenes Release, weil Stickdateien mehr Eigenheiten haben: viele Maschinenformate (z. B. PES, DST, JEF, VP3, EXP, HUS) und oft mehrere Rahmengrößen pro Motiv. Dafür bekommt `pattern_files` dann ein Feld für die Größenvariante (z. B. 10×10 cm, 13×18 cm). Vorschaubilder für Stickformate brauchen eigene Konverter; bis dahin dient ein mitgeliefertes Bild als Cover. Wird vor der Umsetzung eigens geplant.
 
@@ -144,7 +145,7 @@ Neben dem „+“ steht in der Kopfleiste eine **Lupe** (auch Taste „/“). Si
 
 **Löschen:** Ein Muster wird über die Detailseite mit Rückfrage gelöscht. Option „Dateien in den Eingang legen“ (Standard: aus): aus = Muster, Dateien, Bilder, Kommentare und Hinweise endgültig löschen, inkl. Speicherordner; an = Dateien wandern in den Eingang, der Rest wird gelöscht. Einzelne Dateien lassen sich im Formular „Bearbeiten“ genauso löschen (mit derselben Option). Kein Papierkorb – die Originalordner sind das Backup.
 
-Ganz oben wählt ein Umschalter die Bibliothek (Nähen · Stricken · Häkeln · Alle). **„Alle“**: Raster gemischt, jede Kachel mit Bibliotheks-Icon; Seitenleiste zeigt die drei Kategorienbäume untereinander unter je einer Bibliotheks-Überschrift (gleichnamige Kategorien werden nicht zusammengelegt); Filter nur Tags, Hersteller, Suche. Start mit „Alle“, danach merkt sich die App die zuletzt gewählte Stellung. Seitenleiste, Filter und Formulare zeigen dann nur, was dazu passt, z. B. Beamer, A0 und Ebenen nur beim Nähen.
+Ganz oben wählt ein Umschalter die Bibliothek (Nähen · Stricken · Häkeln · Plotten ab Release 3 · Alle). **„Alle“**: Raster gemischt, jede Kachel mit Bibliotheks-Icon; Seitenleiste zeigt die drei Kategorienbäume untereinander unter je einer Bibliotheks-Überschrift (gleichnamige Kategorien werden nicht zusammengelegt); Filter nur Tags, Hersteller, Suche. Start mit „Alle“, danach merkt sich die App die zuletzt gewählte Stellung. Seitenleiste, Filter und Formulare zeigen dann nur, was dazu passt, z. B. Beamer, A0 und Ebenen nur beim Nähen.
 
 ## Import
 
@@ -181,7 +182,7 @@ Nur ein Ordner ohne Unterordner und ohne Schlüsselwörter ist unklar; er wird m
 | Ordner ohne Unterordner, Dateinamen enthalten Schlüsselwörter oder ein Bild liegt dabei | ein Schnittmuster; Ordnername = Titel |
 | Ordner ohne Unterordner, keine Schlüsselwörter | Kategorie mit Einzel-PDFs (unsicher, in der Vorschau umschaltbar) |
 | Gleiche Datei existiert schon (SHA-256) | als Dublette markiert, standardmäßig übersprungen |
-| Nicht unterstützte Dateien (zip, svg, dxf …) | in der Vorschau als „übersprungen“ gelistet |
+| Nicht unterstützte Dateien (zip, dxf …; svg außer beim Plotten) | in der Vorschau als „übersprungen“ gelistet; die Liste je Bibliothek steht in config/import.php (`supported_extensions`) |
 
 ### Dateinamen-Regeln
 
@@ -216,6 +217,8 @@ Der **Titelvorschlag** aus den Dateinamen lässt alle Schlüsselwörter weg, daz
 **Aus der PDF selbst** (nur Nähen, nur wo der Name nichts sagt; der Name hat immer Vorrang, das Ergebnis bleibt änderbar): Das Format kommt aus der Größe der ersten Seite – eine Seite mit etwa 84,1 cm Breite ist A0 bzw. Plotterrolle, eine noch größere Seite ist für den Beamer, kleine Seiten sind am Seitenverhältnis A4 oder US-Letter (auch beschnitten). „Hat Ebenen“, wenn mindestens zwei Ebenen wie Größen heißen (34, 36 …, XS–XL, 98/104); „Layer1“, „Ebene 1“ oder „019“ zählen nicht. Ein so erkanntes A0- oder Beamer-Format macht eine Datei ohne Inhalts-Schlüsselwort zum Schnittbogen wie das Wort im Namen. Einstellungen in config/import.php.
 
 Für Stricken und Häkeln kommen strickschrift, häkelschrift, chart und diagramm (Inhalt: Strick- oder Häkelschrift) sowie strickanleitung und häkelanleitung (Inhalt: Anleitung) dazu; Formatregeln entfallen dort. Die Schlüsselwörter liegen in einer Konfigurationsdatei, damit sie ohne Codeänderung erweiterbar sind.
+
+Beim **Plotten** (Release 3) ist eine Datei mit Motiv-Endung (SVG, PNG; `motif_extensions`) immer ein Motiv, nicht „geraten“. Für andere Dateien gelten plotteranleitung, plotanleitung, bastelanleitung, anwendung, how to (Inhalt: Anleitung) sowie motiv, motif, plotterdatei, schneidedatei, cut file, print then cut (Inhalt: Motiv); die allgemeinen Anleitungs-Wörter gelten auch, Schnittbogen-Wörter nicht. Ohne Schlüsselwort wird eine PDF als Anleitung geraten. Ein Ordner mit einem Motiv ist beim Plotten ein Muster (Paket), ein einzelnes Motiv direkt in einem Kategorie-Ordner ein Muster mit einer Datei.
 
 **Teile:** Manche Muster haben Dateien für mehrere Teile, z. B. Hose und Oberteil eines Schlafanzugs oder Oberstoff und Futter eines Mantels, oft jeweils in mehreren Formaten. Dafür gibt es vorerst kein eigenes Feld: Der Originalname jeder Datei wird angezeigt, und innerhalb einer Gruppe wird danach sortiert.
 

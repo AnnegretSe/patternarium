@@ -10,6 +10,9 @@ return [
         'format' => 'Hat Datei im Format',
         'format_chip' => 'Format: :format',
         'layers' => 'mit Ebenen',
+        // Release 3: plotting
+        'file_type' => 'Hat Motiv als',
+        'file_type_chip' => 'hat :type',
         'hints' => 'nur mit offenen Hinweisen',
         'active' => 'Aktive Filter',
         'remove' => 'Filter :filter entfernen',

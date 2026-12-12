@@ -3,13 +3,14 @@
 namespace App\Enums;
 
 /**
- * The library a pattern belongs to. Extensible: later plotting and embroidery.
+ * The library a pattern belongs to. Extensible: later embroidery (release 4).
  */
 enum Craft: string
 {
     case Sewing = 'sewing';
     case Knitting = 'knitting';
     case Crochet = 'crochet';
+    case Plotting = 'plotting';
 
     public function label(): string
     {
@@ -25,6 +26,15 @@ enum Craft: string
         return $this === self::Sewing;
     }
 
+    /**
+     * Plotter files (release 3): a pattern is a bundle of motifs (SVG, PNG) and, optionally,
+     * instructions. Its files are motifs or instructions only.
+     */
+    public function hasMotifs(): bool
+    {
+        return $this === self::Plotting;
+    }
+
     /** Knitting and crochet charts (Strick-/Häkelschrift). */
     public function hasCharts(): bool
     {
@@ -33,7 +43,7 @@ enum Craft: string
 
     /**
      * The fact sheet fields this library offers, in display order. The only place
-     * that ties fields to libraries; plotting and embroidery add their own later.
+     * that ties fields to libraries; embroidery adds its own later.
      *
      * @return list<FactSheetField>
      */
@@ -45,6 +55,7 @@ enum Craft: string
                 FactSheetField::FabricRecommendation,
                 FactSheetField::FabricRequirement,
                 FactSheetField::Notions,
+                FactSheetField::UsageLicense,
             ],
             self::Knitting, self::Crochet => [
                 FactSheetField::Sizes,
@@ -53,6 +64,12 @@ enum Craft: string
                 FactSheetField::NeedleSize,
                 FactSheetField::Gauge,
                 FactSheetField::Notions,
+            ],
+            // Release 3: "sizes" is labelled "Maße" here (FactSheetField::label()).
+            self::Plotting => [
+                FactSheetField::Sizes,
+                FactSheetField::Notions,
+                FactSheetField::UsageLicense,
             ],
         };
     }

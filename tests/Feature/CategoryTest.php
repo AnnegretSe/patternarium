@@ -31,7 +31,7 @@ describe('seeder', function () {
     it('creates the base structure for every library', function () {
         seedCategories();
 
-        foreach (Craft::cases() as $craft) {
+        foreach ([Craft::Sewing, Craft::Knitting, Craft::Crochet] as $craft) {
             expect(Category::where('craft', $craft)->whereNull('parent_id')->orderBy('sort_order')->pluck('key')->all())
                 ->toBe(['women', 'men', 'kids', 'bags_home']);
         }
@@ -41,6 +41,17 @@ describe('seeder', function () {
             ->and($tops->name_en)->toBe('Tops')
             ->and(category(Craft::Crochet, 'bags_home.toys')->name_en)->toBe('Toys & Amigurumi')
             ->and(Category::where('craft', Craft::Sewing)->count())->toBe(4 + 10 + 8 + 10 + 4);
+    });
+
+    it('gives plotting its own tree of occasions and motifs (release 3)', function () {
+        expect(Category::where('craft', Craft::Plotting)->whereNull('parent_id')->orderBy('sort_order')->pluck('key')->all())
+            ->toBe(['occasions', 'motifs'])
+            ->and(Category::where('craft', Craft::Plotting)->where('parent_id', category(Craft::Plotting, 'occasions')->id)->orderBy('sort_order')->pluck('name_de')->all())
+            ->toBe(['Weihnachten', 'Ostern', 'Geburtstag', 'Hochzeit', 'Halloween', 'Taufe & Geburt', 'Schulanfang'])
+            ->and(Category::where('craft', Craft::Plotting)->where('parent_id', category(Craft::Plotting, 'motifs')->id)->orderBy('sort_order')->pluck('name_en')->all())
+            ->toBe(['Animals', 'Plants & Flowers', 'Quotes & Lettering', 'Patterns & Ornaments', 'Kids'])
+            ->and(category(Craft::Plotting, 'occasions.baptism_birth')->name_en)->toBe('Baptism & Birth')
+            ->and(Category::where('craft', Craft::Plotting)->where('key', 'women')->exists())->toBeFalse();
     });
 
     it('can run again without duplicates and keeps renamed or moved categories', function () {

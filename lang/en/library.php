@@ -10,6 +10,9 @@ return [
         'format' => 'Has a file in format',
         'format_chip' => 'Format: :format',
         'layers' => 'with layers',
+        // Release 3: plotting
+        'file_type' => 'Has motif as',
+        'file_type_chip' => 'has :type',
         'hints' => 'only with open hints',
         'active' => 'Active filters',
         'remove' => 'Remove filter :filter',

@@ -9,11 +9,13 @@ use App\Files\PatternImageStore;
 use App\Hints\HintChecker;
 use App\Models\Category;
 use App\Models\Pattern;
+use App\Models\PatternFile;
 use App\Models\Tag;
 use App\Patterns\DeletePattern;
 use App\Support\CurrentUser;
 use App\Support\Login;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Collection;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -160,6 +162,29 @@ class ShowPattern extends Component
             ->all();
     }
 
+    /**
+     * Release 3: files of one name with different extensions ("stern.svg", "stern.png")
+     * are one motif in several formats (GLOSSARY: Motif). Sorted by name, formats by
+     * extension. Until the motif grid (ticket 04) they are shown in the file list.
+     *
+     * @param  Collection<int, PatternFile>  $files  sorted by name
+     * @return list<array{name: string, files: list<PatternFile>}>
+     */
+    private static function motifs(Collection $files): array
+    {
+        $motifs = [];
+        foreach ($files as $file) {
+            $name = pathinfo($file->original_name, PATHINFO_FILENAME);
+            $motifs[mb_strtolower($name)] ??= ['name' => $name, 'files' => []];
+            $motifs[mb_strtolower($name)]['files'][] = $file;
+        }
+        foreach ($motifs as $key => $motif) {
+            usort($motifs[$key]['files'], fn (PatternFile $a, PatternFile $b) => strcmp($a->formatLabel(), $b->formatLabel()));
+        }
+
+        return array_values($motifs);
+    }
+
     public function render(): View
     {
         $files = $this->pattern->files()->get();
@@ -175,6 +200,9 @@ class ShowPattern extends Component
                     ->values(),
             ])
             ->filter(fn (array $group) => $group['files']->isNotEmpty())
+            ->map(fn (array $group) => $group + [
+                'motifs' => $group['type'] === ContentType::Motif ? self::motifs($group['files']) : null,
+            ])
             ->values();
 
         return view('livewire.show-pattern', [

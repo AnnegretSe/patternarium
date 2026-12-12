@@ -13,5 +13,8 @@ return [
         'hook_size' => 'Hook size',
         'gauge' => 'Gauge',
         'notions' => 'Notions',
+        // Release 3: "sizes" in the plotting library, and the usage licence.
+        'dimensions' => 'Dimensions',
+        'usage_license' => 'Usage / licence',
     ],
 ];

@@ -3,6 +3,7 @@
 namespace App\Livewire;
 
 use App\Categories\CategoryTree;
+use App\Enums\ContentType;
 use App\Enums\Craft;
 use App\Enums\FactSheetField;
 use App\Enums\LibraryView;
@@ -41,8 +42,11 @@ class Library extends Component
     // Release 2, ticket 08: status and difficulty in the multi-select.
     use BulkSetsStatusAndDifficulty;
 
+    /** Release 3: the motif formats the plotting library filters by. */
+    public const FILE_TYPES = ['svg', 'png'];
+
     /** Filter names in URL order; also the keys clearFilter() accepts. */
-    public const FILTERS = ['category', 'tag', 'q', 'manufacturer', 'format', 'layers', 'hints', 'status', 'difficulty'];
+    public const FILTERS = ['category', 'tag', 'q', 'manufacturer', 'format', 'layers', 'filetype', 'hints', 'status', 'difficulty'];
 
     /** Category id, including its subcategories. */
     #[Url]
@@ -68,6 +72,10 @@ class Library extends Component
      *  that stray URL values such as "yes" are ignored instead of cast to true. */
     #[Url]
     public string $layers = '';
+
+    /** Release 3: "svg" or "png", only patterns with a motif in that format (plotting only). */
+    #[Url]
+    public string $filetype = '';
 
     /** "1": only patterns with open hints ("Nacharbeiten"). */
     #[Url]
@@ -227,6 +235,8 @@ class Library extends Component
         $sewing = $library === Craft::Sewing;
         $activeFormat = $sewing ? PaperFormat::tryFrom($this->format) : null;
         $activeLayers = $sewing && $this->layers === '1';
+        $plotting = $library === Craft::Plotting;
+        $activeFileType = $plotting && in_array($this->filetype, self::FILE_TYPES, true) ? $this->filetype : null;
         $terms = SearchText::terms($this->q);
         $activeHints = $this->hints === '1';
         // Release 2, ticket 07: status and difficulty, also under "All".
@@ -251,6 +261,8 @@ class Library extends Component
             ->when($activeManufacturer, fn ($query) => $query->where('manufacturer_id', $activeManufacturer->id))
             ->when($activeFormat, fn ($query) => $query->whereHas('files', fn ($files) => $files->where('paper_format', $activeFormat)))
             ->when($activeLayers, fn ($query) => $query->whereHas('files', fn ($files) => $files->where('has_layers', true)))
+            ->when($activeFileType, fn ($query) => $query->whereHas('files', fn ($files) => $files
+                ->whereRaw('lower(original_name) LIKE ?', ['%.'.$activeFileType])))
             ->tap(fn (Builder $query) => $this->search($query, $terms))
             ->tap(fn (Builder $query) => MetadataFilter::Status->apply($query, $activeMetadata['status']))
             ->tap(fn (Builder $query) => MetadataFilter::Difficulty->apply($query, $activeMetadata['difficulty']))
@@ -288,17 +300,19 @@ class Library extends Component
                 ->sortBy('name', SORT_NATURAL | SORT_FLAG_CASE)
                 ->values(),
             'showFileFilters' => $sewing,
+            'showFileTypeFilter' => $plotting,
+            'fileTypes' => self::FILE_TYPES,
             'inboxCount' => InboxFile::count(),
             'hintsCount' => $inLibrary()->whereHas('hints', fn ($hints) => $hints->open())->count(),
             'paperFormats' => PaperFormat::cases(),
             'chips' => [
-                ...$this->chips($activeCategory ? $tree->path($activeCategory->id) : [], $activeTag, $activeManufacturer, $activeFormat, $activeLayers, $activeHints),
+                ...$this->chips($activeCategory ? $tree->path($activeCategory->id) : [], $activeTag, $activeManufacturer, $activeFormat, $activeLayers, $activeHints, $activeFileType),
                 ...$this->metadataChips($activeMetadata),
             ],
             'metadataFilters' => MetadataFilter::cases(),
             'activeMetadata' => $activeMetadata,
             'focusSearch' => request()->query('search') === '1',
-            'filtered' => $activeCategory || $activeTag || $activeManufacturer || $activeFormat || $activeLayers || $activeHints || $terms !== []
+            'filtered' => $activeCategory || $activeTag || $activeManufacturer || $activeFormat || $activeLayers || $activeFileType || $activeHints || $terms !== []
                 || array_filter($activeMetadata) !== [],
         ])->title(__('library.title'));
     }
@@ -324,7 +338,7 @@ class Library extends Component
 
     /**
      * Every word must match the title, the manufacturer, a tag name (either language) or
-     * the fact sheet text except the sizes.
+     * the fact sheet text except the sizes; in plotting also a motif filename.
      *
      * @param  list<string>  $terms
      */
@@ -345,7 +359,13 @@ class Library extends Component
                     foreach (FactSheetField::searchable() as $field) {
                         $factSheet->orWhereRaw("{$fold}(patterns.{$field->value}) LIKE ? ESCAPE '\\'", [$like]);
                     }
-                }));
+                })
+                // Release 3: in plotting also the filenames of the motifs ("stern.svg").
+                ->orWhere(fn (Builder $plotting) => $plotting
+                    ->where('patterns.craft', Craft::Plotting)
+                    ->whereHas('files', fn ($files) => $files
+                        ->where('content_type', ContentType::Motif)
+                        ->whereRaw("{$fold}(pattern_files.original_name) LIKE ? ESCAPE '\\'", [$like]))));
         }
     }
 
@@ -355,7 +375,7 @@ class Library extends Component
      * @param  list<Category>  $categoryPath
      * @return list<array{name: string, label: string}>
      */
-    private function chips(array $categoryPath, ?Tag $tag, ?Manufacturer $manufacturer, ?PaperFormat $format, bool $layers, bool $hints): array
+    private function chips(array $categoryPath, ?Tag $tag, ?Manufacturer $manufacturer, ?PaperFormat $format, bool $layers, bool $hints, ?string $fileType = null): array
     {
         $chips = [];
         if ($categoryPath !== []) {
@@ -375,6 +395,9 @@ class Library extends Component
         }
         if ($layers) {
             $chips[] = ['name' => 'layers', 'label' => __('library.filters.layers')];
+        }
+        if ($fileType) {
+            $chips[] = ['name' => 'filetype', 'label' => __('library.filters.file_type_chip', ['type' => strtoupper($fileType)])];
         }
         if ($hints) {
             $chips[] = ['name' => 'hints', 'label' => __('library.filters.hints')];
