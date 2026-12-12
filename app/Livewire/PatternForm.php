@@ -17,6 +17,8 @@ use App\Files\PatternFileStore;
 use App\Files\PatternImageStore;
 use App\Files\PdfFacts;
 use App\Files\PdfInspector;
+use App\Files\TitleSuggester;
+use App\Files\TitleSuggestions;
 use App\Livewire\Concerns\EditsStatus;
 use App\Models\Category;
 use App\Models\InboxFile;
@@ -124,6 +126,55 @@ abstract class PatternForm extends Component
     protected function existingContentTypes(): array
     {
         return [];
+    }
+
+    /**
+     * Title suggestions already read from the pattern's stored instructions (ticket 01).
+     *
+     * @return list<string>
+     */
+    protected function storedTitleSuggestions(): array
+    {
+        return [];
+    }
+
+    /**
+     * Title suggestions for this form: the stored ones, else read right away from a newly
+     * uploaded instructions (or combined) PDF, which belongs to no pattern yet. The result
+     * is kept in the row, so the PDF is read once.
+     *
+     * @return list<string>
+     */
+    protected function titleSuggestions(): array
+    {
+        $stored = $this->storedTitleSuggestions();
+        if ($stored !== []) {
+            return $stored;
+        }
+
+        foreach ([ContentType::Instructions, ContentType::Combined] as $type) {
+            foreach ($this->rows as $index => $row) {
+                if ($row['content_type'] !== $type->value || strtolower(pathinfo($row['name'], PATHINFO_EXTENSION)) !== 'pdf') {
+                    continue;
+                }
+                if (! array_key_exists('titles', $row)) {
+                    $path = isset($this->uploads[$index]) ? $this->uploads[$index]->getRealPath() : false;
+                    $this->rows[$index]['titles'] = $path ? app(TitleSuggester::class)->suggest($path, $row['name']) : [];
+                }
+
+                return $this->rows[$index]['titles'];
+            }
+        }
+
+        return [];
+    }
+
+    /** Takes a suggestion into the title field; saved only with the form (ticket 01). */
+    public function useTitleSuggestion(string $suggestion): void
+    {
+        if (in_array($suggestion, $this->titleSuggestions(), true)) {
+            $this->title = TitleSuggestions::apply($this->title, $suggestion);
+        }
     }
 
     /** Whether an image should become the cover automatically (the pattern has none yet). */
@@ -534,6 +585,7 @@ abstract class PatternForm extends Component
             'factSheetFields' => $craft->factSheetFields(),
             'factSheetCraft' => $craft,
             'statuses' => PatternStatus::cases(),
+            'titleSuggestions' => TitleSuggestions::offered($this->titleSuggestions(), $this->title),
             'manufacturerIsNew' => trim($this->manufacturer) !== '' && ! Manufacturer::existsWithName($this->manufacturer),
             ...$data,
         ])->title($this->heading());

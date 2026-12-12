@@ -10,6 +10,7 @@ use App\Files\FileProperties;
 use App\Files\InboxStore;
 use App\Files\PatternFileStore;
 use App\Files\PatternImageStore;
+use App\Files\TitleSuggestions;
 use App\Hints\HintChecker;
 use App\Models\Manufacturer;
 use App\Models\Pattern;
@@ -76,9 +77,11 @@ final class Importer
         }
 
         $thumbnails = app(ThumbnailGenerator::class);
+        $titles = app(TitleSuggestions::class);
         $hints = app(HintChecker::class);
         foreach ($this->created as $pattern) {
             $thumbnails->queue($pattern);
+            $titles->queue($pattern);
             $hints->refresh($pattern);
         }
 

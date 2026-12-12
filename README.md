@@ -120,6 +120,7 @@ Then open http://127.0.0.1:8000.
 - **Access from another machine** (e.g. the app runs in a VM): use `--host=0.0.0.0` and open `http://<ip-of-the-machine>:8000`. There is no login yet, so only do this in a network you trust.
 - **After updating the code:** run `php artisan migrate` and `npm run build`, and restart the queue worker (`php artisan queue:restart`).
 - **Rebuild all tile images:** `php artisan patterns:thumbnails`.
+- **Read the title suggestions of all patterns again:** `php artisan patterns:title-suggestions` (e.g. once after updating to release 2).
 - **Check all patterns for hints again:** `php artisan patterns:hints` (e.g. after adding a rule).
 
 `php artisan serve` is fine for a single user at home; for permanent use, prefer Docker Compose.

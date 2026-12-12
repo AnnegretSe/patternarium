@@ -5,10 +5,12 @@ namespace App\Providers;
 use App\Files\FilePropertySuggester;
 use App\Files\PatternImageStore;
 use App\Files\PdfInspector;
+use App\Files\TitleSuggester;
 use App\Hints\HintChecker;
 use App\Hints\Rules;
 use App\Support\SearchText;
 use Illuminate\Database\Events\ConnectionEstablished;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Number;
 use Illuminate\Support\ServiceProvider;
@@ -34,6 +36,16 @@ class AppServiceProvider extends ServiceProvider
         $this->app->singleton(
             FilePropertySuggester::class,
             fn () => new FilePropertySuggester(config('import.keywords'), config('import.title_stopwords')),
+        );
+        $this->app->singleton(
+            TitleSuggester::class,
+            fn ($app) => new TitleSuggester(
+                $app->make(FilePropertySuggester::class),
+                // The filename keywords (A0, Beamer, Anleitung …) are no names either.
+                [...config('import.title_filler_words'), ...Arr::flatten(config('import.keywords'))],
+                config('import.title_metadata_rejects'),
+                config('import.pdf.max_mb'),
+            ),
         );
         $this->app->singleton(
             PdfInspector::class,
