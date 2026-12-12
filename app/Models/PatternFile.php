@@ -29,6 +29,7 @@ class PatternFile extends Model
             'has_layers' => 'boolean',
             'size_bytes' => 'integer',
             'guessed' => 'boolean',
+            'title_suggestions' => 'array',
         ];
     }
 

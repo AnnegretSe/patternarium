@@ -7,6 +7,7 @@ use App\Enums\Craft;
 use App\Enums\PaperFormat;
 use App\Files\InboxStore;
 use App\Files\PatternFileStore;
+use App\Files\TitleSuggestions;
 use App\Hints\HintChecker;
 use App\Models\Pattern;
 use App\Models\PatternFile;
@@ -66,6 +67,12 @@ class EditPattern extends PatternForm
         }
     }
 
+    /** Release 2, ticket 01: what was read from the instructions already stored. */
+    protected function storedTitleSuggestions(): array
+    {
+        return app(TitleSuggestions::class)->forPattern($this->pattern);
+    }
+
     protected function currentPatternId(): ?int
     {
         return $this->pattern->id;
@@ -82,6 +89,7 @@ class EditPattern extends PatternForm
         $this->existing = array_values(array_filter($this->existing, fn (array $row) => $row['id'] !== $fileId));
 
         app(ThumbnailGenerator::class)->queue($this->pattern);
+        app(TitleSuggestions::class)->queue($this->pattern);
         app(HintChecker::class)->refresh($this->pattern);
     }
 
@@ -127,6 +135,7 @@ class EditPattern extends PatternForm
         });
 
         $thumbnails->queueIfSourceChanged($this->pattern->refresh(), $thumbnailSource);
+        app(TitleSuggestions::class)->queue($this->pattern);
 
         $this->consumeInbox();
         app(HintChecker::class)->refresh($this->pattern);

@@ -269,7 +269,7 @@ it('keeps the thumbnail when editing leaves the source PDF unchanged', function 
         ->call('save');
 
     expect($pattern->fresh()->thumbnail_status)->toBe(ThumbnailStatus::Ready);
-    Queue::assertNothingPushed();
+    Queue::assertNotPushed(GenerateThumbnail::class);
 });
 
 it('makes a new thumbnail when an edit changes the source PDF', function () {

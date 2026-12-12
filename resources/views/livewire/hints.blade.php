@@ -35,6 +35,9 @@
                                 <span @class(['grow', 'text-ink/75 line-through' => $hint->dismissed_at])>
                                     <span class="font-semibold"><x-hint-label :hint="$hint" /></span>
                                     <span class="text-sm text-ink/75">– {{ __("hints.rules.{$hint->rule}.help") }}</span>
+                                    @if ($hint->rule === 'cryptic_title' && ! $hint->dismissed_at)
+                                        <x-title-suggestions :suggestions="$titleSuggestions[$pattern->id] ?? []" :args="[$pattern->id]" class="mt-1" />
+                                    @endif
                                 </span>
                                 @if ($hint->dismissed_at)
                                     <button type="button" wire:click="restore({{ $hint->id }})" class="rounded px-2 py-0.5 text-sm text-patina hover:bg-bg">

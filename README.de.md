@@ -120,6 +120,7 @@ Dann http://127.0.0.1:8000 öffnen.
 - **Zugriff von einem anderen Rechner** (z. B. wenn die App in einer VM läuft): `--host=0.0.0.0` verwenden und `http://<ip-des-rechners>:8000` öffnen. Es gibt noch keinen Login, mach das also nur in einem Netz, dem du vertraust.
 - **Nach einem Code-Update:** `php artisan migrate` und `npm run build` ausführen und den Queue-Worker neu starten (`php artisan queue:restart`).
 - **Alle Kachelbilder neu erzeugen:** `php artisan patterns:thumbnails`.
+- **Titelvorschläge aller Muster neu auslesen:** `php artisan patterns:title-suggestions` (z. B. einmal nach dem Update auf Release 2).
 - **Alle Muster erneut auf Hinweise prüfen:** `php artisan patterns:hints` (z. B. nach einer neuen Regel).
 
 `php artisan serve` reicht für eine Person zu Hause; für den Dauerbetrieb ist Docker Compose die bessere Wahl.

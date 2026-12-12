@@ -56,6 +56,7 @@
             @error('title')
                 <p id="title-error" class="mt-2 text-oxblood">{{ $message }}</p>
             @enderror
+            <x-title-suggestions :suggestions="$titleSuggestions" class="mt-2" />
         </div>
 
         <div>

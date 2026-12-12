@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Enums\Craft;
 use App\Files\FilePropertySuggester;
+use App\Files\TitleSuggestions;
 use App\Hints\HintChecker;
 use App\Models\Pattern;
 use App\Models\PatternFile;
@@ -55,6 +56,7 @@ class CreatePattern extends PatternForm
             }
 
             $thumbnails->queue($pattern);
+            app(TitleSuggestions::class)->queue($pattern);
 
             return $pattern;
         });

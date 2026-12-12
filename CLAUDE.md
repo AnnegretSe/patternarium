@@ -40,6 +40,7 @@ Domain vocabulary: GLOSSARY.md.
 - composer run dev (raises PHP upload limits via docker/php/uploads.ini)
 - php artisan queue:work (thumbnails; restart it after code changes)
 - php artisan patterns:thumbnails (queue all tile images again)
+- php artisan patterns:title-suggestions (read the title suggestions of all patterns again)
 - To view from the VM host: npm run build, then PHP_INI_SCAN_DIR=":$PWD/docker/php" php artisan serve --host=0.0.0.0 --port=8123
 
 ## Operation (Docker Compose, deployment only)
