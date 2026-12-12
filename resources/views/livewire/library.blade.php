@@ -282,6 +282,7 @@
                                     @if ($showCraft)
                                         <th class="py-2 pe-3 text-start">{{ __('patterns.fields.craft') }}</th>
                                     @endif
+                                    <th class="py-2 pe-3 text-start" data-difficulty-column>{{ __('difficulty.field') }}</th>
                                     <th class="py-2 text-start"><span class="sr-only">{{ __('hints.title') }}</span></th>
                                 </tr>
                             </thead>
@@ -303,6 +304,11 @@
                                         @if ($showCraft)
                                             <td class="py-1.5 pe-3"><span class="flex items-center gap-2"><x-craft-icon :craft="$pattern->craft" class="size-4" />{{ $pattern->craft->label() }}</span></td>
                                         @endif
+                                        <td class="py-1.5 pe-3">
+                                            @if ($pattern->difficulty)
+                                                <x-difficulty-spools :difficulty="$pattern->difficulty" :show-label="false" />
+                                            @endif
+                                        </td>
                                         <td class="py-1.5">
                                             @if ($pattern->has_open_hints)
                                                 <span title="{{ __('hints.tile') }}"><x-icons.pin class="size-4 text-amber" /><span class="sr-only">{{ __('hints.tile') }}</span></span>

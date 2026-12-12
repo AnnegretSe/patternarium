@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Craft;
+use App\Enums\Difficulty;
 use App\Enums\FactSheetField;
 use App\Enums\ThumbnailStatus;
 use Database\Factories\PatternFactory;
@@ -13,7 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['craft', 'title', 'thumbnail_status', 'thumbnail_updated_at', 'cover_image_id', 'manufacturer_id'])]
+#[Fillable(['craft', 'title', 'thumbnail_status', 'thumbnail_updated_at', 'cover_image_id', 'manufacturer_id', 'difficulty'])]
 class Pattern extends Model
 {
     /** @use HasFactory<PatternFactory> */
@@ -25,6 +26,7 @@ class Pattern extends Model
             'craft' => Craft::class,
             'thumbnail_status' => ThumbnailStatus::class,
             'thumbnail_updated_at' => 'datetime',
+            'difficulty' => Difficulty::class,
         ];
     }
 

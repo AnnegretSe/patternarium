@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Categories\CategoryTree;
 use App\Enums\ContentType;
 use App\Enums\Craft;
+use App\Enums\Difficulty;
 use App\Enums\FactSheetField;
 use App\Enums\PaperFormat;
 use App\Files\Duplicates;
@@ -104,6 +105,9 @@ abstract class PatternForm extends Component
      * @var array<string, string|null>
      */
     public array $factSheet = [];
+
+    /** Difficulty value of App\Enums\Difficulty; empty means not set (ticket 05). */
+    public string $difficulty = '';
 
     abstract protected function heading(): string;
 
@@ -381,7 +385,13 @@ abstract class PatternForm extends Component
             'rows.*.has_layers' => ['boolean'],
             'factSheet' => ['array'],
             'factSheet.*' => ['nullable', 'string', 'max:'.FactSheetField::MAX_LENGTH],
+            'difficulty' => ['nullable', Rule::enum(Difficulty::class)],
         ];
+    }
+
+    protected function selectedDifficulty(): ?Difficulty
+    {
+        return Difficulty::tryFrom($this->difficulty);
     }
 
     /**
@@ -404,6 +414,7 @@ abstract class PatternForm extends Component
             ...collect(FactSheetField::cases())
                 ->mapWithKeys(fn (FactSheetField $field) => ["factSheet.{$field->value}" => $field->label($this->selectedCraft())])
                 ->all(),
+            'difficulty' => __('difficulty.field'),
         ];
     }
 

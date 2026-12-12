@@ -169,6 +169,8 @@
             @enderror
         </div>
 
+        <x-pattern-form.difficulty />
+
         <x-pattern-form.fact-sheet :fields="$factSheetFields" :craft="$factSheetCraft" />
 
         <section aria-labelledby="files-heading">
