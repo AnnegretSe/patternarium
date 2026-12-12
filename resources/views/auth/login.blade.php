@@ -14,6 +14,7 @@
     >
         <x-icons.sewing-machine-classic class="logo-machine h-20 w-auto text-brass" />
         <x-icons.spool-logo class="logo-spool h-16 w-auto text-copper" />
+        <x-icons.yarn-ball-logo class="logo-yarn h-20 w-auto text-copper" />
         <p class="mt-2 font-serif text-4xl">{{ __('layout.app_name') }}</p>
         <h1 class="mt-6 text-3xl" x-show="selected === null">{{ __('auth.choose') }}</h1>
 

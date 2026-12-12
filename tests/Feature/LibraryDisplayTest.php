@@ -203,6 +203,8 @@ describe('contrast (WCAG AA)', function () {
             'dark' => $read(":root[data-theme='dark'] {"),
             'atelier light' => [...$read(':root {'), ...$read(":root[data-style='atelier'] {")],
             'atelier dark' => [...$read(":root[data-theme='dark'] {"), ...$read(":root[data-style='atelier'][data-theme='dark'] {")],
+            'garnkorb light' => [...$read(':root {'), ...$read(":root[data-style='garnkorb'] {")],
+            'garnkorb dark' => [...$read(":root[data-theme='dark'] {"), ...$read(":root[data-style='garnkorb'][data-theme='dark'] {")],
         };
     }
 
@@ -249,7 +251,18 @@ describe('contrast (WCAG AA)', function () {
             ->and(contrast($t['on-amber'], $t['amber']))->toBeGreaterThanOrEqual(4.5, "{$mode}: on-amber on amber")
             // delete buttons: surface-coloured text on oxblood
             ->and(contrast($t['surface'], $t['oxblood']))->toBeGreaterThanOrEqual(4.5, "{$mode}: surface on oxblood");
-    })->with(['light', 'dark', 'atelier light', 'atelier dark']);
+    })->with(['light', 'dark', 'atelier light', 'atelier dark', 'garnkorb light', 'garnkorb dark']);
+
+    it('keeps the garnkorb-only fills readable in both modes', function (string $mode) {
+        $t = tokens($mode);
+        $tint = $mode === 'garnkorb light' ? 0.45 : 0.20;
+        $placeholder = blend($t['wool'], $t['surface'], $tint);
+
+        // format badges: dark text on mint
+        expect(contrast($t['on-brass'], $t['wool']))->toBeGreaterThanOrEqual(4.5, "{$mode}: on-brass on wool")
+            // placeholder covers: muted text on a mint tint of the surface
+            ->and(contrast(blend($t['ink'], $placeholder, 0.75), $placeholder))->toBeGreaterThanOrEqual(4.5, "{$mode}: ink/75 on the placeholder");
+    })->with(['garnkorb light', 'garnkorb dark']);
 
     it('keeps low-contrast combinations out of the views', function () {
         $forbidden = [

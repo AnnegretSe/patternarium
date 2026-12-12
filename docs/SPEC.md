@@ -348,6 +348,22 @@ Im Dunkelmodus bleibt die Pflaume der Flächen bewusst so dunkel wie im Hellmodu
 
 Entschieden 2026-12-12. Weich und gemütlich, eigene dezente Motive: Farben **Lavendel & Mint** (Akzent-Fläche Lavendel #B8A6E0 mit dunkler Schrift #231C3A, zweite Wollfarbe Mint #A8DCC8; Akzent-Linie hell #7B66B5), Überschriften, Logo und Kacheltitel in **Nunito**, Text in Source Sans 3. Logo ein **Wollknäuel**, Trennlinie eine **Maschenreihe** (kleine „V“) statt der Steppnaht, stark gerundete Ecken und Knöpfe, weicher Schatten, leichte **Strickstruktur** im Hintergrund (abschaltbar wie die Papierstruktur). Im Dunkelmodus behalten die Pastellflächen ihre helle Farbe mit dunkler Schrift (wie bei Atelier gewünscht). Alle Kombinationen WCAG AA.
 
+Umgesetzt (Release 3, Ticket 02) mit diesen Werten:
+
+| Rolle | Hell | Dunkel |
+| --- | --- | --- |
+| Hintergrund | #F7F5FB | #24222B |
+| Fläche | #FFFFFF | #2F2C38 |
+| Text | #2F2B3A | #EEEBF6 |
+| Akzent-Fläche (Knöpfe, aktive Auswahl) | Lavendel #B8A6E0, Schrift #231C3A | Lavendel #B8A6E0, Schrift #231C3A |
+| Akzent-Text (Links, Beschriftung in Akzentfarbe) | #6B56A5 | #B8A6E0 |
+| Akzent-Linie (Umrandungen, Garnrollen, Logo) | #7B66B5 | #B8A6E0 |
+| Zweite Wollfarbe (Format-Badges, Platzhalter-Kacheln) | Mint #A8DCC8 | Mint #A8DCC8 |
+| Hinweise | #9A6400, Schrift weiß | #E0A84A, Schrift #24222B |
+| Fehler, Löschen | #B3261E | #F2867C |
+
+Abweichung: Akzent-Text ist im Hellmodus #6B56A5 statt #7B66B5, weil #7B66B5 auf dem Hintergrund nur 4,4:1 erreicht; als Linie (3:1) bleibt #7B66B5. Lavendel erreicht als Linie auf hellem Grund kein 3:1, deshalb sind Umrandungen und Symbole, die sonst Messing sind, in Garnkorb in der Akzent-Linie gezeichnet; Flächen bleiben Lavendel. Format-Badges sind Mint-Pillen mit dunkler Schrift. Die Einstellung für die Hintergrundstruktur heißt je nach Design „Papierstruktur im Hintergrund“ (Steampunk) oder „Strickstruktur im Hintergrund“ (Garnkorb); bei Atelier bleibt sie ausgeblendet.
+
 ### Bedienung bleibt vorn
 
 - Kachelgröße einstellbar, zusätzlich eine kompakte Listenansicht für große Sammlungen
