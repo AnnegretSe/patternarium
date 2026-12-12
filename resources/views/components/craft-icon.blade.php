@@ -25,5 +25,14 @@
             <path d="M17 6c.8-1.1 2-2.6 1-3.3-.8-.6-1.6.2-1.2 1" />
             <path d="M10.5 15.2l-1.8-1.3 2.2-3 1.8 1.3z" />
             @break
+        @case(\App\Enums\Craft::Plotting)
+            {{-- Cutting blade: handle, collar and angled blade, with the cut line it leaves --}}
+            <g transform="rotate(35 12 12)">
+                <rect x="9.5" y="1.5" width="5" height="10" rx="1.5" />
+                <path d="M8.8 11.5h6.4" />
+                <path d="M10.2 11.5V16l3.6 5.5v-10" />
+            </g>
+            <path d="M2 21.5h4.5" stroke-dasharray="2 1.5" />
+            @break
     @endswitch
 </svg>

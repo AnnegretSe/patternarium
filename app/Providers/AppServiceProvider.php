@@ -35,7 +35,7 @@ class AppServiceProvider extends ServiceProvider
 
         $this->app->singleton(
             FilePropertySuggester::class,
-            fn () => new FilePropertySuggester(config('import.keywords'), config('import.title_stopwords')),
+            fn () => new FilePropertySuggester(config('import.keywords'), config('import.title_stopwords'), config('import.motif_extensions')),
         );
         $this->app->singleton(
             TitleSuggester::class,
@@ -53,7 +53,12 @@ class AppServiceProvider extends ServiceProvider
         );
         $this->app->singleton(
             PatternImageStore::class,
-            fn () => new PatternImageStore(config('import.keywords.cover'), config('import.image_extensions')),
+            fn () => new PatternImageStore(
+                config('import.keywords.cover'),
+                config('import.image_extensions'),
+                config('import.keywords.image'),
+                config('import.motif_extensions'),
+            ),
         );
     }
 

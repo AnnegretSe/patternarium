@@ -39,6 +39,12 @@ class PatternFile extends Model
         return strtolower(pathinfo($this->original_name, PATHINFO_EXTENSION)) === 'pdf';
     }
 
+    /** Release 3: the file format from the extension ("SVG", "PNG", "PDF"); no field of its own. */
+    public function formatLabel(): string
+    {
+        return strtoupper(pathinfo($this->original_name, PATHINFO_EXTENSION));
+    }
+
     /**
      * @return BelongsTo<Pattern, $this>
      */

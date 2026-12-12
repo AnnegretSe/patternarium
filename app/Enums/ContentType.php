@@ -11,6 +11,8 @@ enum ContentType: string
     case PatternSheet = 'pattern_sheet';
     case Combined = 'combined';
     case Chart = 'chart';
+    /** Release 3: one cut design of a plotter bundle (GLOSSARY: Motif). Plotting only. */
+    case Motif = 'motif';
 
     public function label(): string
     {
@@ -18,13 +20,19 @@ enum ContentType: string
     }
 
     /**
+     * The content types a library offers. Plotting has motifs and instructions only.
+     *
      * @return list<self>
      */
     public static function availableFor(Craft $craft): array
     {
+        if ($craft->hasMotifs()) {
+            return [self::Motif, self::Instructions];
+        }
+
         return array_values(array_filter(
             self::cases(),
-            fn (self $type) => $type !== self::Chart || $craft->hasCharts(),
+            fn (self $type) => $type !== self::Motif && ($type !== self::Chart || $craft->hasCharts()),
         ));
     }
 }

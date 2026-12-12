@@ -60,7 +60,7 @@ it('requires a library', function () {
 
 it('rejects an unknown library', function () {
     Livewire::test(CreatePattern::class)
-        ->set('craft', 'plotting')
+        ->set('craft', 'embroidery')
         ->set('title', 'Blouse')
         ->call('save')
         ->assertHasErrors(['craft']);

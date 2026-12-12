@@ -198,6 +198,19 @@
                                 {{ __('library.filters.layers') }}
                             </label>
                         @endif
+
+                        @if ($showFileTypeFilter)
+                            {{-- Release 3: "hat SVG" / "hat PNG" in plotting. --}}
+                            <div>
+                                <label for="filter-filetype" class="text-sm font-semibold">{{ __('library.filters.file_type') }}</label>
+                                <select id="filter-filetype" wire:model.live="filetype" class="mt-1 block rounded-md border-2 border-ink/55 bg-bg px-2 py-1.5 font-mono">
+                                    <option value="">{{ __('library.filters.any') }}</option>
+                                    @foreach ($fileTypes as $fileType)
+                                        <option value="{{ $fileType }}">{{ strtoupper($fileType) }}</option>
+                                    @endforeach
+                                </select>
+                            </div>
+                        @endif
                     </div>
                 </div>
             </div>

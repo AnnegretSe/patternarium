@@ -14,7 +14,8 @@ class InboxFileController extends Controller
         $disk = Storage::disk(InboxFile::DISK);
         abort_unless($disk->exists($inboxFile->storage_path), 404);
 
-        return $disk->download($inboxFile->storage_path, $inboxFile->original_name);
+        // SVG may contain scripts (release 3): see PatternFileController::download().
+        return $disk->download($inboxFile->storage_path, $inboxFile->original_name, PatternFileController::SAFE_DOWNLOAD_HEADERS);
     }
 
     public function inline(InboxFile $inboxFile): StreamedResponse

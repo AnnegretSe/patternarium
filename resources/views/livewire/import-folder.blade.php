@@ -258,6 +258,17 @@
                                             <span class="rounded-sm bg-amber px-1.5 text-on-amber">{{ __('import.preview.guessed') }}</span>
                                         @endif
                                     @endif
+                                    @if ($row['switch'])
+                                        {{-- Release 3: a PNG in plotting is a motif or an image; switchable. --}}
+                                        @php($toImage = $row['switch']['to'] === 'image')
+                                        <button
+                                            type="button"
+                                            wire:click="toggleKind('{{ $row['switch']['id'] }}')"
+                                            data-switch-kind="{{ $row['switch']['to'] }}"
+                                            class="mt-1 block whitespace-nowrap rounded border-2 border-patina px-2 py-0.5 text-patina hover:bg-bg"
+                                            title="{{ $toImage ? __('files.as_image_named', ['name' => $row['name']]) : __('files.as_motif_named', ['name' => $row['name']]) }}"
+                                        >⇄ {{ $toImage ? __('files.as_image') : __('files.as_motif') }}</button>
+                                    @endif
                                 </td>
                                 <td class="py-1.5 pe-3">
                                     @if ($editable && $row['parent_action'] === 'import')

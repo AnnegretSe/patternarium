@@ -173,6 +173,32 @@
 
         @forelse ($groups as $group)
             <div class="mt-5 first-of-type:mt-3">
+                @if ($group['motifs'] !== null)
+                    {{-- Release 3: one row per motif, its formats as download badges (the grid follows in ticket 04). --}}
+                    <h3 class="font-sans text-sm font-semibold uppercase tracking-wider">
+                        {{ __('files.motifs') }}
+                        <span class="font-mono font-normal">({{ count($group['motifs']) }})</span>
+                    </h3>
+                    <ul class="mt-1" data-motifs>
+                        @foreach ($group['motifs'] as $motif)
+                            <li class="seam flex flex-wrap items-center gap-x-3 gap-y-1 border-b py-2 last:border-b-0" wire:key="motif-{{ $motif['files'][0]->id }}" data-motif="{{ $motif['name'] }}">
+                                <span class="min-w-0 grow break-all">{{ $motif['name'] }}</span>
+                                <span class="sr-only">{{ __('files.formats') }}:</span>
+                                @foreach ($motif['files'] as $file)
+                                    <a
+                                        href="{{ route('pattern-files.download', $file) }}"
+                                        class="inline-flex items-center gap-1.5 text-patina underline-offset-4 hover:underline"
+                                        title="{{ __('files.download_format', ['name' => $file->original_name, 'format' => $file->formatLabel()]) }}"
+                                    >
+                                        <x-badge data-file-format>{{ $file->formatLabel() }}</x-badge>
+                                        <span class="font-mono text-sm">{{ \Illuminate\Support\Number::fileSize($file->size_bytes, precision: 1) }}</span>
+                                        <span class="sr-only">{{ __('files.download_format', ['name' => $file->original_name, 'format' => $file->formatLabel()]) }}</span>
+                                    </a>
+                                @endforeach
+                            </li>
+                        @endforeach
+                    </ul>
+                @else
                 <h3 class="font-sans text-sm font-semibold uppercase tracking-wider">
                     {{ $group['type']->label() }}
                     <span class="font-mono font-normal">({{ $group['files']->count() }})</span>
@@ -181,6 +207,9 @@
                     @foreach ($group['files'] as $file)
                         <li class="seam flex flex-wrap items-center gap-x-3 gap-y-1 border-b py-2 last:border-b-0" wire:key="file-{{ $file->id }}">
                             <span class="min-w-0 grow break-all">{{ $file->original_name }}</span>
+                            @if ($pattern->craft->hasMotifs() && $file->formatLabel() !== '')
+                                <x-badge data-file-format>{{ $file->formatLabel() }}</x-badge>
+                            @endif
                             @if ($pattern->craft->hasPaperFormats())
                                 <x-badge>{{ $file->paper_format->label() }}</x-badge>
                                 @if ($file->has_layers)
@@ -208,6 +237,7 @@
                         </li>
                     @endforeach
                 </ul>
+                @endif
             </div>
         @empty
             <p class="mt-2">{{ __('files.none') }}</p>

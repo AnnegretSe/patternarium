@@ -107,6 +107,7 @@ Fields that do not fit the library are hidden in the UI; their content stays sto
 - **Filter:** "has SVG" / "has PNG" in the plotting library.
 - **Fact sheet plotting:** dimensions (column `sizes`, labelled "Maße" in plotting), notions (`notions`) and new **usage / licence** (`usage_license`, also for sewing).
 - **Predefined plotting categories:** Anlässe · Occasions (Weihnachten · Christmas, Ostern · Easter, Geburtstag · Birthday, Hochzeit · Wedding, Halloween · Halloween, Taufe & Geburt · Baptism & Birth, Schulanfang · Back to School) and Motive · Motifs (Tiere · Animals, Pflanzen & Blumen · Plants & Flowers, Sprüche & Schriftzüge · Quotes & Lettering, Muster & Ornamente · Patterns & Ornaments, Kinder · Kids). Material as **predefined tags** (across libraries): Flex & Flock · HTV, Vinyl & Aufkleber · Vinyl & Stickers, Papier & Karten · Paper & Cards, Holz · Wood.
+- **Implementation (ticket 03, 2026-12-12):** Fixed keys of the categories `occasions.*` and `motifs.*` (e.g. `occasions.christmas`, `motifs.quotes_lettering`) and of the material tags `htv`, `vinyl`, `paper`, `wood`; a custom tag of the same name becomes the predefined one on update instead of a twin. Switching a PNG between motif and image is possible in the import preview and in the "Create"/"Edit" form (for new files, so also from the inbox); when the library changes there, new PNGs are sorted again by the rule (outside plotting a PNG is always an image). The full-text search looks only into files with content motif, not into the instructions. The filter is `filetype=svg|png` in the URL and matches any file with that extension. Every file download (also from the inbox) is an attachment with `Content-Security-Policy: sandbox` and `X-Content-Type-Options: nosniff`; SVG is never served inline. Until ticket 04 the motifs appear in the file list (one row per motif, formats as download badges), and the tile image comes from the cover, a PDF thumbnail or the placeholder.
 
 **Release 4: embroidery.** A library of its own (`embroidery`) as a release of its own, because embroidery files have more peculiarities: many machine formats (e.g. PES, DST, JEF, VP3, EXP, HUS) and often several hoop sizes per design. For that `pattern_files` will get a field for the size variant (e.g. 10×10 cm, 13×18 cm). Thumbnails for embroidery formats need their own converters; until then a bundled image serves as cover. Planned separately before implementing.
 
@@ -144,7 +145,7 @@ Next to the "+" the header has a **magnifier** (also the "/" key). It expands th
 
 **Deleting:** a pattern is deleted from the detail page after confirmation. Option "Move files to inbox" (default: off): off = pattern, files, images, comments and hints are deleted permanently, including the storage folder; on = files move to the inbox, the rest is deleted. Single files can be deleted the same way in the edit form (with the same option). No trash — the original folders are the backup.
 
-At the very top a switch selects the library (Sewing · Knitting · Crochet · All). **"All"**: mixed grid, every tile with its library icon; the sidebar shows the three category trees one below the other under a library heading each (categories with the same name are not merged); filters only tags, manufacturer, search. Starts with "All", afterwards the app remembers the last selection. Sidebar, filters and forms then show only what fits, e.g. projector, A0 and layers only for sewing.
+At the very top a switch selects the library (Sewing · Knitting · Crochet · Plotting from release 3 · All). **"All"**: mixed grid, every tile with its library icon; the sidebar shows the three category trees one below the other under a library heading each (categories with the same name are not merged); filters only tags, manufacturer, search. Starts with "All", afterwards the app remembers the last selection. Sidebar, filters and forms then show only what fits, e.g. projector, A0 and layers only for sewing.
 
 ## Import
 
@@ -181,7 +182,7 @@ Only a folder without subfolders and without keywords is ambiguous; it is marked
 | Folder without subfolders, filenames contain keywords or an image is present | one pattern; folder name = title |
 | Folder without subfolders, no keywords | category with single PDFs (uncertain, switchable in the preview) |
 | Same file already exists (SHA-256) | marked as duplicate, skipped by default |
-| Unsupported files (zip, svg, dxf …) | listed as "skipped" in the preview |
+| Unsupported files (zip, dxf …; svg except for plotting) | listed as "skipped" in the preview; the list per library lives in config/import.php (`supported_extensions`) |
 
 ### Filename rules
 
@@ -216,6 +217,8 @@ The **title suggestion** from the filenames leaves out all keywords, plus "schni
 **From the PDF itself** (sewing only, only where the name says nothing; the name always wins, the result stays changeable): the format comes from the size of the first page – a page about 84.1 cm wide is A0 or a plotter roll, an even larger page is for the projector, small pages are A4 or US Letter by their aspect ratio (trimmed ones too). "Has layers" when at least two layers are named like sizes (34, 36 …, XS–XL, 98/104); "Layer1", "Ebene 1" or "019" do not count. An A0 or projector format found this way makes a file without a content keyword a pattern sheet, like the word in the name. Settings in config/import.php.
 
 For knitting and crochet, strickschrift, häkelschrift, chart and diagramm (content: chart) as well as strickanleitung and häkelanleitung (content: instructions) are added; format rules don't apply there. The keywords live in a configuration file so they can be extended without code changes.
+
+For **plotting** (release 3) a file with a motif extension (SVG, PNG; `motif_extensions`) is always a motif, never "guessed". Other files go by plotteranleitung, plotanleitung, bastelanleitung, anwendung, how to (content: instructions) and motiv, motif, plotterdatei, schneidedatei, cut file, print then cut (content: motif); the general instructions words apply too, the pattern sheet words don't. Without a keyword a PDF is guessed to be instructions. In plotting a folder with a motif is one pattern (a bundle); a single motif directly in a category folder is a pattern with one file.
 
 **Parts:** Some patterns have files for several parts, e.g. trousers and top of pyjamas, or outer fabric and lining of a coat, often each in several formats. For now there is no field for this: the original name of every file is shown, and files within a group are sorted by it.
 

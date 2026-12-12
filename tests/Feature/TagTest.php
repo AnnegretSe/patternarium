@@ -24,6 +24,11 @@ describe('predefined tags', function () {
             ['key' => 'unisex', 'name_de' => 'Unisex', 'name_en' => 'Unisex'],
             ['key' => 'woven', 'name_de' => 'Webware', 'name_en' => 'Woven fabric'],
             ['key' => 'stretch', 'name_de' => 'Dehnbare Stoffe', 'name_en' => 'Stretch fabric'],
+            // Release 3: material of plotter projects, shared across libraries.
+            ['key' => 'htv', 'name_de' => 'Flex & Flock', 'name_en' => 'HTV'],
+            ['key' => 'vinyl', 'name_de' => 'Vinyl & Aufkleber', 'name_en' => 'Vinyl & Stickers'],
+            ['key' => 'paper', 'name_de' => 'Papier & Karten', 'name_en' => 'Paper & Cards'],
+            ['key' => 'wood', 'name_de' => 'Holz', 'name_en' => 'Wood'],
         ]);
     });
 
@@ -72,7 +77,7 @@ describe('assigning in the form', function () {
             ->call('save');
 
         expect(Pattern::sole()->tags->pluck('id')->all())->toBe([tag('woven')->id])
-            ->and(Tag::count())->toBe(3);
+            ->and(Tag::count())->toBe(7);
     })->with(['webware', ' WOVEN   FABRIC ', 'Webware']);
 
     it('ignores empty input and duplicates in the list', function () {
@@ -121,7 +126,7 @@ describe('assigning in the form', function () {
         Livewire::test(EditPattern::class, ['pattern' => $pattern])->call('removeTag', 0)->call('save');
 
         expect($pattern->tags()->pluck('key')->all())->toBe(['woven'])
-            ->and(Tag::count())->toBe(3); // the tag itself stays
+            ->and(Tag::count())->toBe(7); // the tag itself stays
     });
 });
 

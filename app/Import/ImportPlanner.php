@@ -23,7 +23,10 @@ use Collator;
  * - a PDF directly in a category folder is a pattern with one file;
  * - files that exist already (SHA-256) are duplicates and skipped; unsupported files
  *   and images outside a pattern folder are listed as skipped;
- * - files that were dropped without a folder go to the inbox.
+ * - files that were dropped without a folder go to the inbox;
+ * - plotting (release 3): SVG and PNG are taken over as motifs, a folder with a motif is
+ *   one pattern (a bundle), and a PNG named like a mockup ("vorschau", "mockup" …) is an
+ *   image. Such a PNG can be switched between image and motif ($kinds).
  *
  * A folder without subfolders can be forced to be a pattern or a category ($decisions, the
  * switch in the preview); such folders carry "toggle". Folders with subfolders always
@@ -47,6 +50,9 @@ final class ImportPlanner
     /** @var array<string, string> folder path => "pattern" | "category" */
     private array $decisions = [];
 
+    /** @var array<string, string> file path => "image" | "file", for switchable PNGs */
+    private array $kinds = [];
+
     public function __construct(
         private readonly ImportStaging $staging,
         private readonly FilePropertySuggester $suggester,
@@ -56,17 +62,19 @@ final class ImportPlanner
 
     /**
      * @param  array<string, string>  $decisions  folder path => "pattern" | "category"
+     * @param  array<string, string>  $kinds  file path => "image" | "file" (switchable PNGs)
      * @return array{roots: list<array<string, mixed>>, inbox: list<array{path: string, name: string}>}
      */
-    public function plan(string $stagingId, Craft $craft, array $decisions = []): array
+    public function plan(string $stagingId, Craft $craft, array $decisions = [], array $kinds = []): array
     {
         $this->stagingId = $stagingId;
         $this->seen = [];
         $this->decisions = $decisions;
+        $this->kinds = $kinds;
         $paths = $this->staging->files($stagingId);
         $this->checksums = $this->staging->checksums($stagingId, array_values(array_filter(
             $paths,
-            fn (string $path) => $this->isSupported($path),
+            fn (string $path) => array_filter(Craft::cases(), fn (Craft $any) => $this->isSupported($path, $any)) !== [],
         )));
         $tree = $this->tree($paths);
 
@@ -166,7 +174,8 @@ final class ImportPlanner
             return $forced;
         }
         foreach ($dir['files'] as $name) {
-            if ($this->images->isImage($name) || ($this->isSupported($name) && $this->suggester->hasKeyword($name, $craft))) {
+            $path = $this->join($dir['path'], $name);
+            if ($this->isImage($path, $name, $craft) || ($this->isSupported($name, $craft) && $this->suggester->hasKeyword($name, $craft))) {
                 return 'pattern';
             }
         }
@@ -182,10 +191,11 @@ final class ImportPlanner
         $skipped = [];
         foreach ($dir['files'] as $name) {
             $path = $this->join($dir['path'], $name);
-            if ($this->images->isImage($name)) {
-                $images[] = ['id' => self::id('i', $path), 'path' => $path, 'name' => $name, 'size' => filesize($this->staging->path($this->stagingId, $path))];
-            } elseif ($this->isSupported($name)) {
-                $files[] = $this->file($path, $name);
+            $switchable = $this->images->isSwitchable($name, $craft);
+            if ($this->isImage($path, $name, $craft)) {
+                $images[] = ['id' => self::id('i', $path), 'path' => $path, 'name' => $name, 'size' => filesize($this->staging->path($this->stagingId, $path)), 'switchable' => $switchable];
+            } elseif ($this->isSupported($name, $craft)) {
+                $files[] = $this->file($path, $name) + ['switchable' => $switchable];
             } else {
                 $skipped[] = $this->skipped($path, $name, 'unsupported');
             }
@@ -221,10 +231,10 @@ final class ImportPlanner
     /** A file directly in a category or root folder. */
     private function looseFile(string $path, string $name, Craft $craft, array $categoryNames): array
     {
-        if ($this->images->isImage($name)) {
+        if ($this->isImage($path, $name, $craft)) {
             return $this->skipped($path, $name, 'image_outside_pattern');
         }
-        if (! $this->isSupported($name)) {
+        if (! $this->isSupported($name, $craft)) {
             return $this->skipped($path, $name, 'unsupported');
         }
 
@@ -294,9 +304,21 @@ final class ImportPlanner
         return ['kind' => 'skipped', 'id' => self::id('s', $path), 'path' => $path, 'name' => $name, 'reason' => $reason, 'duplicate_of' => $duplicateOf];
     }
 
-    private function isSupported(string $name): bool
+    private function isSupported(string $name, Craft $craft): bool
     {
-        return in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), config('import.supported_extensions'), true);
+        $extensions = config('import.supported_extensions.'.$craft->value) ?? ['pdf'];
+
+        return in_array(strtolower(pathinfo($name, PATHINFO_EXTENSION)), $extensions, true);
+    }
+
+    /** An image of the pattern by the rules, or as switched in the preview (PNG in plotting). */
+    private function isImage(string $path, string $name, Craft $craft): bool
+    {
+        if ($this->images->isSwitchable($name, $craft) && isset($this->kinds[$path])) {
+            return $this->kinds[$path] === 'image';
+        }
+
+        return $this->images->isImage($name, $craft);
     }
 
     /** The category of this library with this name under $parentId, in either language or via a synonym. */

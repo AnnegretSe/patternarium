@@ -2,6 +2,7 @@
 
 namespace App\Files;
 
+use App\Enums\Craft;
 use App\Models\Pattern;
 use App\Models\PatternFile;
 use App\Models\PatternImage;
@@ -20,15 +21,73 @@ final class PatternImageStore
     /**
      * @param  list<string>  $coverKeywords  config('import.keywords.cover')
      * @param  list<string>  $extensions  config('import.image_extensions')
+     * @param  list<string>  $imageKeywords  config('import.keywords.image')
+     * @param  list<string>  $motifExtensions  config('import.motif_extensions')
      */
     public function __construct(
         private readonly array $coverKeywords,
         private readonly array $extensions,
+        private readonly array $imageKeywords = [],
+        private readonly array $motifExtensions = [],
     ) {}
 
-    public function isImage(string $filename): bool
+    /**
+     * Whether a file is a picture of the pattern rather than a pattern file. In plotting
+     * (release 3) a PNG is a motif unless its name has an image keyword ("mockup",
+     * "vorschau" …); JPG and WebP are images everywhere.
+     */
+    public function isImage(string $filename, ?Craft $craft = null): bool
     {
-        return in_array(strtolower(pathinfo($filename, PATHINFO_EXTENSION)), $this->extensions, true);
+        if (! in_array(self::extension($filename), $this->extensions, true)) {
+            return false;
+        }
+        if ($this->isSwitchable($filename, $craft)) {
+            return $this->hasWord($filename, $this->imageKeywords);
+        }
+
+        return true;
+    }
+
+    /** A file that may be an image or a motif (a PNG in plotting): the user can switch it. */
+    public function isSwitchable(string $filename, ?Craft $craft): bool
+    {
+        $extension = self::extension($filename);
+
+        return $craft?->hasMotifs() === true
+            && in_array($extension, $this->extensions, true)
+            && in_array($extension, $this->motifExtensions, true);
+    }
+
+    private static function extension(string $filename): string
+    {
+        return strtolower(pathinfo($filename, PATHINFO_EXTENSION));
+    }
+
+    /**
+     * Whether the name contains one of the keywords as a word (several words one after the
+     * other); umlauts and case folded like the filename rules.
+     *
+     * @param  list<string>  $keywords
+     */
+    private function hasWord(string $filename, array $keywords): bool
+    {
+        $words = ' '.implode(' ', self::words(pathinfo($filename, PATHINFO_FILENAME))).' ';
+        foreach ($keywords as $keyword) {
+            $phrase = implode(' ', self::words($keyword));
+            if ($phrase !== '' && str_contains($words, " {$phrase} ")) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /** @return list<string> */
+    private static function words(string $text): array
+    {
+        $text = strtr(mb_strtolower($text), ['ä' => 'ae', 'ö' => 'oe', 'ü' => 'ue', 'ß' => 'ss']);
+
+        return preg_split('/[^\p{L}\p{N}]+/u', $text, -1, PREG_SPLIT_NO_EMPTY) ?: [];
     }
 
     /**

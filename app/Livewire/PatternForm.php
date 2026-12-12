@@ -188,27 +188,13 @@ abstract class PatternForm extends Component
         $this->validate(['newFiles.*' => $this->fileRules()]);
 
         foreach ($this->newFiles as $upload) {
-            if ($images->isImage($upload->getClientOriginalName())) {
-                $this->imageUploads[] = $upload;
-                $this->imageRows[] = ['name' => $upload->getClientOriginalName(), 'size' => $upload->getSize()];
+            // Release 3: in plotting a PNG is a motif unless its name says mockup, vorschau …
+            if ($images->isImage($upload->getClientOriginalName(), $this->selectedCraft())) {
+                $this->addImage($upload);
 
                 continue;
             }
-            $this->uploads[] = $upload;
-            $this->rows[] = [
-                'name' => $upload->getClientOriginalName(),
-                'size' => $upload->getSize(),
-                'content_type' => '',
-                'paper_format' => '',
-                'has_layers' => false,
-                'guessed' => false,
-                'manual' => false,
-                // Patterns that already hold this file (SPEC: Dubletten außerhalb des Ordner-Imports).
-                'duplicates' => app(Duplicates::class)
-                    ->patternsWith(hash_file('sha256', $upload->getRealPath()), $this->currentPatternId())
-                    ->map(fn (Pattern $pattern) => ['id' => $pattern->id, 'title' => $pattern->title])
-                    ->all(),
-            ];
+            $this->addFile($upload);
         }
         $this->newFiles = [];
 
@@ -218,11 +204,87 @@ abstract class PatternForm extends Component
         $this->suggest();
     }
 
+    private function addImage(TemporaryUploadedFile $upload): void
+    {
+        $this->imageUploads[] = $upload;
+        $this->imageRows[] = ['name' => $upload->getClientOriginalName(), 'size' => $upload->getSize()];
+    }
+
+    private function addFile(TemporaryUploadedFile $upload): void
+    {
+        $this->uploads[] = $upload;
+        $this->rows[] = [
+            'name' => $upload->getClientOriginalName(),
+            'size' => $upload->getSize(),
+            'content_type' => '',
+            'paper_format' => '',
+            'has_layers' => false,
+            'guessed' => false,
+            'manual' => false,
+            // Patterns that already hold this file (SPEC: Dubletten außerhalb des Ordner-Imports).
+            'duplicates' => app(Duplicates::class)
+                ->patternsWith(hash_file('sha256', $upload->getRealPath()), $this->currentPatternId())
+                ->map(fn (Pattern $pattern) => ['id' => $pattern->id, 'title' => $pattern->title])
+                ->all(),
+        ];
+    }
+
+    /** Release 3: a new PNG in plotting goes from the files (motif) to the images. */
+    public function fileToImage(int $index, PatternImageStore $images): void
+    {
+        $upload = $this->uploads[$index] ?? null;
+        if ($upload === null || ! $images->isSwitchable($upload->getClientOriginalName(), $this->selectedCraft())) {
+            return;
+        }
+        unset($this->uploads[$index], $this->rows[$index]);
+        $this->uploads = array_values($this->uploads);
+        $this->rows = array_values($this->rows);
+        $this->addImage($upload);
+
+        if ($this->needsCover()) {
+            $this->coverIndex ??= $images->coverIndex(array_column($this->imageRows, 'name'));
+        }
+        $this->suggest();
+    }
+
+    /** Release 3: a new PNG in plotting goes from the images to the files, as a motif. */
+    public function imageToFile(int $index, PatternImageStore $images): void
+    {
+        $upload = $this->imageUploads[$index] ?? null;
+        if ($upload === null || ! $images->isSwitchable($upload->getClientOriginalName(), $this->selectedCraft())) {
+            return;
+        }
+        $this->dropImageRow($index);
+        $this->addFile($upload);
+        $this->suggest();
+    }
+
+    /**
+     * Whether each new file and image can be switched between motif and image.
+     *
+     * @return array{files: list<bool>, images: list<bool>}
+     */
+    private function switchable(Craft $craft): array
+    {
+        $images = app(PatternImageStore::class);
+
+        return [
+            'files' => array_map(fn (array $row) => $images->isSwitchable($row['name'], $craft), $this->rows),
+            'images' => array_map(fn (array $row) => $images->isSwitchable($row['name'], $craft), $this->imageRows),
+        ];
+    }
+
     public function removeImage(int $index): void
     {
         if (isset($this->imageUploads[$index])) {
             $this->imageUploads[$index]->delete();
         }
+        $this->dropImageRow($index);
+    }
+
+    /** Takes an image out of the form (the upload stays) and keeps the cover choice right. */
+    private function dropImageRow(int $index): void
+    {
         unset($this->imageUploads[$index], $this->imageRows[$index]);
         $this->imageUploads = array_values($this->imageUploads);
         $this->imageRows = array_values($this->imageRows);
@@ -305,7 +367,39 @@ abstract class PatternForm extends Component
 
     public function updatedCraft(): void
     {
+        $this->sortPngs();
         $this->suggest();
+    }
+
+    /**
+     * Release 3: a PNG is an image outside plotting and, in plotting, a motif unless its
+     * name says mockup, vorschau …: after a library switch new PNGs move to where they belong.
+     */
+    private function sortPngs(): void
+    {
+        $images = app(PatternImageStore::class);
+        $craft = $this->selectedCraft();
+
+        foreach (array_reverse(array_keys($this->imageUploads)) as $index) {
+            $upload = $this->imageUploads[$index];
+            if (! $images->isImage($upload->getClientOriginalName(), $craft)) {
+                $this->dropImageRow($index);
+                $this->addFile($upload);
+            }
+        }
+        foreach (array_reverse(array_keys($this->uploads)) as $index) {
+            $upload = $this->uploads[$index];
+            if ($images->isImage($upload->getClientOriginalName(), $craft)) {
+                unset($this->uploads[$index], $this->rows[$index]);
+                $this->addImage($upload);
+            }
+        }
+        $this->uploads = array_values($this->uploads);
+        $this->rows = array_values($this->rows);
+
+        if ($this->needsCover()) {
+            $this->coverIndex ??= $images->coverIndex(array_column($this->imageRows, 'name'));
+        }
     }
 
     /** A property changed by hand is the user's choice: keep it and stop calling it guessed. */
@@ -579,6 +673,9 @@ abstract class PatternForm extends Component
             'contentTypes' => ContentType::availableFor($craft),
             'paperFormats' => PaperFormat::cases(),
             'showPaperFormats' => $craft->hasPaperFormats(),
+            // Release 3: file format badges and the motif/image switch in plotting.
+            'showFileFormats' => $craft->hasMotifs(),
+            'switchable' => $this->switchable($craft),
             'existingFiles' => [],
             'categoryGroups' => $this->categoryGroups($craft),
             'categoriesRemovedOnSave' => 0,
