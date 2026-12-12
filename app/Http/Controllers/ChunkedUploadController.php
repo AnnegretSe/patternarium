@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Import\ImportStaging;
+use App\Support\CurrentUser;
 use App\Uploads\ChunkedUploads;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -16,11 +17,17 @@ class ChunkedUploadController extends Controller
 
     public function store(Request $request): JsonResponse
     {
+        // A collection export (Settings → Data) may be far larger than a single pattern file.
+        $collection = $request->input('purpose') === 'collection';
+        abort_if($collection && ! CurrentUser::isManager(), 403);
+        $maxBytes = (int) config($collection ? 'patterns.max_collection_kb' : 'patterns.max_file_kb') * 1024;
+
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'size' => ['required', 'integer', 'min:1', 'max:'.((int) config('patterns.max_file_kb') * 1024)],
+            'size' => ['required', 'integer', 'min:1', 'max:'.$maxBytes],
+            'purpose' => ['nullable', 'in:collection'],
         ], [
-            'size.max' => __('uploads.too_large', ['max' => Number::fileSize((int) config('patterns.max_file_kb') * 1024)]),
+            'size.max' => __('uploads.too_large', ['max' => Number::fileSize($maxBytes)]),
         ]);
 
         return response()->json([

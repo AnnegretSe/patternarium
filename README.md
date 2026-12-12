@@ -151,6 +151,24 @@ Everything Patternarium knows lives in two places:
 
 Back up both together (with Docker: the two volumes, see above). Uploaded files are copies; your original folders stay untouched. Files are never stored in the public web folder and are only served through the app.
 
+### Moving to another installation (export and import)
+
+The easiest way to move your collection, e.g. from a test system into the real Docker installation, or to take a backup by hand:
+
+1. Old installation: **Settings → Data → Export collection**. The export runs in the background (a queue worker must be running); then download the ZIP. It holds the database, all files and images, the inbox and an info file. The download stays available for 24 hours.
+2. New installation (must be empty: no patterns, no inbox files, no own categories, tags or manufacturers): **Settings → Data → Import**, upload the ZIP and confirm. An export of an older version is migrated automatically.
+3. Afterwards the people and passwords of the export apply; with the login on, everyone signs in again.
+
+With the login on, only the managing person sees the Data section. For very large collections or straight into Docker volumes, use the command line:
+
+```bash
+php artisan collection:export [path]            # ZIP file or folder; default storage/app/private/exports/
+php artisan collection:import path/to/export.zip # asks first; --force skips the question
+# Docker: docker compose exec app php artisan collection:export /var/www/html/storage/app/private/exports
+```
+
+The manual way still works as an alternative: stop the app and copy `database/database.sqlite` (with Docker: `/data/database.sqlite`) together with `storage/app/patterns/` and `storage/app/inbox/`.
+
 ## Development
 
 ```bash

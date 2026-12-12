@@ -13,6 +13,10 @@ return [
     // Size of one upload piece. Stays below PHP's default post_max_size (8 MB).
     'chunk_kb' => (int) env('PATTERNS_CHUNK_KB', 4 * 1024),
 
+    // Largest collection export (ZIP) accepted for an import through the browser. Bigger
+    // collections go through `php artisan collection:import`.
+    'max_collection_kb' => (int) env('PATTERNS_MAX_COLLECTION_KB', 100 * 1024 * 1024),
+
     'ghostscript' => env('GHOSTSCRIPT_BINARY', 'gs'),
 
 ];

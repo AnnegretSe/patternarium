@@ -109,4 +109,17 @@
         </p>
         <p class="text-sm text-ink/75">{{ \App\Support\Login::enabled() ? __('people.settings_hint_enabled') : __('people.settings_hint') }}</p>
     </section>
+
+    {{-- Release 3, ticket 01: export and import the whole collection (managing person only) --}}
+    @if (\App\Support\CurrentUser::isManager())
+        <section class="rivets seam mt-6 rounded-md border-2 bg-surface p-6" data-settings-data>
+            <h2 class="label-plate text-xl">{{ __('data.title') }}</h2>
+            <p class="mt-4">
+                <a href="{{ route('settings.data') }}" class="text-patina underline-offset-4 hover:underline" wire:navigate>
+                    {{ __('data.export.title') }} · {{ __('data.import.title') }}
+                </a>
+            </p>
+            <p class="text-sm text-ink/75">{{ __('data.settings_hint') }}</p>
+        </section>
+    @endif
 </div>
