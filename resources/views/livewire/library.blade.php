@@ -394,6 +394,7 @@
                                 </datalist>
                                 @error('bulkManufacturer') <p class="text-oxblood">{{ $message }}</p> @enderror
                             </form>
+                            <x-library.bulk-status-difficulty />
                         </div>
                     </section>
                 @endif

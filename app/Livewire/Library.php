@@ -10,6 +10,7 @@ use App\Enums\PaperFormat;
 use App\Enums\ThumbnailStatus;
 use App\Enums\TileSize;
 use App\Hints\HintChecker;
+use App\Livewire\Concerns\BulkSetsStatusAndDifficulty;
 use App\Models\Category;
 use App\Models\InboxFile;
 use App\Models\Manufacturer;
@@ -36,6 +37,9 @@ use Livewire\Component;
  */
 class Library extends Component
 {
+    // Release 2, ticket 08: status and difficulty in the multi-select.
+    use BulkSetsStatusAndDifficulty;
+
     /** Filter names in URL order; also the keys clearFilter() accepts. */
     public const FILTERS = ['category', 'tag', 'q', 'manufacturer', 'format', 'layers', 'hints'];
 
@@ -118,7 +122,7 @@ class Library extends Component
 
     public function clearSelection(): void
     {
-        $this->reset('selected', 'bulkCategory', 'bulkTag', 'bulkManufacturer');
+        $this->reset('selected', 'bulkCategory', 'bulkTag', 'bulkManufacturer', ...$this->statusAndDifficultyBulkFields());
     }
 
     /** Adds a category to every selected pattern; only when all are of its library. */
