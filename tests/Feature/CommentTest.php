@@ -7,7 +7,7 @@ use App\Patterns\DeletePattern;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 
-it('adds a trimmed comment without author', function () {
+it('adds a trimmed comment', function () {
     $pattern = Pattern::factory()->create();
 
     Livewire::test(ShowPattern::class, ['pattern' => $pattern])
