@@ -26,6 +26,7 @@
     --theme-brass-hi: #e6c27a;
     --theme-brass-lo: #6e4e1d;
     --theme-on-brass: #1f150e;
+    --theme-on-amber: #1f150e;
     --theme-copper: #a4532a;
     --theme-patina: #2f5d52;
     --theme-amber: #b8801a;
@@ -41,6 +42,7 @@
     --theme-brass-hi: #f3d28b;
     --theme-brass-lo: #8d6527;
     --theme-on-brass: #1b130e;
+    --theme-on-amber: #1b130e;
     --theme-copper: #df8352;
     --theme-patina: #86bba9;
     --theme-amber: #e0a84a;
@@ -57,10 +59,69 @@
             --theme-brass-hi: #f3d28b;
             --theme-brass-lo: #8d6527;
             --theme-on-brass: #1b130e;
+            --theme-on-amber: #1b130e;
             --theme-copper: #df8352;
             --theme-patina: #86bba9;
             --theme-amber: #e0a84a;
             --theme-oxblood: #ea8a80;
+    }
+}
+
+/*
+ * Theme "Atelier" (release 2, ticket 03; SPEC: Gestaltung, "Zweites Theme Atelier"):
+ * calm and modern, white or anthracite with one accent, plum. data-style on <html> picks it,
+ * independently of the colour mode. The tokens keep their steampunk names:
+ * brass = accent fill (white text), copper = accent line (borders, spools, logo),
+ * patina = accent text. In dark mode the fills keep the light-mode plum (the user's wish);
+ * accent text falls back to the text colour and lines use a lighter plum that reaches 3:1.
+ * No sheen: brass-hi and brass-lo equal brass.
+ */
+:root[data-style='atelier'] {
+    --theme-bg: #f6f6f3;
+    --theme-surface: #ffffff;
+    --theme-ink: #1f2328;
+    --theme-brass: #6b3a5e;
+    --theme-brass-hi: #6b3a5e;
+    --theme-brass-lo: #6b3a5e;
+    --theme-on-brass: #ffffff;
+    --theme-copper: #6b3a5e;
+    --theme-patina: #6b3a5e;
+    --theme-amber: #9e6400;
+    --theme-on-amber: #ffffff;
+    --theme-oxblood: #b3261e;
+}
+
+:root[data-style='atelier'][data-theme='dark'] {
+    color-scheme: dark;
+    --theme-bg: #1b1d20;
+    --theme-surface: #25282c;
+    --theme-ink: #ececea;
+    --theme-brass: #6b3a5e;
+    --theme-brass-hi: #6b3a5e;
+    --theme-brass-lo: #6b3a5e;
+    --theme-on-brass: #ffffff;
+    --theme-copper: #9a5f88;
+    --theme-patina: #ececea;
+    --theme-amber: #e0a84a;
+    --theme-on-amber: #1b1d20;
+    --theme-oxblood: #f2867c;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root[data-style='atelier'][data-theme='system'] {
+        color-scheme: dark;
+        --theme-bg: #1b1d20;
+        --theme-surface: #25282c;
+        --theme-ink: #ececea;
+        --theme-brass: #6b3a5e;
+        --theme-brass-hi: #6b3a5e;
+        --theme-brass-lo: #6b3a5e;
+        --theme-on-brass: #ffffff;
+        --theme-copper: #9a5f88;
+        --theme-patina: #ececea;
+        --theme-amber: #e0a84a;
+        --theme-on-amber: #1b1d20;
+        --theme-oxblood: #f2867c;
     }
 }
 
@@ -73,6 +134,7 @@
     --color-brass-hi: var(--theme-brass-hi);
     --color-brass-lo: var(--theme-brass-lo);
     --color-on-brass: var(--theme-on-brass);
+    --color-on-amber: var(--theme-on-amber);
     --color-copper: var(--theme-copper);
     --color-patina: var(--theme-patina);
     --color-amber: var(--theme-amber);
@@ -106,6 +168,16 @@
         letter-spacing: 0.02em;
     }
 
+    /* Atelier: the plain sans for headings, logo and tile titles too (ticket 03). */
+    [data-style='atelier'] .font-serif,
+    [data-style='atelier'] h1,
+    [data-style='atelier'] h2,
+    [data-style='atelier'] h3 {
+        font-family: var(--font-sans);
+        font-weight: 600 !important;
+        letter-spacing: -0.01em;
+    }
+
     :focus-visible {
         @apply outline-2 outline-offset-2 outline-patina;
     }
@@ -129,6 +201,11 @@
         background-image:
             repeating-linear-gradient(0deg, color-mix(in srgb, var(--theme-ink) 3%, transparent) 0 1px, transparent 1px 3px),
             repeating-linear-gradient(90deg, color-mix(in srgb, var(--theme-ink) 2.5%, transparent) 0 1px, transparent 1px 4px);
+    }
+
+    /* Atelier has no paper texture (ticket 03). */
+    html[data-style='atelier'] {
+        background-image: none;
     }
 }
 
@@ -268,6 +345,36 @@
         content: '';
         flex: 1;
         border-top: 2px dashed color-mix(in srgb, var(--theme-ink) 30%, transparent);
+    }
+
+    /* Atelier (ticket 03): flat, fine solid lines instead of stitch lines and brass frames;
+       tiles without the brass corner. */
+    [data-style='atelier'] .seam {
+        border-style: solid;
+        border-color: color-mix(in srgb, var(--theme-ink) 15%, transparent);
+    }
+
+    [data-style='atelier'] .brass-rail,
+    [data-style='atelier'] .frame-double {
+        border: 0;
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--theme-ink) 15%, transparent);
+    }
+
+    [data-style='atelier'] .brass-rail {
+        box-shadow: 0 1px 0 color-mix(in srgb, var(--theme-ink) 15%, transparent);
+    }
+
+    [data-style='atelier'] .tile-corner {
+        display: none;
+    }
+
+    /* The thread spool next to the logo; only in the atelier style. */
+    .logo-spool {
+        display: none;
+    }
+
+    [data-style='atelier'] .logo-spool {
+        display: block;
     }
 
     /* The sewing machine next to the logo; only in the steampunk style. */

@@ -5,6 +5,27 @@
         <h2 class="label-plate text-xl">{{ __('settings.appearance.title') }}</h2>
 
         <fieldset class="mt-4">
+            <legend class="font-semibold">{{ __('settings.appearance.style') }}</legend>
+            <div class="mt-2 flex flex-wrap gap-3">
+                @foreach ($styles as $styleOption)
+                    <label
+                        class="flex cursor-pointer items-center gap-2 rounded-md border-2 border-ink/55 px-4 py-2 has-checked:border-brass has-checked:bg-brass has-checked:text-on-brass"
+                    >
+                        <input
+                            type="radio"
+                            name="style"
+                            value="{{ $styleOption->value }}"
+                            wire:model.live="style"
+                            class="accent-patina"
+                        >
+                        {{ $styleOption->label() }}
+                    </label>
+                @endforeach
+            </div>
+            <p class="mt-2 text-sm">{{ __('settings.appearance.style_hint') }}</p>
+        </fieldset>
+
+        <fieldset class="mt-6">
             <legend class="font-semibold">{{ __('settings.appearance.theme') }}</legend>
             <div class="mt-2 flex flex-wrap gap-3">
                 @foreach ($themes as $themeOption)
@@ -46,6 +67,8 @@
             </div>
         </fieldset>
 
+        {{-- The atelier style has no paper texture (ticket 03), so the option only shows for steampunk. --}}
+        @if ($style === \App\Enums\DesignStyle::Steampunk->value)
         <label class="mt-6 flex items-start gap-3">
             <input type="checkbox" wire:model.live="texture" class="mt-1 size-4 accent-patina">
             <span>
@@ -53,6 +76,7 @@
                 <span class="block text-sm text-ink/75">{{ __('settings.appearance.texture_hint') }}</span>
             </span>
         </label>
+        @endif
     </section>
 
     <x-ornament-divider class="mt-8" />

@@ -321,10 +321,10 @@ Atelier is the calm, modern counterpart: lots of white or anthracite, one accent
 | Accent fill (buttons, active selection, chips) | plum #6B3A5E, white text | plum #6B3A5E, white text |
 | Accent text (links, labels in accent colour) | #6B3A5E | text colour #ECECEA (links underlined) |
 | Accent line (borders, spools, logo) | #6B3A5E | #9A5F88 |
-| Hints | #A86A00 | #E0A84A |
+| Hints | #9E6400 | #E0A84A |
 | Errors, delete | #B3261E | #F2867C |
 
-In dark mode the plum of fills deliberately stays as dark as in light mode (the user's wish); only lines are lightened enough to reach 3:1. All combinations WCAG AA.
+In dark mode the plum of fills deliberately stays as dark as in light mode (the user's wish); only lines are lightened enough to reach 3:1. All combinations WCAG AA. Text on amber (the "guessed" badge) has its own token `on-amber` (Atelier: white in light mode, anthracite in dark mode). Atelier hides the "paper texture" option in the settings, because it has none.
 
 ### Usability comes first
 

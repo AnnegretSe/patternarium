@@ -6,7 +6,7 @@
     <span class="block font-mono text-sm">{{ \Illuminate\Support\Number::fileSize($row['size'], precision: 1) }}</span>
     @if ($row['guessed'])
         <span
-            class="mt-1 inline-block rounded-sm bg-amber px-1.5 text-sm text-on-brass"
+            class="mt-1 inline-block rounded-sm bg-amber px-1.5 text-sm text-on-amber"
             title="{{ __('files.guessed_hint') }}"
         >{{ __('files.guessed') }}</span>
     @endif

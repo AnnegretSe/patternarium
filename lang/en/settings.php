@@ -9,6 +9,12 @@ return [
     ],
     'appearance' => [
         'title' => 'Appearance',
+        'style' => 'Design',
+        'styles' => [
+            'steampunk' => 'Steampunk',
+            'atelier' => 'Atelier',
+        ],
+        'style_hint' => 'Steampunk: brass, paper and wood. Atelier: calm and plain. Both come in light and dark.',
         'theme' => 'Colour mode',
         'themes' => [
             'system' => 'Follow system',

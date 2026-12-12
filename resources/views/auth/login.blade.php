@@ -2,7 +2,7 @@
 @php($theme = \App\Enums\Theme::fromCookie(\App\Support\Preferences::get(\App\Enums\Theme::COOKIE)))
 @php($preselected = old('user_id', $people->count() === 1 ? $people->first()->id : null))
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="{{ $theme->value }}" data-texture="{{ \App\Support\PaperTexture::enabled() ? 'on' : 'off' }}" data-style="steampunk">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="{{ $theme->value }}" data-texture="{{ \App\Support\PaperTexture::enabled() ? 'on' : 'off' }}" data-style="{{ \App\Enums\DesignStyle::current()->value }}">
 <head>
     @include('layouts.partials.head', ['title' => __('auth.title')])
 </head>
@@ -13,6 +13,7 @@
         x-data="{ selected: @js($preselected === null ? null : (int) $preselected), names: @js($people->pluck('name', 'id')) }"
     >
         <x-icons.sewing-machine-classic class="logo-machine h-20 w-auto text-brass" />
+        <x-icons.spool-logo class="logo-spool h-16 w-auto text-copper" />
         <p class="mt-2 font-serif text-4xl">{{ __('layout.app_name') }}</p>
         <h1 class="mt-6 text-3xl" x-show="selected === null">{{ __('auth.choose') }}</h1>
 

@@ -249,13 +249,13 @@
                                                 </label>
                                             @endif
                                             @if ($row['guessed'])
-                                                <span class="rounded-sm bg-amber px-1.5 text-on-brass" title="{{ __('files.guessed_hint') }}">{{ __('import.preview.guessed') }}</span>
+                                                <span class="rounded-sm bg-amber px-1.5 text-on-amber" title="{{ __('files.guessed_hint') }}">{{ __('import.preview.guessed') }}</span>
                                             @endif
                                         </div>
                                     @else
                                         {{ $row['properties'] }}
                                         @if ($row['guessed'])
-                                            <span class="rounded-sm bg-amber px-1.5 text-on-brass">{{ __('import.preview.guessed') }}</span>
+                                            <span class="rounded-sm bg-amber px-1.5 text-on-amber">{{ __('import.preview.guessed') }}</span>
                                         @endif
                                     @endif
                                 </td>

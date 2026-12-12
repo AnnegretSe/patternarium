@@ -321,10 +321,10 @@ Atelier ist das ruhige, moderne Gegenstück: viel Weiß bzw. Anthrazit, eine Akz
 | Akzent-Fläche (Knöpfe, aktive Auswahl, Chips) | Pflaume #6B3A5E, Schrift weiß | Pflaume #6B3A5E, Schrift weiß |
 | Akzent-Text (Links, Beschriftung in Akzentfarbe) | #6B3A5E | Textfarbe #ECECEA (Links unterstrichen) |
 | Akzent-Linie (Umrandungen, Garnrollen, Logo) | #6B3A5E | #9A5F88 |
-| Hinweise | #A86A00 | #E0A84A |
+| Hinweise | #9E6400 | #E0A84A |
 | Fehler, Löschen | #B3261E | #F2867C |
 
-Im Dunkelmodus bleibt die Pflaume der Flächen bewusst so dunkel wie im Hellmodus (Wunsch des Users); nur Linien werden so weit aufgehellt, dass sie 3:1 erreichen. Alle Kombinationen WCAG AA.
+Im Dunkelmodus bleibt die Pflaume der Flächen bewusst so dunkel wie im Hellmodus (Wunsch des Users); nur Linien werden so weit aufgehellt, dass sie 3:1 erreichen. Alle Kombinationen WCAG AA. Text auf Bernstein (Badge „geraten“) hat ein eigenes Token `on-amber` (Atelier: weiß im Hellmodus, Anthrazit im Dunkelmodus). Atelier blendet die Option „Papierstruktur“ in den Einstellungen aus, weil es keine hat.
 
 ### Bedienung bleibt vorn
 
