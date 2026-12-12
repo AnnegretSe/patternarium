@@ -264,7 +264,7 @@ Decided 2026-12-12. The login is **optional**: without setup the app runs as bef
 
 ## Design
 
-The interface feels like a well-organised sewing-room cabinet: paper, linen and thread as the base tone, brass and copper as a steampunk accent. The steampunk element stays a hint: usability with 6 GB of patterns always comes first.
+The interface feels like a well-organised sewing-room cabinet with a clear steampunk character (release 2, decided 2026-12-12): aged paper, dark wood and plenty of brass. **Showcase pages** (detail page, sign-in page) show the steampunk clearly, **work pages** (library with filters, forms, settings, import, inbox, Nacharbeiten) with restraint. Usability with 6 GB of patterns always comes first.
 
 ### Colours
 
@@ -286,13 +286,16 @@ Never use brass as a text colour on a light background (too little contrast); te
 
 ### Typography
 
-- Headings: a serif with historical character, e.g. Libre Baskerville
+- Headings, logo and tile titles: IM Fell English SC (Victorian, from release 2; Libre Baskerville before)
 - Body text and controls: a readable sans, e.g. Source Sans 3
 - Measurements, sizes, file formats: a monospace font, e.g. IBM Plex Mono, like the print on a tape measure
 - All fonts under a free licence (OFL) and bundled locally via @fontsource, never via a CDN
 
 ### Motifs
 
+- **Header** with a brass rail with rivets below it; next to the logo a classic old sewing machine in brass; buttons, badges and the library switch with a slight metallic sheen (gradient `brass-hi` to `brass` to `brass-lo`)
+- **Work pages:** panels with rivets in the corners, section headings like drawer label plates, gear ornament on dividers, tiles with a brass corner and rivet
+- **Showcase pages:** cover and person tiles in brass picture frames, panels with a double brass frame, active status in brass; the sign-in page with a large sewing machine logo
 - **Seam line:** dashed line (like a stitch) as divider and as frame around selected tiles
 - **Tiles** like pattern envelopes: paper surface, cover on top, small brass corner as accent
 - **Format badges** (A0, projector, layers, hoop size) as small brass plates in the monospace font
