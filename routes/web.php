@@ -34,6 +34,7 @@ Route::get('/images/{image}/{size}', PatternImageController::class)->name('image
 Route::get('/files/{patternFile}/download', [PatternFileController::class, 'download'])->name('pattern-files.download');
 Route::get('/files/{patternFile}/inline', [PatternFileController::class, 'inline'])->name('pattern-files.inline');
 Route::get('/files/{patternFile}/preview', PreviewPatternFile::class)->name('pattern-files.preview');
+Route::get('/files/{patternFile}/motif/{size}', [PatternFileController::class, 'motifPreview'])->name('pattern-files.motif');
 
 Route::get('/inbox', Inbox::class)->name('inbox');
 Route::get('/import', ImportFolder::class)->name('import');

@@ -34,10 +34,10 @@
         <x-status-mark :status="$pattern->status" />
     </div>
 
-    @if ($pattern->coverImage)
+    @if ($tileImage = $pattern->tileImage())
         <img
             data-tile-image
-            src="{{ route('images.show', [$pattern->coverImage, 'tile']) }}"
+            src="{{ route('images.show', [$tileImage, 'tile']) }}"
             alt=""
             loading="lazy"
             class="aspect-[3/4] w-full bg-surface object-cover object-top"

@@ -21,7 +21,6 @@ use App\Models\Pattern;
 use App\Models\PatternFile;
 use App\Models\Tag;
 use App\Support\SelectedLibrary;
-use App\Thumbnails\ThumbnailGenerator;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Storage;
@@ -457,17 +456,12 @@ describe('folder import', function () {
 });
 
 describe('PDF-only steps', function () {
-    it('falls back to cover or placeholder without a PDF, without errors', function () {
+    // Ticket 04 replaced the old placeholder fallback: the tile now comes from the first
+    // motif (tests/Feature/PlottingPreviewTest.php). Title suggestions still need a PDF.
+    it('reads no title suggestions without a PDF, without errors', function () {
         $pattern = plotPattern(files: ['stern.svg' => ContentType::Motif, 'stern.png' => ContentType::Motif]);
-        $thumbnails = app(ThumbnailGenerator::class);
 
-        $thumbnails->queue($pattern);
-        $thumbnails->generate($pattern);
-
-        expect($pattern->refresh()->thumbnail_status)->toBeNull()
-            ->and($thumbnails->sourceFor($pattern))->toBeNull()
-            ->and(app(TitleSuggestions::class)->sourceFor($pattern))->toBeNull();
-        Queue::assertNothingPushed();
+        expect(app(TitleSuggestions::class)->sourceFor($pattern))->toBeNull();
         $this->get(route('library'))->assertOk()->assertSee('Sterne');
     });
 
