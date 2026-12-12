@@ -4,7 +4,7 @@ namespace App\Support;
 
 /**
  * The subtle paper texture behind the page (SPEC: Motive), on unless switched off in the
- * settings; remembered per browser in a cookie.
+ * settings; remembered per person or browser (App\Support\Preferences).
  */
 final class PaperTexture
 {
@@ -12,6 +12,6 @@ final class PaperTexture
 
     public static function enabled(): bool
     {
-        return request()->cookie(self::COOKIE) !== 'off';
+        return Preferences::get(self::COOKIE) !== 'off';
     }
 }

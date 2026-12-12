@@ -3,9 +3,9 @@
 namespace App\Livewire;
 
 use App\Enums\Craft;
+use App\Support\Preferences;
 use App\Support\SelectedLibrary;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Cookie;
 use Illuminate\Validation\ValidationException;
 use Livewire\Component;
 
@@ -19,7 +19,7 @@ class LibrarySwitcher extends Component
             ]);
         }
 
-        Cookie::queue(SelectedLibrary::COOKIE, $selection, SelectedLibrary::COOKIE_MINUTES);
+        Preferences::put(SelectedLibrary::COOKIE, $selection);
 
         $this->redirectRoute('library', navigate: true);
     }
