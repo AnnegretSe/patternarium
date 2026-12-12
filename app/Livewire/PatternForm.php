@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Categories\CategoryTree;
 use App\Enums\ContentType;
 use App\Enums\Craft;
+use App\Enums\Difficulty;
 use App\Enums\PaperFormat;
 use App\Files\Duplicates;
 use App\Files\FileProperties;
@@ -95,6 +96,9 @@ abstract class PatternForm extends Component
 
     /** Index in $imageRows of the image that becomes the cover; null keeps the current one. */
     public ?int $coverIndex = null;
+
+    /** Difficulty value of App\Enums\Difficulty; empty means not set (ticket 05). */
+    public string $difficulty = '';
 
     abstract protected function heading(): string;
 
@@ -355,7 +359,13 @@ abstract class PatternForm extends Component
             'rows.*.content_type' => ['required', Rule::in($this->contentTypeValues())],
             'rows.*.paper_format' => ['required', Rule::enum(PaperFormat::class)],
             'rows.*.has_layers' => ['boolean'],
+            'difficulty' => ['nullable', Rule::enum(Difficulty::class)],
         ];
+    }
+
+    protected function selectedDifficulty(): ?Difficulty
+    {
+        return Difficulty::tryFrom($this->difficulty);
     }
 
     /**
@@ -375,6 +385,7 @@ abstract class PatternForm extends Component
             'rows.*.content_type' => __('files.fields.content_type'),
             'rows.*.paper_format' => __('files.fields.paper_format'),
             'rows.*.has_layers' => __('files.fields.has_layers'),
+            'difficulty' => __('difficulty.field'),
         ];
     }
 

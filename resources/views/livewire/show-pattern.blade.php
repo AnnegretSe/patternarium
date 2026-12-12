@@ -58,6 +58,13 @@
                 </p>
             @endif
 
+            @if ($pattern->difficulty)
+                <p data-pattern-difficulty class="mt-2">
+                    <span class="sr-only">{{ __('difficulty.field') }}:</span>
+                    <x-difficulty-spools :difficulty="$pattern->difficulty" />
+                </p>
+            @endif
+
             <a
                 href="{{ route('patterns.edit', $pattern) }}"
                 class="mt-4 inline-block rounded-md bg-brass px-4 py-1.5 font-semibold text-on-brass hover:ring-2 hover:ring-copper"

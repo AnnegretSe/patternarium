@@ -39,6 +39,7 @@ class CreatePattern extends PatternForm
                 'craft' => $craft,
                 'title' => $validated['title'],
                 'manufacturer_id' => $this->resolveManufacturer()?->id,
+                'difficulty' => $this->selectedDifficulty(),
             ]);
 
             $this->saveCategories($pattern);
