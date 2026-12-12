@@ -72,4 +72,15 @@
             </li>
         </ul>
     </section>
+
+    {{-- Release 2, ticket 09: the optional login --}}
+    <section class="seam mt-6 rounded-md border-2 bg-surface p-6">
+        <h2 class="text-xl">{{ __('people.title') }}</h2>
+        <p class="mt-4">
+            <a href="{{ route('settings.people') }}" class="text-patina underline-offset-4 hover:underline" wire:navigate>
+                {{ \App\Support\Login::enabled() ? __('people.title') : __('people.enable.title') }}
+            </a>
+        </p>
+        <p class="text-sm text-ink/75">{{ \App\Support\Login::enabled() ? __('people.settings_hint_enabled') : __('people.settings_hint') }}</p>
+    </section>
 </div>

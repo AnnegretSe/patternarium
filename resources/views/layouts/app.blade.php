@@ -3,12 +3,7 @@
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="{{ $theme->value }}" data-texture="{{ \App\Support\PaperTexture::enabled() ? 'on' : 'off' }}">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $title ? $title.' · ' : '' }}{{ __('layout.app_name') }}</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-    @livewireStyles
+    @include('layouts.partials.head', ['title' => $title])
 </head>
 <body
     class="min-h-screen antialiased"
@@ -43,6 +38,9 @@
                     <x-icons.gear class="size-6" />
                     <span class="sr-only">{{ __('layout.settings') }}</span>
                 </a>
+
+                {{-- Release 2, ticket 09: only while the optional login is on --}}
+                <x-person-menu />
             </div>
         </div>
     </header>
