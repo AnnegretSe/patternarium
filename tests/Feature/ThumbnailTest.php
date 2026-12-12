@@ -7,6 +7,7 @@ use App\Files\FileProperties;
 use App\Files\PatternFileStore;
 use App\Jobs\GenerateThumbnail;
 use App\Livewire\CreatePattern;
+use App\Livewire\EditPattern;
 use App\Models\Pattern;
 use App\Models\PatternFile;
 use App\Thumbnails\ThumbnailGenerator;
@@ -255,4 +256,52 @@ it('queues the thumbnails of all existing patterns on request', function () {
     expect($withPdf->refresh()->thumbnail_status)->toBe(ThumbnailStatus::Pending)
         ->and($withoutPdf->refresh()->thumbnail_status)->toBeNull();
     Queue::assertPushed(GenerateThumbnail::class, 1);
+});
+
+it('keeps the thumbnail when editing leaves the source PDF unchanged', function () {
+    Queue::fake();
+    $pattern = Pattern::factory()->create(['craft' => 'sewing', 'title' => 'Coat']);
+    storeFile($pattern, DummyPdf::upload('Anleitung.pdf'));
+    $pattern->update(['thumbnail_status' => ThumbnailStatus::Ready, 'thumbnail_updated_at' => now()]);
+
+    Livewire::test(EditPattern::class, ['pattern' => $pattern])
+        ->set('title', 'Winter coat')
+        ->call('save');
+
+    expect($pattern->fresh()->thumbnail_status)->toBe(ThumbnailStatus::Ready);
+    Queue::assertNotPushed(GenerateThumbnail::class);
+});
+
+it('makes a new thumbnail when an edit changes the source PDF', function () {
+    Queue::fake();
+    $pattern = Pattern::factory()->create(['craft' => 'sewing', 'title' => 'Coat']);
+    storeFile($pattern, DummyPdf::upload('Schnittbogen.pdf'), ContentType::PatternSheet);
+    $pattern->update(['thumbnail_status' => ThumbnailStatus::Ready, 'thumbnail_updated_at' => now()]);
+
+    Livewire::test(EditPattern::class, ['pattern' => $pattern])
+        ->set('newFiles', [DummyPdf::upload('Anleitung.pdf')])
+        ->call('save');
+
+    expect($pattern->fresh()->thumbnail_status)->toBe(ThumbnailStatus::Pending);
+    Queue::assertPushed(GenerateThumbnail::class);
+});
+
+it('makes a thumbnail on edit when there is none yet', function () {
+    Queue::fake();
+    $pattern = Pattern::factory()->create(['craft' => 'sewing', 'title' => 'Coat']);
+    storeFile($pattern, DummyPdf::upload('Anleitung.pdf'));
+
+    Livewire::test(EditPattern::class, ['pattern' => $pattern])
+        ->set('title', 'Winter coat')
+        ->call('save');
+
+    Queue::assertPushed(GenerateThumbnail::class);
+});
+
+it('polls on the detail page while the thumbnail is being made', function () {
+    $pending = Pattern::factory()->create(['thumbnail_status' => ThumbnailStatus::Pending]);
+    $ready = Pattern::factory()->create(['thumbnail_status' => ThumbnailStatus::Ready, 'thumbnail_updated_at' => now()]);
+
+    $this->get(route('patterns.show', $pending))->assertSee('wire:poll', false);
+    $this->get(route('patterns.show', $ready))->assertDontSee('wire:poll', false);
 });

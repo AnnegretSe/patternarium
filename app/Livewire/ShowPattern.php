@@ -4,12 +4,15 @@ namespace App\Livewire;
 
 use App\Categories\CategoryTree;
 use App\Enums\ContentType;
+use App\Enums\PatternStatus;
 use App\Files\PatternImageStore;
 use App\Hints\HintChecker;
 use App\Models\Category;
 use App\Models\Pattern;
 use App\Models\Tag;
 use App\Patterns\DeletePattern;
+use App\Support\CurrentUser;
+use App\Support\Login;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -51,6 +54,20 @@ class ShowPattern extends Component
         $images->delete($this->pattern->images()->findOrFail($imageId));
         $this->pattern->refresh();
         $this->refreshHints();
+    }
+
+    /**
+     * Release 2, ticket 04: switches the status in place; choosing the current one
+     * again removes it. Unknown values are ignored.
+     */
+    public function setStatus(string $value): void
+    {
+        $status = PatternStatus::tryFrom($value);
+        if ($status === null) {
+            return;
+        }
+
+        $this->pattern->setStatus($this->pattern->status === $status ? null : $status);
     }
 
     public function dismissHint(int $hintId): void
@@ -108,7 +125,7 @@ class ShowPattern extends Component
             ['commentBody' => __('comments.field')],
         );
 
-        $this->pattern->comments()->create(['body' => $this->commentBody]);
+        $this->pattern->comments()->create(['body' => $this->commentBody, 'user_id' => CurrentUser::id()]);
         $this->reset('commentBody');
     }
 
@@ -165,7 +182,8 @@ class ShowPattern extends Component
             'images' => $this->pattern->images()->orderBy('id')->get(),
             'categoryPaths' => $this->categoryPaths(),
             'hints' => $this->pattern->hints()->open()->with('relatedPattern')->orderBy('id')->get(),
-            'comments' => $this->pattern->comments()->get(),
+            'comments' => $this->pattern->comments()->with('author')->get(),
+            'showCommentAuthors' => Login::enabled(),
             'tags' => $this->pattern->tags()->get()->sortBy(fn ($tag) => $tag->name, SORT_NATURAL | SORT_FLAG_CASE)->values(),
         ])->title($this->pattern->title);
     }

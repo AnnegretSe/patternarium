@@ -7,6 +7,7 @@ use App\Enums\Craft;
 use App\Enums\PaperFormat;
 use App\Files\InboxStore;
 use App\Files\PatternFileStore;
+use App\Files\TitleSuggestions;
 use App\Hints\HintChecker;
 use App\Models\Pattern;
 use App\Models\PatternFile;
@@ -33,8 +34,11 @@ class EditPattern extends PatternForm
         $this->craft = $this->pattern->craft->value;
         $this->title = $this->pattern->title;
         $this->manufacturer = $this->pattern->manufacturer->name ?? '';
+        $this->status = $this->pattern->status->value ?? '';
+        $this->difficulty = $this->pattern->difficulty->value ?? '';
         $this->tags = $this->pattern->tags()->orderBy('tags.id')->get()->map(fn (Tag $tag) => $tag->name)->all();
         $this->categoryIds = $this->pattern->categories()->orderBy('categories.id')->pluck('categories.id')->all();
+        $this->loadFactSheet($this->pattern);
         $this->existing = $this->pattern->files()->orderBy('id')->get()
             ->map(fn (PatternFile $file) => [
                 'id' => $file->id,
@@ -63,6 +67,12 @@ class EditPattern extends PatternForm
         }
     }
 
+    /** Release 2, ticket 01: what was read from the instructions already stored. */
+    protected function storedTitleSuggestions(): array
+    {
+        return app(TitleSuggestions::class)->forPattern($this->pattern);
+    }
+
     protected function currentPatternId(): ?int
     {
         return $this->pattern->id;
@@ -79,6 +89,7 @@ class EditPattern extends PatternForm
         $this->existing = array_values(array_filter($this->existing, fn (array $row) => $row['id'] !== $fileId));
 
         app(ThumbnailGenerator::class)->queue($this->pattern);
+        app(TitleSuggestions::class)->queue($this->pattern);
         app(HintChecker::class)->refresh($this->pattern);
     }
 
@@ -87,17 +98,22 @@ class EditPattern extends PatternForm
         $this->title = trim($this->title);
         $validated = $this->validate();
         $craft = Craft::from($validated['craft']);
+        $thumbnailSource = $thumbnails->sourceFor($this->pattern)?->id;
 
         DB::transaction(function () use ($validated, $craft) {
             $this->pattern->update([
                 'craft' => $craft,
                 'title' => $validated['title'],
                 'manufacturer_id' => $this->resolveManufacturer()?->id,
+                'difficulty' => $this->selectedDifficulty(),
             ]);
+
+            $this->pattern->setStatus($this->statusValue());
 
             // After a library switch this removes the old library's categories (SPEC: Bibliothek wechseln).
             $this->saveCategories($this->pattern);
             $this->saveTags($this->pattern);
+            $this->saveFactSheet($this->pattern);
 
             $files = $this->pattern->files()->get()->keyBy('id');
             foreach ($this->existing as $row) {
@@ -118,7 +134,8 @@ class EditPattern extends PatternForm
             $this->storeUploads($this->pattern, $craft);
         });
 
-        $thumbnails->queue($this->pattern->refresh());
+        $thumbnails->queueIfSourceChanged($this->pattern->refresh(), $thumbnailSource);
+        app(TitleSuggestions::class)->queue($this->pattern);
 
         $this->consumeInbox();
         app(HintChecker::class)->refresh($this->pattern);

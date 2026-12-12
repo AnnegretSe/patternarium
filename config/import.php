@@ -59,6 +59,24 @@ return [
         'ebook', 'freebook',
     ],
 
+    // Title suggestions read from the instructions PDF (release 2, ticket 01). Filler
+    // words are left out of every suggestion; a suggestion made only of them is dropped.
+    // A word joined by hyphens counts as filler when all its parts are ("Video-Anleitung").
+    'title_filler_words' => [
+        'schnittmuster', 'nähanleitung', 'anleitung', 'nähbeschreibung', 'ebook', 'e-book', 'freebook', 'pdf',
+        'pattern', 'sewing', 'knitting', 'crochet', 'instructions', 'tutorial', 'guide', 'booklet', 'full',
+        'mit', 'with', 'video', 'inklusive', 'including', 'variante', 'varianten', 'variants', 'nählevel', 'level',
+        'größe', 'größen', 'size', 'sizes', 'anfänger', 'fortgeschritten', 'profi', 'beginner', 'intermediate', 'advanced',
+        'damen', 'herren', 'kinder', 'baby', 'women', 'womens', 'men', 'mens', 'kids', 'neu', 'new', 'alle', 'all',
+    ],
+
+    // A metadata title containing one of these is the name of a program or template,
+    // not of the pattern (e.g. "PowerPoint-Präsentation", "Microsoft Word - Dokument1").
+    'title_metadata_rejects' => [
+        'powerpoint', 'präsentation', 'presentation', 'microsoft', 'word', 'excel', 'indesign', 'illustrator',
+        'acrobat', 'adobe', 'canva', 'corel', 'unbenannt', 'untitled', 'dokument', 'document', 'seiten', 'layout',
+    ],
+
     // Reading the PDF itself where the filename says nothing about format or layers
     // (sewing only). The name always wins; the result stays changeable.
     'pdf' => [

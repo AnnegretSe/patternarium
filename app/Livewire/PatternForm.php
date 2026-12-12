@@ -5,7 +5,10 @@ namespace App\Livewire;
 use App\Categories\CategoryTree;
 use App\Enums\ContentType;
 use App\Enums\Craft;
+use App\Enums\Difficulty;
+use App\Enums\FactSheetField;
 use App\Enums\PaperFormat;
+use App\Enums\PatternStatus;
 use App\Files\Duplicates;
 use App\Files\FileProperties;
 use App\Files\FilePropertySuggester;
@@ -14,6 +17,9 @@ use App\Files\PatternFileStore;
 use App\Files\PatternImageStore;
 use App\Files\PdfFacts;
 use App\Files\PdfInspector;
+use App\Files\TitleSuggester;
+use App\Files\TitleSuggestions;
+use App\Livewire\Concerns\EditsStatus;
 use App\Models\Category;
 use App\Models\InboxFile;
 use App\Models\Manufacturer;
@@ -34,6 +40,7 @@ use Livewire\WithFileUploads;
  */
 abstract class PatternForm extends Component
 {
+    use EditsStatus;
     use WithFileUploads;
 
     public string $craft = '';
@@ -96,6 +103,17 @@ abstract class PatternForm extends Component
     /** Index in $imageRows of the image that becomes the cover; null keeps the current one. */
     public ?int $coverIndex = null;
 
+    /**
+     * Fact sheet text per field (column => text). Holds the fields of every library, so
+     * values of a hidden library survive a switch and are saved unchanged.
+     *
+     * @var array<string, string|null>
+     */
+    public array $factSheet = [];
+
+    /** Difficulty value of App\Enums\Difficulty; empty means not set (ticket 05). */
+    public string $difficulty = '';
+
     abstract protected function heading(): string;
 
     abstract protected function cancelUrl(): string;
@@ -108,6 +126,55 @@ abstract class PatternForm extends Component
     protected function existingContentTypes(): array
     {
         return [];
+    }
+
+    /**
+     * Title suggestions already read from the pattern's stored instructions (ticket 01).
+     *
+     * @return list<string>
+     */
+    protected function storedTitleSuggestions(): array
+    {
+        return [];
+    }
+
+    /**
+     * Title suggestions for this form: the stored ones, else read right away from a newly
+     * uploaded instructions (or combined) PDF, which belongs to no pattern yet. The result
+     * is kept in the row, so the PDF is read once.
+     *
+     * @return list<string>
+     */
+    protected function titleSuggestions(): array
+    {
+        $stored = $this->storedTitleSuggestions();
+        if ($stored !== []) {
+            return $stored;
+        }
+
+        foreach ([ContentType::Instructions, ContentType::Combined] as $type) {
+            foreach ($this->rows as $index => $row) {
+                if ($row['content_type'] !== $type->value || strtolower(pathinfo($row['name'], PATHINFO_EXTENSION)) !== 'pdf') {
+                    continue;
+                }
+                if (! array_key_exists('titles', $row)) {
+                    $path = isset($this->uploads[$index]) ? $this->uploads[$index]->getRealPath() : false;
+                    $this->rows[$index]['titles'] = $path ? app(TitleSuggester::class)->suggest($path, $row['name']) : [];
+                }
+
+                return $this->rows[$index]['titles'];
+            }
+        }
+
+        return [];
+    }
+
+    /** Takes a suggestion into the title field; saved only with the form (ticket 01). */
+    public function useTitleSuggestion(string $suggestion): void
+    {
+        if (in_array($suggestion, $this->titleSuggestions(), true)) {
+            $this->title = TitleSuggestions::apply($this->title, $suggestion);
+        }
     }
 
     /** Whether an image should become the cover automatically (the pattern has none yet). */
@@ -315,6 +382,21 @@ abstract class PatternForm extends Component
         $this->fromInbox = [];
     }
 
+    /** Fills the form's fact sheet from the pattern, all libraries' fields included. */
+    protected function loadFactSheet(Pattern $pattern): void
+    {
+        foreach (FactSheetField::cases() as $field) {
+            $this->factSheet[$field->value] = (string) $pattern->getAttribute($field->value);
+        }
+    }
+
+    /** Writes the form's fact sheet into the pattern; blank fields become empty. */
+    protected function saveFactSheet(Pattern $pattern): void
+    {
+        $pattern->fillFactSheet($this->factSheet);
+        $pattern->save();
+    }
+
     /** Stores the new files and images of the form in the pattern. */
     protected function storeUploads(Pattern $pattern, Craft $craft): void
     {
@@ -355,7 +437,16 @@ abstract class PatternForm extends Component
             'rows.*.content_type' => ['required', Rule::in($this->contentTypeValues())],
             'rows.*.paper_format' => ['required', Rule::enum(PaperFormat::class)],
             'rows.*.has_layers' => ['boolean'],
+            'factSheet' => ['array'],
+            'factSheet.*' => ['nullable', 'string', 'max:'.FactSheetField::MAX_LENGTH],
+            'difficulty' => ['nullable', Rule::enum(Difficulty::class)],
+            ...$this->statusRules(),
         ];
+    }
+
+    protected function selectedDifficulty(): ?Difficulty
+    {
+        return Difficulty::tryFrom($this->difficulty);
     }
 
     /**
@@ -375,6 +466,11 @@ abstract class PatternForm extends Component
             'rows.*.content_type' => __('files.fields.content_type'),
             'rows.*.paper_format' => __('files.fields.paper_format'),
             'rows.*.has_layers' => __('files.fields.has_layers'),
+            ...collect(FactSheetField::cases())
+                ->mapWithKeys(fn (FactSheetField $field) => ["factSheet.{$field->value}" => $field->label($this->selectedCraft())])
+                ->all(),
+            'difficulty' => __('difficulty.field'),
+            'status' => __('status.field'),
         ];
     }
 
@@ -486,6 +582,10 @@ abstract class PatternForm extends Component
             'existingFiles' => [],
             'categoryGroups' => $this->categoryGroups($craft),
             'categoriesRemovedOnSave' => 0,
+            'factSheetFields' => $craft->factSheetFields(),
+            'factSheetCraft' => $craft,
+            'statuses' => PatternStatus::cases(),
+            'titleSuggestions' => TitleSuggestions::offered($this->titleSuggestions(), $this->title),
             'manufacturerIsNew' => trim($this->manufacturer) !== '' && ! Manufacturer::existsWithName($this->manufacturer),
             ...$data,
         ])->title($this->heading());

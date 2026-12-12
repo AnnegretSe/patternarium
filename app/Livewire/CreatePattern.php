@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Enums\Craft;
 use App\Files\FilePropertySuggester;
+use App\Files\TitleSuggestions;
 use App\Hints\HintChecker;
 use App\Models\Pattern;
 use App\Models\PatternFile;
@@ -39,10 +40,13 @@ class CreatePattern extends PatternForm
                 'craft' => $craft,
                 'title' => $validated['title'],
                 'manufacturer_id' => $this->resolveManufacturer()?->id,
+                'difficulty' => $this->selectedDifficulty(),
             ]);
 
+            $pattern->setStatus($this->statusValue());
             $this->saveCategories($pattern);
             $this->saveTags($pattern);
+            $this->saveFactSheet($pattern);
 
             try {
                 $this->storeUploads($pattern, $craft);
@@ -52,6 +56,7 @@ class CreatePattern extends PatternForm
             }
 
             $thumbnails->queue($pattern);
+            app(TitleSuggestions::class)->queue($pattern);
 
             return $pattern;
         });

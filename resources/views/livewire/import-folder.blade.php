@@ -80,7 +80,7 @@
         </div>
     @else
         <section class="mt-6" aria-labelledby="preview-heading">
-            <h2 id="preview-heading" class="font-sans text-xl font-semibold">{{ __('import.preview.title') }}</h2>
+            <h2 id="preview-heading" class="label-plate text-xl">{{ __('import.preview.title') }}</h2>
             <p class="mt-1" data-import-totals>
                 {{ trans_choice('import.totals.patterns', $totals['patterns']) }} ·
                 {{ trans_choice('import.totals.categories', $totals['categories']) }} ·
@@ -249,13 +249,13 @@
                                                 </label>
                                             @endif
                                             @if ($row['guessed'])
-                                                <span class="rounded-sm bg-amber px-1.5 text-on-brass" title="{{ __('files.guessed_hint') }}">{{ __('import.preview.guessed') }}</span>
+                                                <span class="rounded-sm bg-amber px-1.5 text-on-amber" title="{{ __('files.guessed_hint') }}">{{ __('import.preview.guessed') }}</span>
                                             @endif
                                         </div>
                                     @else
                                         {{ $row['properties'] }}
                                         @if ($row['guessed'])
-                                            <span class="rounded-sm bg-amber px-1.5 text-on-brass">{{ __('import.preview.guessed') }}</span>
+                                            <span class="rounded-sm bg-amber px-1.5 text-on-amber">{{ __('import.preview.guessed') }}</span>
                                         @endif
                                     @endif
                                 </td>

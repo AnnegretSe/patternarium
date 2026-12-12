@@ -23,6 +23,30 @@ A free label shared across all libraries, for details like collar shape or fabri
 Whoever publishes a pattern: a company or label (e.g. Nadelwerk) as well as an individual designer.
 _Avoid_: designer, label, author
 
+**Status**:
+Where a person stands with a pattern: want to make, in progress or done. Each person has their own status. Empty means the pattern is simply in the collection.
+_Avoid_: progress, state (state is a technical term)
+
+**Person**:
+Someone who uses the app; in code a `User`. Without the optional login there is exactly one, the default person. All people share the collection; each has their own status and settings.
+_Avoid_: account, member, user (in UI texts)
+
+**Managing person** (verwaltende Person):
+The one person who may add and remove people, reset passwords and switch the login off. Can hand the role to another person.
+_Avoid_: admin, owner
+
+**Difficulty** (Schwierigkeit):
+How demanding a pattern is: beginner, intermediate or advanced, shown as one to three thread spools.
+_Avoid_: level, skill
+
+**Fact sheet** (Steckbrief):
+The free-text details of a pattern that the user looks up when planning a project: sizes, notions, plus fabric fields for sewing or yarn, needle size and gauge for knitting and crochet. Not filterable, but searchable (except sizes).
+_Avoid_: metadata (that also covers status and difficulty), details, specs
+
+**Notions** (Zubehör):
+Haberdashery and other materials a pattern needs besides fabric or yarn, e.g. zipper, buttons, elastic, interfacing, stitch markers.
+_Avoid_: accessories (Accessoires is a category)
+
 **Inbox** (Eingang):
 Holding area for files not yet assigned to any pattern. A file leaves the inbox once it is assigned.
 _Avoid_: unsorted, staging (staging is the temporary upload area of an import)

@@ -32,8 +32,11 @@ final class DummyPdf
      *                                                                                                               drawn at full page width; "jpeg" = DCTDecode, "flate" = raw RGB pixels
      * @param  list<string>  $layers  names of optional content groups (PDF layers)
      * @param  ?array{0: float, 1: float}  $cropTo  a CropBox smaller than the page, like trimmed real files
+     * @param  list<array{text: string, size: float, page?: int, rotated?: bool}>  $texts
+     *                                                                                     text pieces in their font size; when given they replace the title line
+     * @param  ?string  $infoTitle  the title in the document metadata; null = $title, '' = none
      */
-    public static function make(string $title = 'Dummy pattern', int $pages = 1, array $pageSize = self::A4, array $images = [], array $layers = [], ?array $cropTo = null): string
+    public static function make(string $title = 'Dummy pattern', int $pages = 1, array $pageSize = self::A4, array $images = [], array $layers = [], ?array $cropTo = null, array $texts = [], ?string $infoTitle = null): string
     {
         [$width, $height] = $pageSize;
         $objects = [
@@ -69,8 +72,23 @@ final class DummyPdf
                 $drawing .= "q {$width} 0 0 {$drawnHeight} 0 0 cm /Im{$i} Do Q\n";
             }
 
-            $text = self::escape($title).' - '.$page.'/'.$pages;
-            $stream = $drawing.'BT /F1 24 Tf 50 '.round($height - 80, 2)." Td ({$text}) Tj ET";
+            if ($texts === []) {
+                $text = self::escape($title).' - '.$page.'/'.$pages;
+                $stream = $drawing.'BT /F1 24 Tf 50 '.round($height - 80, 2)." Td ({$text}) Tj ET";
+            } else {
+                $stream = $drawing;
+                $y = $height - 60;
+                foreach ($texts as $piece) {
+                    if (($piece['page'] ?? 1) !== $page) {
+                        continue;
+                    }
+                    $size = $piece['size'];
+                    // The size sits in the text matrix with a 1 pt font, as many real files do it.
+                    $matrix = ($piece['rotated'] ?? false) ? "0 {$size} -{$size} 0 300 {$y}" : "{$size} 0 0 {$size} 50 {$y}";
+                    $stream .= "BT /F1 1 Tf {$matrix} Tm (".self::escape($piece['text']).") Tj ET\n";
+                    $y -= $size * 1.6;
+                }
+            }
             $contentId = $next++;
             $objects[$contentId] = '<< /Length '.strlen($stream).">>\nstream\n{$stream}\nendstream";
 
@@ -82,7 +100,8 @@ final class DummyPdf
 
         $objects[2] = '<< /Type /Pages /Kids ['.implode(' ', $pageIds).'] /Count '.$pages.' >>';
         $infoId = $next++;
-        $objects[$infoId] = '<< /Title ('.self::escape($title).') /Producer (Patternarium test suite) >>';
+        $info = $infoTitle ?? $title;
+        $objects[$infoId] = '<< '.($info !== '' ? '/Title ('.self::escape($info).') ' : '').'/Producer (Patternarium test suite) >>';
 
         $pdf = "%PDF-1.4\n";
         $offsets = [];
@@ -106,9 +125,9 @@ final class DummyPdf
      * @param  array{0: float, 1: float}  $pageSize
      * @param  list<array{width: int, height: int, page?: int, encoding?: 'jpeg'|'flate', color?: string}>  $images
      */
-    public static function upload(string $filename, string $title = 'Dummy pattern', int $pages = 1, array $pageSize = self::A4, array $images = [], array $layers = [], ?array $cropTo = null): File
+    public static function upload(string $filename, string $title = 'Dummy pattern', int $pages = 1, array $pageSize = self::A4, array $images = [], array $layers = [], ?array $cropTo = null, array $texts = [], ?string $infoTitle = null): File
     {
-        return UploadedFile::fake()->createWithContent($filename, self::make($title, $pages, $pageSize, $images, $layers, $cropTo));
+        return UploadedFile::fake()->createWithContent($filename, self::make($title, $pages, $pageSize, $images, $layers, $cropTo, $texts, $infoTitle));
     }
 
     /**

@@ -6,7 +6,7 @@
         @if ($categoriesRemovedOnSave > 0)
             wire:confirm="{{ trans_choice('categories.switch_confirm', $categoriesRemovedOnSave) }}"
         @endif
-        class="seam mt-6 space-y-6 rounded-md border-2 bg-surface p-6"
+        class="rivets seam mt-6 space-y-6 rounded-md border-2 bg-surface p-6"
         novalidate
         x-data="{ uploading: false }"
         x-on:livewire-upload-start="uploading = true"
@@ -56,6 +56,7 @@
             @error('title')
                 <p id="title-error" class="mt-2 text-oxblood">{{ $message }}</p>
             @enderror
+            <x-title-suggestions :suggestions="$titleSuggestions" class="mt-2" />
         </div>
 
         <div>
@@ -87,6 +88,9 @@
                 <p class="mt-2 text-oxblood">{{ $message }}</p>
             @enderror
         </div>
+
+        {{-- Release 2, ticket 04 --}}
+        <x-pattern-form.status-field :statuses="$statuses" />
 
         <fieldset>
             <legend class="font-semibold">{{ __('categories.field') }}</legend>
@@ -169,8 +173,12 @@
             @enderror
         </div>
 
+        <x-pattern-form.difficulty />
+
+        <x-pattern-form.fact-sheet :fields="$factSheetFields" :craft="$factSheetCraft" />
+
         <section aria-labelledby="files-heading">
-            <h2 id="files-heading" class="font-sans font-semibold">{{ __('files.title') }}</h2>
+            <h2 id="files-heading" class="label-plate text-lg">{{ __('files.title') }}</h2>
 
             <x-drop-zone
                 model="newFiles"

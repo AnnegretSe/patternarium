@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\ChunkedUploadController;
 use App\Http\Controllers\InboxFileController;
 use App\Http\Controllers\PatternFileController;
@@ -15,6 +16,7 @@ use App\Livewire\Inbox;
 use App\Livewire\Library;
 use App\Livewire\ManageCategories;
 use App\Livewire\MergeEntries;
+use App\Livewire\People;
 use App\Livewire\PreviewInboxFile;
 use App\Livewire\PreviewPatternFile;
 use App\Livewire\Settings;
@@ -40,7 +42,13 @@ Route::get('/inbox/{inboxFile}/download', [InboxFileController::class, 'download
 Route::get('/inbox/{inboxFile}/inline', [InboxFileController::class, 'inline'])->name('inbox-files.inline');
 Route::get('/inbox/{inboxFile}/preview', PreviewInboxFile::class)->name('inbox-files.preview');
 
+// Optional login (release 2, SPEC: Login und Personen); App\Http\Middleware\RequireLogin guards the rest.
+Route::get('/login', [LoginController::class, 'show'])->name('login');
+Route::post('/login', [LoginController::class, 'store'])->name('login.store');
+Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
 Route::get('/settings', Settings::class)->name('settings');
+Route::get('/settings/people', People::class)->name('settings.people');
 Route::get('/settings/categories', ManageCategories::class)->name('categories.index');
 Route::get('/settings/merge', MergeEntries::class)->name('settings.merge');
 Route::get('/categories/create', CreateCategory::class)->name('categories.create');

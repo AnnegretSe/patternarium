@@ -1,28 +1,26 @@
 @props(['title' => null])
-@php($theme = \App\Enums\Theme::fromCookie(request()->cookie(\App\Enums\Theme::COOKIE)))
+@php($theme = \App\Enums\Theme::fromCookie(\App\Support\Preferences::get(\App\Enums\Theme::COOKIE)))
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="{{ $theme->value }}" data-texture="{{ \App\Support\PaperTexture::enabled() ? 'on' : 'off' }}">
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="{{ $theme->value }}" data-texture="{{ \App\Support\PaperTexture::enabled() ? 'on' : 'off' }}" data-style="{{ \App\Enums\DesignStyle::current()->value }}">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ $title ? $title.' · ' : '' }}{{ __('layout.app_name') }}</title>
-    @vite(['resources/css/app.css', 'resources/js/app.js'])
-    @livewireStyles
+    @include('layouts.partials.head', ['title' => $title])
 </head>
 <body
     class="min-h-screen antialiased"
     x-data
     x-on:theme-changed.window="document.documentElement.dataset.theme = $event.detail.theme"
     x-on:texture-changed.window="document.documentElement.dataset.texture = $event.detail.texture"
+    x-on:style-changed.window="document.documentElement.dataset.style = $event.detail.style"
 >
     <a href="#main" class="sr-only focus:not-sr-only focus:absolute focus:left-4 focus:top-4 focus:rounded focus:bg-surface focus:px-3 focus:py-2">
         {{ __('layout.skip_to_content') }}
     </a>
 
-    <header class="seam border-b-2 bg-surface">
+    <header class="brass-rail bg-surface">
         <div class="mx-auto flex max-w-7xl items-center gap-4 px-6 py-3">
-            <a href="{{ route('library') }}" class="font-serif text-xl font-bold tracking-wide" wire:navigate>
+            <a href="{{ route('library') }}" class="flex items-center gap-2 font-serif text-2xl" wire:navigate>
+                <x-icons.sewing-machine-classic class="logo-machine h-8 w-auto text-brass" />
+                <x-icons.spool-logo class="logo-spool h-7 w-auto text-copper" />
                 {{ __('layout.app_name') }}
             </a>
 
@@ -43,6 +41,9 @@
                     <x-icons.gear class="size-6" />
                     <span class="sr-only">{{ __('layout.settings') }}</span>
                 </a>
+
+                {{-- Release 2, ticket 09: only while the optional login is on --}}
+                <x-person-menu />
             </div>
         </div>
     </header>

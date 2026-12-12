@@ -5,7 +5,8 @@ namespace App\Support;
 use App\Enums\Craft;
 
 /**
- * The library chosen in the header switcher, remembered per browser in a cookie.
+ * The library chosen in the header switcher, remembered per person or browser
+ * (App\Support\Preferences).
  * null means "all libraries" — also the default on the very first visit.
  */
 final class SelectedLibrary
@@ -19,7 +20,7 @@ final class SelectedLibrary
 
     public static function current(): ?Craft
     {
-        return Craft::tryFrom((string) request()->cookie(self::COOKIE));
+        return Craft::tryFrom((string) Preferences::get(self::COOKIE));
     }
 
     /**

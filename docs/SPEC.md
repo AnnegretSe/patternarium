@@ -12,7 +12,7 @@ Eine selbst gehostete Webanwendung für den Browser am PC (ausgelegt auf Maus, T
 
 - **Läuft lokal** (Docker auf eigenem Rechner/NAS). Die Muster sind lizenziert, deshalb verlassen Dateien nie das Gerät.
 - **Keine externen Dienste:** kein CDN, keine externen Fonts, kein Tracking, keine Telemetrie. Alle Assets werden mitgeliefert.
-- **Ein Nutzer, kein Login** im ersten Release. Optionaler Login später für eine mögliche Veröffentlichung.
+- **Ein Nutzer, kein Login** im ersten Release. Ab Release 2 ein **freiwilliger Login** für mehrere Personen eines Haushalts (gemeinsame Sammlung, eigener Status), siehe „Login und Personen“.
 - **Mögliche spätere Veröffentlichung auf GitHub:** Code, Datenbank und Kommentare auf Englisch, Oberfläche mehrsprachig vorbereitet (Deutsch zuerst). Ins Repo kommen nie echte Schnittmuster, auch nicht als Testdaten.
 - **Dateien werden in den App-Speicher kopiert.** Kategorien leben in der Datenbank, die Originalordner bleiben unangetastet als Backup.
 
@@ -43,7 +43,9 @@ Kernidee: Ein Schnittmuster hat beliebig viele Dateien, und jede Datei beschreib
 | `category_pattern` | category\_id, pattern\_id | n:m, ein Muster in 1–x Kategorien |
 | `tags` | id, key (nullable), name\_de, name\_en (nullable) | für Spezialinfos wie Kragenform |
 | `pattern_tag` | pattern\_id, tag\_id | n:m |
-| `comments` | id, pattern\_id, body, created\_at | ohne Autor, solange es keinen Login gibt |
+| `comments` | id, pattern\_id, body, created\_at; ab Release 2 user\_id (nullable) | Autor ab Release 2; bestehende Kommentare gehören der Standardperson, Kommentare entfernter Personen zeigen „ehemalige Person“ |
+| `users` | id, name (eindeutig), password, is\_manager, settings (JSON), remember\_token | ab Release 2; ohne Login gibt es genau eine Standardperson |
+| `pattern_user_status` | pattern\_id, user\_id, status | ab Release 2; Status pro Person, eindeutig je Muster und Person |
 | `images` | id, pattern\_id, storage\_path, original\_name | mehrere Bilder pro Muster, eines ist das Cover |
 | `inbox_files` | id, storage\_path, original\_name, size\_bytes, checksum\_sha256, created\_at | unsortierte Dateien im Eingang; beim Zuordnen zu einem Muster wird die Datei verschoben und der Eintrag gelöscht |
 | `pattern_hints` | id, pattern\_id, rule, related\_pattern\_id (nullable), dismissed\_at (nullable) | Hinweise „Nacharbeiten“, siehe unten |
@@ -75,7 +77,24 @@ Ein Seeder legt beim ersten Start eine Grundstruktur an (drei Zielgruppen plus T
 
 **Kachelbild:** Cover-Bild, wenn gesetzt. Sonst ein automatisch erzeugtes Vorschaubild aus der maßgeblichen PDF (Anleitung bevorzugt, sonst Kombi-PDF, sonst erste PDF): bevorzugt das größte eingebettete Foto der ersten zwei Seiten (meist das Foto des fertigen Stücks; kleine Bilder wie Logos zählen nicht; unabhängig von der Sprache, weil kein Text gelesen wird), sonst die gerenderte erste Seite. Sonst ein neutraler Platzhalter.
 
-**Release 2 (keine Spalten auf Vorrat; das Modell darf diese Erweiterung nur nicht verbauen, die Felder kommen in Release 2 mit eigenen Migrationen):** Größenbereich, Stoffempfehlung, Stoffverbrauch, Schwierigkeit, Status (fertig / will ich machen). Für Stricken und Häkeln zusätzlich Garn, Garnmenge, Nadelstärke und Maschenprobe.
+**Release 2: Metadaten** (eigene Migrationen; alle Felder optional, entschieden 2026-12-12):
+
+- **Status** (pro Person in `pattern_user_status`, PHP-Enum; kein Eintrag = kein Status): *will ich machen* (`want_to_make`), *in Arbeit* (`in_progress`), *fertig* (`done`). Leer = einfach in der Sammlung. Kein Zähler „so oft gemacht“, das gehört in die Kommentare.
+- **Schwierigkeit** (`difficulty`, PHP-Enum, nullable): *Anfänger* (`beginner`), *Fortgeschritten* (`intermediate`), *Profi* (`advanced`). Angezeigt als 1–3 Garnrollen mit Bezeichnung.
+- **Steckbrief:** Freitextfelder (nullable), nicht filterbar, einsprachig wie eingegeben:
+
+| Feld | Spalte | Nähen | Stricken | Häkeln |
+| --- | --- | --- | --- | --- |
+| Größen | `sizes` | ✓ | ✓ | ✓ |
+| Stoffempfehlung | `fabric_recommendation` | ✓ | – | – |
+| Stoffverbrauch | `fabric_requirement` | ✓ | – | – |
+| Garn | `yarn` | – | ✓ | ✓ |
+| Garnmenge | `yarn_amount` | – | ✓ | ✓ |
+| Nadelstärke (Häkeln: „Häkelnadel“) | `needle_size` | – | ✓ | ✓ |
+| Maschenprobe | `gauge` | – | ✓ | ✓ |
+| Zubehör (Kurzwaren, Material) | `notions` | ✓ | ✓ | ✓ |
+
+Felder, die nicht zur Bibliothek passen, blendet die Oberfläche aus; ihr Inhalt bleibt beim Wechsel der Bibliothek gespeichert (wie Format und Ebenen). Nur Status und Schwierigkeit sind filterbar; die Größen sind bewusst Freitext (zu viele Größensysteme). Vorschläge für Metadaten aus dem PDF-Text sind nicht Teil von Release 2 (`.scratch/later/`).
 
 **Release 3: Plotten.** Eine weitere Bibliothek (`plotting`). Plotterdateien sind meist keine PDFs, sondern Vektor- oder Bilddateien: SVG, DXF, PNG oder Silhouette-Dateien (`.studio3`), oft mehrere Formate desselben Motivs. Dafür bekommt `pattern_files` ein Feld für das Dateiformat; Vorschaubilder entstehen aus SVG und PNG direkt.
 
@@ -99,15 +118,15 @@ Docker bindet nur `storage/app` und die Datenbank als Volumes ein; beides zusamm
 
 | Ansicht | Inhalt |
 | --- | --- |
-| Bibliothek | Kachelraster mit Kachelbild, Titel, Hersteller; Warnsymbol bei offenen Hinweisen |
+| Bibliothek | Kachelraster mit Kachelbild, Titel, Hersteller; Warnsymbol bei offenen Hinweisen; ab Release 2 ein kleines Status-Zeichen (Lesezeichen = will ich machen, Nadel mit Faden = in Arbeit, Häkchen = fertig). Die Listenansicht hat zusätzlich je eine Spalte Status und Schwierigkeit (Garnrollen). Die Mehrfachauswahl setzt neben Kategorie, Tag und Hersteller auch Status und Schwierigkeit |
 | Seitenleiste | Kategorienbaum (aufklappbar), darunter Eingang und Nacharbeiten mit Anzahl |
-| Filter und Suche | Volltextsuche über Titel, Hersteller, Tags; Filter nach Kategorie, Tag, Hersteller, Dateiformat (z. B. „hat Beamer-Datei“), Ebenen |
-| Detailseite | Links das Cover (etwa ein Drittel der Breite, per Klick groß). Daneben von oben: Bibliothek und Kategorien als schmale Zeile (Links in die Bibliothek), Titel, Hersteller, „Bearbeiten“, Tags, „Nacharbeiten“ (eingeklappt, mit Anzahl). Darunter Dateien gruppiert nach Inhalt mit Format- und Ebenen-Badges, Download und PDF-Vorschau (pdf.js); dann Kommentare; dann Bildergalerie; ganz unten unauffällig „Löschen“ |
-| Anlegen / Bearbeiten | Aufruf über einen immer sichtbaren „+“-Knopf in der Kopfleiste. Bibliothek wählbar (vorbelegt mit der gerade gewählten Bibliothek; bei „Alle“ Pflichtauswahl), Titel, Hersteller (mit Autovervollständigung oder neu), Kategorien, Tags, Dateien und Bilder per Drag & Drop oder „Durchsuchen…“, Eigenschaften je Datei (aus den Dateinamen-Regeln vorgeschlagen, änderbar), Cover festlegen. Speichern legt das Muster direkt an, ohne Vorschau-Tabelle |
+| Filter und Suche | Volltextsuche über Titel, Hersteller, Tags und (ab Release 2) die Steckbrief-Felder außer den Größen; Filter nach Kategorie, Tag, Hersteller, Dateiformat (z. B. „hat Beamer-Datei“), Ebenen; ab Release 2 Status und Schwierigkeit (Mehrfachauswahl, je mit „ohne Status“ bzw. „ohne Angabe“, auch in „Alle“, aktive Filter als Chips) |
+| Detailseite | Links das Cover (etwa ein Drittel der Breite, per Klick groß). Daneben von oben: Bibliothek und Kategorien als schmale Zeile (Links in die Bibliothek), Titel, Hersteller, ab Release 2 Status (direkt umschaltbar) und Schwierigkeit (Garnrollen), „Bearbeiten“, Tags, ab Release 2 der Steckbrief (Bezeichnung und Wert, nur gefüllte Felder, Maße in Mono-Schrift; ganz leer = kein Steckbrief), „Nacharbeiten“ (eingeklappt, mit Anzahl). Darunter Dateien gruppiert nach Inhalt mit Format- und Ebenen-Badges, Download und PDF-Vorschau (pdf.js); dann Kommentare; dann Bildergalerie; ganz unten unauffällig „Löschen“ |
+| Anlegen / Bearbeiten | Aufruf über einen immer sichtbaren „+“-Knopf in der Kopfleiste. Bibliothek wählbar (vorbelegt mit der gerade gewählten Bibliothek; bei „Alle“ Pflichtauswahl), Titel, Hersteller (mit Autovervollständigung oder neu), Kategorien, Tags, ab Release 2 Status, Schwierigkeit und die Steckbrief-Felder der Bibliothek, Dateien und Bilder per Drag & Drop oder „Durchsuchen…“, Eigenschaften je Datei (aus den Dateinamen-Regeln vorgeschlagen, änderbar), Cover festlegen. Speichern legt das Muster direkt an, ohne Vorschau-Tabelle |
 | Import | Ordner hochladen, Vorschau-Tabelle prüfen, übernehmen (siehe Import) |
 | Eingang | lose Dateien; mehrere auswählen und zu neuem oder bestehendem Muster zusammenfassen |
 | Nacharbeiten | alle Muster mit offenen Hinweisen, direkt bearbeitbar |
-| Einstellungen | Kategorien verwalten (verschieben, umbenennen), Tags und Hersteller zusammenführen |
+| Einstellungen | Kategorien verwalten (verschieben, umbenennen), Tags und Hersteller zusammenführen; ab Release 2 „Personen“ (Login ein- und ausschalten, Personen verwalten, eigenes Passwort) |
 
 Die Kopfleiste hat einen immer sichtbaren „+“-Knopf. Er öffnet ein Menü: **Muster** (Maske „Anlegen“), **Ordner importieren** (Upload mit Vorschau), **Dateien in den Eingang**, **Kategorie**, **Tag**. Die gerade gewählte Bibliothek ist dabei jeweils vorbelegt.
 
@@ -227,37 +246,56 @@ Prüfregeln markieren Schnittmuster, die noch aufgeräumt werden sollten, etwa e
 - Ein Hinweis kann bewusst ausgeblendet werden („hat wirklich keinen Hersteller“); `dismissed_at` merkt sich das. Das Ausblenden gilt nur, solange die Ursache besteht: Ist sie behoben, verschwindet der Hinweis samt Ausblendung; tritt sie später wieder auf, ist es ein neuer, sichtbarer Hinweis.
 - „Nacharbeiten“ hat einen Filter „Ausgeblendete zeigen“, dort lässt sich das Ausblenden rückgängig machen.
 - `possible_duplicate` bezieht sich auf ein konkretes anderes Muster (`pattern_hints.related_pattern_id`); eine neue mögliche Dublette ergibt einen neuen Hinweis.
-- **Phase 2 – Titelvorschlag:** Die App liest den PDF-Titel aus den Metadaten und den Text der ersten Seite, und zwar aus der Datei, die als Anleitung (oder kombiniert) erkannt ist. Daraus bietet sie einen Vorschlag an, der mit einem Klick übernommen wird: in „Nacharbeiten“ beim Hinweis `cryptic_title` und im Formular „Bearbeiten“ bei jedem Muster, wenn der Vorschlag vom Titel abweicht. Die Kacheln zeigen nur den Titel. Nie automatisch übernehmen. Wie gut das bei echten Dateien (z. B. Nadelwerk) klappt, muss getestet werden.
+- **Phase 2 – Titelvorschlag** (Release 2, entschieden 2026-12-12): Metadaten-Titel allein taugen nicht (meist Pfade, Programmnamen oder der Dateiname). Die App bietet deshalb **mehrere Vorschläge zur Auswahl** an (höchstens 3–4, ohne Doppelte): die größten Textstücke von Seite 1 (Seite 2, wenn Seite 1 keinen Text hat), den Metadaten-Titel, wenn er plausibel ist, und den bereinigten Dateinamen. Quelle ist die erste Anleitung, sonst die erste Kombi-PDF; Schnittbögen nie; keine Texterkennung (OCR). Bereinigt wird so: Wörter in Großbuchstaben normal geschrieben (Abkürzungen bis drei Zeichen bleiben), angehängte Artikelnummern und Füllwörter (Liste in config/import.php) entfernt. Ausgelesen wird einmal beim Hochladen im Hintergrund und gespeichert; ein Kommando liest bestehende Muster nach. Angezeigt als Auswahlknöpfe unter dem Titelfeld in „Anlegen“ (nach dem Hochladen einer Anleitung) und „Bearbeiten“ (nicht, wenn der Titel schon einem Vorschlag entspricht) sowie in „Nacharbeiten“ beim Hinweis `cryptic_title`. Ein Klick hängt den Vorschlag an den Titel an (leeren oder kryptischen Titel ersetzt er), damit z. B. „Art + Name“ entsteht. Die Kacheln zeigen nur den Titel. Nie automatisch übernehmen.
+
+## Login und Personen (Release 2)
+
+Entschieden 2026-12-12. Der Login ist **freiwillig**: Ohne Einrichtung läuft die App wie bisher ohne Anmeldung, als eine **Standardperson**.
+
+- **Gemeinsame Sammlung, eigener Status:** Muster, Dateien, Bilder, Kategorien, Tags, Hersteller, Schwierigkeit und Steckbrief teilen sich alle. Den **Status** hat jede Person für sich. Kommentare zeigen ihren Autor.
+- **Einschalten:** unter Einstellungen → Personen. Die Standardperson bekommt Name und Passwort; damit ist der Login an, und sie ist die **verwaltende Person**.
+- **Rechte:** Mit den Mustern dürfen alle alles. Nur die verwaltende Person legt Personen an, entfernt sie, setzt Passwörter zurück und schaltet den Login ab; sie kann diese Aufgabe einer anderen Person übertragen. Eigenen Namen und eigenes Passwort ändert jede Person selbst.
+- **Anmelden wie bei Jellyfin:** Die Anmeldeseite zeigt die Personen als Kacheln (Name, Anfangsbuchstabe); Klick, dann Passwort. „Angemeldet bleiben“ ist vorausgewählt. In der Kopfleiste ein Menü mit dem Anfangsbuchstaben zum Abmelden und Wechseln. Kein Zurücksetzen per Mail (die App verschickt keine Mails); vergisst die verwaltende Person ihr Passwort, hilft `php artisan user:reset-password`.
+- **Geschützt** sind bei aktivem Login alle Seiten und alle Dateien (Download, Vorschau, Bilder). Passwörter mindestens 8 Zeichen, nur als Hash gespeichert; nach 5 Fehlversuchen pro Minute ist die Anmeldung kurz gesperrt.
+- **Person entfernen** (mit Rückfrage): Ihre Statuswerte werden gelöscht, ihre Kommentare bleiben mit „ehemalige Person“. Die verwaltende Person lässt sich erst entfernen, wenn sie die Aufgabe übertragen hat. Kommentare von vor dem Login gehören der Standardperson.
+- **Einstellungen pro Person** bei aktivem Login: Sprache, Theme, Papierstruktur, zuletzt gewählte Bibliothek, Ansicht und Kachelgröße. Ohne Login gelten sie wie bisher pro Browser (Cookies).
+- **Login abschalten** (nur die verwaltende Person, mit Rückfrage und Hinweis, dass dann jede Person im Netz die App ohne Passwort öffnen kann): Die App läuft danach als die verwaltende Person. Die anderen Personen bleiben mit Passwort, Status und Einstellungen erhalten und sind wieder da, sobald der Login eingeschaltet wird.
+- Rollen mit eingeschränkten Rechten (z. B. nur ansehen) und getrennte Sammlungen sind nicht geplant.
 
 ## Gestaltung
 
-Die Oberfläche wirkt wie ein gut sortierter Nähzimmerschrank: Papier, Leinen und Garn als Grundton, Messing und Kupfer als Steampunk-Akzent. Das Steampunk-Element bleibt ein Hauch: Bedienbarkeit bei 6 GB Mustern geht immer vor.
+Die Oberfläche wirkt wie ein gut sortierter Nähzimmerschrank mit deutlichem Steampunk-Charakter (Release 2, entschieden 2026-12-12): gealtertes Papier, dunkles Holz und viel Messing. **Schauseiten** (Detailseite, Anmeldeseite) zeigen den Steampunk deutlich, **Arbeitsseiten** (Bibliothek mit Filtern, Formulare, Einstellungen, Import, Eingang, Nacharbeiten) zurückhaltend. Bedienbarkeit bei 6 GB Mustern geht immer vor.
 
 ### Farben
 
 | Token | Hell | Dunkel | Verwendung |
 | --- | --- | --- | --- |
-| `bg` | Leinen #F4EEE3 | Walnuss #2A211B | Seitenhintergrund |
-| `surface` | Papier #FBF8F2 | Mahagoni #3A2E26 | Kacheln, Panels |
-| `ink` | Tinte #2B2420 | Garnweiß #EDE4D6 | Text |
-| `brass` | Messing #B08D57 | Messing #C9A56A | primäre Buttons, aktive Auswahl, Rahmen |
-| `copper` | Kupfer #B5653B | Kupfer #D07A4C | Akzente, Hover |
-| `patina` | Grünspan #3F6B60 | Grünspan #7FB0A3 | Links, Filter-Chips |
-| `amber` | Bernstein #C98A1E | Bernstein #E0A84A | Hinweise „Nacharbeiten“ |
-| `oxblood` | Ochsenblut #8C2F2B | Ochsenblut #E3827A | Fehler, Löschen |
-| `on-brass` | Tinte #2B2420 | Walnuss #2A211B | Text und Symbole auf Messing |
+| `bg` | Altpapier #ECE0C8 | Ebenholz #1B130E | Seitenhintergrund |
+| `surface` | Papier #F8F0DF | Mahagoni #2B1F17 | Kacheln, Panels |
+| `ink` | Tinte #2A1D14 | Garnweiß #F0E4CF | Text |
+| `brass` | Messing #A87B33 | Messing #D2A24C | primäre Buttons, aktive Auswahl, Rahmen |
+| `brass-hi` | Messing-Glanz #E6C27A | Messing-Glanz #F3D28B | Glanz in Verläufen, Nieten |
+| `brass-lo` | Messing-Schatten #6E4E1D | Messing-Schatten #8D6527 | Schatten in Verläufen, Nieten |
+| `copper` | Kupfer #A4532A | Kupfer #DF8352 | Akzente, Hover |
+| `patina` | Grünspan #2F5D52 | Grünspan #86BBA9 | Links, Filter-Chips |
+| `amber` | Bernstein #B8801A | Bernstein #E0A84A | Hinweise „Nacharbeiten“ |
+| `oxblood` | Ochsenblut #842A24 | Ochsenblut #EA8A80 | Fehler, Löschen |
+| `on-brass` | Tinte #1F150E | Ebenholz #1B130E | Text und Symbole auf Messing |
 
 Messing nie als Textfarbe auf hellem Grund (zu wenig Kontrast); Text auf Messing ist immer `on-brass` (im Dunkelmodus wäre `ink` auf Messing zu kontrastarm). Kupfer und Bernstein im Hellmodus nur für Flächen, Rahmen und Symbole, nicht für Fließtext. Alle Kombinationen müssen WCAG AA erreichen. Hell- und Dunkelmodus von Anfang an; der Modus folgt dem System und lässt sich in den Einstellungen festlegen.
 
 ### Schrift
 
-- Überschriften: eine Serifenschrift mit historischem Charakter, z. B. Libre Baskerville
+- Überschriften, Logo und Kacheltitel: IM Fell English SC (viktorianisch, ab Release 2; vorher Libre Baskerville)
 - Text und Bedienelemente: eine gut lesbare Sans, z. B. Source Sans 3
 - Maße, Größen, Dateiformate: eine Mono-Schrift, z. B. IBM Plex Mono, wie die Beschriftung eines Maßbands
 - Alle Schriften mit freier Lizenz (OFL) und lokal über @fontsource eingebunden, nie über ein CDN
 
 ### Motive
 
+- **Kopfleiste** mit einer Messingschiene mit Nieten darunter; neben dem Logo eine klassische alte Nähmaschine in Messing; Knöpfe, Badges und der Bibliotheks-Umschalter mit leichtem Metallglanz (Verlauf `brass-hi` → `brass` → `brass-lo`)
+- **Arbeitsseiten:** Panels mit Nieten in den Ecken, Abschnittsüberschriften wie Schubladenschilder, Zahnrad-Ornament auf Trennlinien, Kacheln mit Messingecke und Niete
+- **Schauseiten:** Cover und Personen-Kacheln in Messing-Bilderrahmen, Panels mit doppeltem Messingrahmen, aktiver Status in Messing; die Anmeldeseite mit großem Nähmaschinen-Logo
 - **Nahtlinie:** gestrichelte Linie (wie Steppstich) als Trenner und als Rahmen um ausgewählte Kacheln
 - **Kacheln** wie Schnittmuster-Tüten: Papierfläche, Cover oben, kleine Messingecke als Akzent
 - **Format-Badges** (A0, Beamer, Ebenen, Rahmengröße) als kleine Messingschildchen in Mono-Schrift
@@ -266,6 +304,27 @@ Messing nie als Textfarbe auf hellem Grund (zu wenig Kontrast); Text auf Messing
 - **Fortschritt** beim Import als Maßband, Ladeanzeige als langsam drehendes Zahnrad
 - **Leere Zustände** mit einer kleinen Illustration (Garnrolle, Nadelkissen)
 - Dezente Papier- oder Leinenstruktur im Hintergrund, abschaltbar
+
+### Zweites Theme „Atelier“ (Release 2)
+
+Entschieden 2026-12-12. In den Einstellungen wählbar als „Design: Steampunk · Atelier“, frei kombinierbar mit dem Farbmodus (System / hell / dunkel); Standard Steampunk. Gespeichert wie die übrigen Einstellungen (bei aktivem Login pro Person, sonst im Browser); die Anmeldeseite nutzt den Browser. Weitere Themes (z. B. „Garnkorb“ in Release 3) kommen als weitere Auswahl dazu.
+
+Atelier ist das ruhige, moderne Gegenstück: viel Weiß bzw. Anthrazit, eine Akzentfarbe **Pflaume**, schlichte Sans (Source Sans 3) auch für Überschriften, Logo-Symbol eine Garnrolle als Linienzeichnung. Keine Nieten, Rahmen, Metallglanz, Ornamente und keine Papierstruktur; Kacheln und Panels flach mit feinen Linien. Bedeutungstragende Icons (Bibliotheken, Status, Stecknadel, Garnrollen) bleiben.
+
+| Rolle | Hell | Dunkel |
+| --- | --- | --- |
+| Hintergrund | #F6F6F3 | #1B1D20 |
+| Fläche | #FFFFFF | #25282C |
+| Text | #1F2328 | #ECECEA |
+| Linien | #DCDCD6 | #3A3E44 |
+| gedämpfter Text | #5B6067 | #A7ABB2 |
+| Akzent-Fläche (Knöpfe, aktive Auswahl, Chips) | Pflaume #6B3A5E, Schrift weiß | Pflaume #6B3A5E, Schrift weiß |
+| Akzent-Text (Links, Beschriftung in Akzentfarbe) | #6B3A5E | Textfarbe #ECECEA (Links unterstrichen) |
+| Akzent-Linie (Umrandungen, Garnrollen, Logo) | #6B3A5E | #9A5F88 |
+| Hinweise | #9E6400 | #E0A84A |
+| Fehler, Löschen | #B3261E | #F2867C |
+
+Im Dunkelmodus bleibt die Pflaume der Flächen bewusst so dunkel wie im Hellmodus (Wunsch des Users); nur Linien werden so weit aufgehellt, dass sie 3:1 erreichen. Alle Kombinationen WCAG AA. Text auf Bernstein (Badge „geraten“) hat ein eigenes Token `on-amber` (Atelier: weiß im Hellmodus, Anthrazit im Dunkelmodus). Atelier blendet die Option „Papierstruktur“ in den Einstellungen aus, weil es keine hat.
 
 ### Bedienung bleibt vorn
 
@@ -298,9 +357,9 @@ Release 1 besteht aus den Phasen 1–5; jede Phase endet mit lauffähiger App un
 5. **Veröffentlichung auf GitHub** (noch Release 1)
    - Englische Oberfläche vollständig und umschaltbar, README (`README.md` englisch, `README.de.md` deutsch) und Lizenz
 6. **Release 2**
-   - Metadaten: Größenbereich, Stoffempfehlung, Stoffverbrauch, Schwierigkeit, Status; für Stricken und Häkeln Garn, Garnmenge, Nadelstärke, Maschenprobe
+   - Metadaten: Status und Schwierigkeit (filterbar), Steckbrief mit Größen, Zubehör und je nach Bibliothek Stoffempfehlung und Stoffverbrauch bzw. Garn, Garnmenge, Nadelstärke, Maschenprobe (siehe Datenmodell, „Release 2: Metadaten“)
    - Titelvorschläge aus PDF-Inhalt
-   - Optionaler Login
+   - Freiwilliger Login für mehrere Personen mit gemeinsamer Sammlung und eigenem Status (siehe „Login und Personen“)
    - Design-Update: etwas mehr Steampunk (Details werden bei der Umsetzung geklärt)
    - Ein alternatives Theme „Atelier“ (ruhig und modern, eine Akzentfarbe), in den Einstellungen wählbar (hell und dunkel)
 7. **Release 3: Plotten**
@@ -312,6 +371,7 @@ Release 1 besteht aus den Phasen 1–5; jede Phase endet mit lauffähiger App un
 9. **Später vielleicht**
    - „Muster zusammenführen“ (Kategorien, Tags, Bilder, Kommentare, eindeutige Dateien in ein Muster übernehmen)
    - ZIP-Import, Handy-Ansicht oder App
+   - Beamer- und A0-Dateien mit Pattern Projector öffnen (Link auf der Detailseite; abwarten, wie die neue Version von Pattern Projector aussieht)
 
 ## CLAUDE.md
 

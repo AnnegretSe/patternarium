@@ -9,6 +9,12 @@ return [
     ],
     'appearance' => [
         'title' => 'Darstellung',
+        'style' => 'Design',
+        'styles' => [
+            'steampunk' => 'Steampunk',
+            'atelier' => 'Atelier',
+        ],
+        'style_hint' => 'Steampunk: Messing, Papier und Holz. Atelier: ruhig und schlicht. Beide gibt es hell und dunkel.',
         'theme' => 'Farbmodus',
         'themes' => [
             'system' => 'Wie das System',

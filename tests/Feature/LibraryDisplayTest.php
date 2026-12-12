@@ -183,15 +183,27 @@ describe('selecting several patterns', function () {
 
 describe('contrast (WCAG AA)', function () {
     /** Theme tokens of a mode, read from app.css. */
+    /**
+     * Theme tokens of a style and mode, read from app.css. A style block only overrides some
+     * tokens of the steampunk block, so the two are merged.
+     */
     function tokens(string $mode): array
     {
         $css = file_get_contents(resource_path('css/app.css'));
-        $selector = $mode === 'light' ? ':root {' : ":root[data-theme='dark'] {";
-        $block = substr($css, strpos($css, $selector));
-        $block = substr($block, 0, strpos($block, '}'));
-        preg_match_all('/--theme-([a-z-]+):\s*(#[0-9a-f]{6})/i', $block, $matches);
+        $read = function (string $selector) use ($css): array {
+            $block = substr($css, strpos($css, $selector));
+            $block = substr($block, 0, strpos($block, '}'));
+            preg_match_all('/--theme-([a-z-]+):\s*(#[0-9a-f]{6})/i', $block, $matches);
 
-        return array_map(fn (string $hex) => sscanf($hex, '#%02x%02x%02x'), array_combine($matches[1], $matches[2]));
+            return array_map(fn (string $hex) => sscanf($hex, '#%02x%02x%02x'), array_combine($matches[1], $matches[2]));
+        };
+
+        return match ($mode) {
+            'light' => $read(':root {'),
+            'dark' => $read(":root[data-theme='dark'] {"),
+            'atelier light' => [...$read(':root {'), ...$read(":root[data-style='atelier'] {")],
+            'atelier dark' => [...$read(":root[data-theme='dark'] {"), ...$read(":root[data-style='atelier'][data-theme='dark'] {")],
+        };
     }
 
     function luminance(array $rgb): float
@@ -231,9 +243,13 @@ describe('contrast (WCAG AA)', function () {
                 ->and(contrast($t['amber'], $t[$ground]))->toBeGreaterThanOrEqual(2.5, "{$mode}: amber on {$ground}")
                 ->and(contrast($t['copper'], $t[$ground]))->toBeGreaterThanOrEqual(3.0, "{$mode}: copper on {$ground}");
         }
+        // ticket 02: the metallic sheen runs from brass-hi mixed into brass down to brass
+        expect(contrast($t['on-brass'], blend($t['brass-hi'], $t['brass'], 0.55)))->toBeGreaterThanOrEqual(4.5, "{$mode}: on-brass on the sheen");
         expect(contrast($t['on-brass'], $t['brass']))->toBeGreaterThanOrEqual(4.5, "{$mode}: on-brass on brass")
-            ->and(contrast($t['on-brass'], $t['amber']))->toBeGreaterThanOrEqual(4.5, "{$mode}: on-brass on amber");
-    })->with(['light', 'dark']);
+            ->and(contrast($t['on-amber'], $t['amber']))->toBeGreaterThanOrEqual(4.5, "{$mode}: on-amber on amber")
+            // delete buttons: surface-coloured text on oxblood
+            ->and(contrast($t['surface'], $t['oxblood']))->toBeGreaterThanOrEqual(4.5, "{$mode}: surface on oxblood");
+    })->with(['light', 'dark', 'atelier light', 'atelier dark']);
 
     it('keeps low-contrast combinations out of the views', function () {
         $forbidden = [

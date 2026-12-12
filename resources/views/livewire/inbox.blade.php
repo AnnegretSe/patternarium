@@ -37,7 +37,7 @@
         </div>
     @endforeach
 
-    <section class="seam mt-6 rounded-md border-2 bg-surface p-4" aria-labelledby="inbox-files-heading">
+    <section class="rivets seam mt-6 rounded-md border-2 bg-surface p-4" aria-labelledby="inbox-files-heading">
         <h2 id="inbox-files-heading" class="sr-only">{{ __('inbox.files') }}</h2>
         @if ($files->isEmpty())
             <x-empty-state icon="spool" class="py-6">{{ __('inbox.empty') }}</x-empty-state>

@@ -2,20 +2,21 @@
 
 namespace App\Livewire;
 
+use App\Enums\DesignStyle;
 use App\Enums\Theme;
 use App\Support\Language;
 use App\Support\PaperTexture;
+use App\Support\Preferences;
 use Illuminate\Contracts\View\View;
-use Illuminate\Support\Facades\Cookie;
 use Illuminate\Validation\Rule;
 use Livewire\Component;
 
 class Settings extends Component
 {
-    /** Five years: the choice belongs to this browser until changed. */
-    private const COOKIE_MINUTES = 60 * 24 * 365 * 5;
-
     public string $theme = '';
+
+    /** Design of the interface, independent of the colour mode (ticket 03). */
+    public string $style = '';
 
     public bool $texture = true;
 
@@ -23,7 +24,8 @@ class Settings extends Component
 
     public function mount(): void
     {
-        $this->theme = Theme::fromCookie(request()->cookie(Theme::COOKIE))->value;
+        $this->theme = Theme::fromCookie(Preferences::get(Theme::COOKIE))->value;
+        $this->style = DesignStyle::current()->value;
         $this->texture = PaperTexture::enabled();
         $this->language = app()->getLocale();
     }
@@ -33,7 +35,7 @@ class Settings extends Component
     {
         $this->validate(['language' => ['required', Rule::in(Language::SUPPORTED)]]);
 
-        Cookie::queue(Language::COOKIE, $this->language, self::COOKIE_MINUTES);
+        Preferences::put(Language::COOKIE, $this->language);
 
         $this->redirectRoute('settings');
     }
@@ -41,7 +43,7 @@ class Settings extends Component
     public function updatedTexture(): void
     {
         $value = $this->texture ? 'on' : 'off';
-        Cookie::queue(PaperTexture::COOKIE, $value, self::COOKIE_MINUTES);
+        Preferences::put(PaperTexture::COOKIE, $value);
 
         $this->dispatch('texture-changed', texture: $value);
     }
@@ -50,15 +52,25 @@ class Settings extends Component
     {
         $this->validate(['theme' => ['required', Rule::enum(Theme::class)]]);
 
-        Cookie::queue(Theme::COOKIE, $this->theme, self::COOKIE_MINUTES);
+        Preferences::put(Theme::COOKIE, $this->theme);
 
         $this->dispatch('theme-changed', theme: $this->theme);
+    }
+
+    public function updatedStyle(): void
+    {
+        $this->validate(['style' => ['required', Rule::enum(DesignStyle::class)]]);
+
+        Preferences::put(DesignStyle::COOKIE, $this->style);
+
+        $this->dispatch('style-changed', style: $this->style);
     }
 
     public function render(): View
     {
         return view('livewire.settings', [
             'themes' => Theme::cases(),
+            'styles' => DesignStyle::cases(),
             'languages' => Language::SUPPORTED,
         ])->title(__('settings.title'));
     }

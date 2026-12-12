@@ -12,7 +12,7 @@ A self-hosted web application for the desktop browser (designed for mouse, keybo
 
 - **Runs locally** (Docker on your own computer/NAS). The patterns are licensed, so files never leave the device.
 - **No external services:** no CDN, no external fonts, no tracking, no telemetry. All assets are bundled.
-- **One user, no login** in the first release. Optional login later for a possible public release.
+- **One user, no login** in the first release. From release 2 an **optional login** for several people of one household (shared collection, own status), see "Login and people".
 - **Possible later release on GitHub:** code, database and comments in English, UI prepared for multiple languages (German first). Real patterns never go into the repo, not even as test data.
 - **Files are copied into the app's storage.** Categories live in the database; the original folders stay untouched as a backup.
 
@@ -43,7 +43,9 @@ Core idea: a pattern has any number of files, and each file describes itself thr
 | `category_pattern` | category\_id, pattern\_id | n:m, a pattern in 1–x categories |
 | `tags` | id, key (nullable), name\_de, name\_en (nullable) | for special info like collar shape |
 | `pattern_tag` | pattern\_id, tag\_id | n:m |
-| `comments` | id, pattern\_id, body, created\_at | no author as long as there is no login |
+| `comments` | id, pattern\_id, body, created\_at; from release 2 user\_id (nullable) | author from release 2; existing comments belong to the default person, comments of removed people show "former person" |
+| `users` | id, name (unique), password, is\_manager, settings (JSON), remember\_token | from release 2; without login there is exactly one default person |
+| `pattern_user_status` | pattern\_id, user\_id, status | from release 2; status per person, unique per pattern and person |
 | `images` | id, pattern\_id, storage\_path, original\_name | several images per pattern, one is the cover |
 | `inbox_files` | id, storage\_path, original\_name, size\_bytes, checksum\_sha256, created\_at | unsorted files in the inbox; when assigned to a pattern, the file is moved and the row deleted |
 | `pattern_hints` | id, pattern\_id, rule, related\_pattern\_id (nullable), dismissed\_at (nullable) | hints ("Nacharbeiten"), see below |
@@ -75,7 +77,24 @@ On first start a seeder creates a base structure (three audiences plus Bags & Ho
 
 **Tile image:** the cover image if set. Otherwise an automatically generated thumbnail from the relevant PDF (instructions preferred, otherwise the combined PDF, otherwise the first PDF): preferably the largest embedded photo on the first two pages (usually the photo of the finished piece; small images such as logos don't count; language-independent because no text is read), otherwise the rendered first page. Otherwise a neutral placeholder.
 
-**Release 2 (no columns in advance; the model only must not block this extension — the fields arrive in release 2 with their own migrations):** size range, fabric recommendation, fabric requirement, difficulty, status (done / want to make). For knitting and crochet additionally yarn, yarn amount, needle size and gauge.
+**Release 2: metadata** (own migrations; all fields optional, decided 2026-12-12):
+
+- **Status** (per person in `pattern_user_status`, PHP enum; no row = no status): *want to make* (`want_to_make`), *in progress* (`in_progress`), *done* (`done`). Empty = simply in the collection. No "times made" counter; that belongs in the comments.
+- **Difficulty** (`difficulty`, PHP enum, nullable): *beginner* (`beginner`), *intermediate* (`intermediate`), *advanced* (`advanced`). Shown as 1–3 thread spools with the label.
+- **Fact sheet** (Steckbrief): free-text fields (nullable), not filterable, single-language as entered:
+
+| Field | Column | Sewing | Knitting | Crochet |
+| --- | --- | --- | --- | --- |
+| Sizes | `sizes` | ✓ | ✓ | ✓ |
+| Fabric recommendation | `fabric_recommendation` | ✓ | – | – |
+| Fabric requirement | `fabric_requirement` | ✓ | – | – |
+| Yarn | `yarn` | – | ✓ | ✓ |
+| Yarn amount | `yarn_amount` | – | ✓ | ✓ |
+| Needle size (crochet: "hook size") | `needle_size` | – | ✓ | ✓ |
+| Gauge | `gauge` | – | ✓ | ✓ |
+| Notions (haberdashery, materials) | `notions` | ✓ | ✓ | ✓ |
+
+Fields that do not fit the library are hidden in the UI; their content stays stored when the library changes (like format and layers). Only status and difficulty are filterable; sizes are deliberately free text (too many size systems). Metadata suggestions from the PDF text are not part of release 2 (`.scratch/later/`).
 
 **Release 3: plotting.** One more library (`plotting`). Plotter files are mostly not PDFs but vector or image files: SVG, DXF, PNG or Silhouette files (`.studio3`), often several formats of the same design. For that `pattern_files` gets a field for the file format; thumbnails come from SVG and PNG directly.
 
@@ -99,15 +118,15 @@ Docker mounts only `storage/app` and the database as volumes; together they are 
 
 | View | Content |
 | --- | --- |
-| Library | tile grid with tile image, title, manufacturer; hint marker when there are open hints |
+| Library | tile grid with tile image, title, manufacturer; hint marker when there are open hints; from release 2 a small status mark (bookmark = want to make, needle and thread = in progress, tick = done). The list view also has one column each for status and difficulty (spools). Multi-select sets status and difficulty besides category, tag and manufacturer |
 | Sidebar | category tree (collapsible), below it Inbox and Nacharbeiten with counts |
-| Filter and search | full-text search over title, manufacturer, tags; filters by category, tag, manufacturer, file format (e.g. "has projector file"), layers |
-| Detail page | cover on the left (about a third of the width, enlarges on click). Next to it from the top: library and categories as a slim line (links into the library), title, manufacturer, "Edit", tags, "Nacharbeiten" (collapsed, with count). Below: files grouped by content with format and layer badges, download and PDF preview (pdf.js); then comments; then image gallery; at the very bottom an inconspicuous "Delete" |
-| Create / edit | opened via an always-visible "+" button in the header. Library selectable (preset to the currently selected library; required choice under "All"), title, manufacturer (autocomplete or new), categories, tags, files and images via drag & drop or "Browse…", properties per file (suggested by the filename rules, editable), set cover. Saving creates the pattern directly, without a preview table |
+| Filter and search | full-text search over title, manufacturer, tags and (from release 2) the fact sheet fields except sizes; filters by category, tag, manufacturer, file format (e.g. "has projector file"), layers; from release 2 status and difficulty (multi-select, each with "no status" / "not set", also under "All", active filters as chips) |
+| Detail page | cover on the left (about a third of the width, enlarges on click). Next to it from the top: library and categories as a slim line (links into the library), title, manufacturer, from release 2 status (switchable in place) and difficulty (spools), "Edit", tags, from release 2 the fact sheet (label and value, filled fields only, measurements in the mono font; all empty = no fact sheet), "Nacharbeiten" (collapsed, with count). Below: files grouped by content with format and layer badges, download and PDF preview (pdf.js); then comments; then image gallery; at the very bottom an inconspicuous "Delete" |
+| Create / edit | opened via an always-visible "+" button in the header. Library selectable (preset to the currently selected library; required choice under "All"), title, manufacturer (autocomplete or new), categories, tags, from release 2 status, difficulty and the library's fact sheet fields, files and images via drag & drop or "Browse…", properties per file (suggested by the filename rules, editable), set cover. Saving creates the pattern directly, without a preview table |
 | Import | upload a folder, check the preview table, apply (see Import) |
 | Inbox | loose files; select several and combine them into a new or existing pattern |
 | Nacharbeiten | all patterns with open hints, directly editable |
-| Settings | manage categories (move, rename), merge tags and manufacturers |
+| Settings | manage categories (move, rename), merge tags and manufacturers; from release 2 "People" (switch login on and off, manage people, own password) |
 
 The header has an always-visible "+" button. It opens a menu: **Pattern** (create form), **Import folder** (upload with preview), **Files to inbox**, **Category**, **Tag**. The currently selected library is preset in each.
 
@@ -227,37 +246,56 @@ Check rules mark patterns that still need tidying up, e.g. a Nadelwerk file just
 - A hint can be deliberately dismissed ("really has no manufacturer"); `dismissed_at` remembers that. The dismissal only lasts while the cause exists: once fixed, the hint and its dismissal disappear; if the cause reappears later, it is a new, visible hint.
 - "Nacharbeiten" has a "Show dismissed" filter where a dismissal can be undone.
 - `possible_duplicate` refers to one specific other pattern (`pattern_hints.related_pattern_id`); a new possible duplicate produces a new hint.
-- **Phase 2 – title suggestion:** the app reads the PDF title from the metadata and the text of the first page of the file recognised as instructions (or combined). From that it offers a suggestion that can be accepted with one click: in "Nacharbeiten" with the `cryptic_title` hint, and in the edit form for every pattern whose suggestion differs from its title. Tiles show only the title. Never apply automatically. How well this works with real files (e.g. Nadelwerk) has to be tested.
+- **Phase 2 – title suggestion** (release 2, decided 2026-12-12): metadata titles alone are useless (mostly paths, program names or the filename). The app therefore offers **several suggestions to choose from** (at most 3–4, no duplicates): the largest text pieces of page 1 (page 2 if page 1 has no text), the metadata title if plausible, and the cleaned-up filename. The source is the first instructions file, otherwise the first combined PDF; never pattern sheets; no text recognition (OCR). Clean-up: all-caps words in normal case (abbreviations up to three characters stay), trailing article numbers and filler words (list in config/import.php) removed. Read once in the background on upload and stored; a command reads existing patterns afterwards. Shown as choice buttons below the title field in "Create" (after uploading instructions) and "Edit" (not when the title already equals a suggestion), and in "Nacharbeiten" with the `cryptic_title` hint. A click appends the suggestion to the title (it replaces an empty or cryptic title), so that e.g. "type + name" comes about. Tiles show only the title. Never apply automatically.
+
+## Login and people (release 2)
+
+Decided 2026-12-12. The login is **optional**: without setup the app runs as before without signing in, as one **default person**.
+
+- **Shared collection, own status:** patterns, files, images, categories, tags, manufacturers, difficulty and fact sheet are shared. Each person has their own **status**. Comments show their author.
+- **Switching it on:** under Settings → People. The default person gets a name and password; this switches the login on and makes them the **managing person**.
+- **Rights:** everyone may do everything with the patterns. Only the managing person adds and removes people, resets passwords and switches the login off; they can hand this role to another person. Everyone changes their own name and password.
+- **Signing in like Jellyfin:** the sign-in page shows the people as tiles (name, initial); click, then password. "Stay signed in" is preselected. In the header a menu with the initial for signing out and switching. No reset by e-mail (the app sends no mail); if the managing person forgets their password, `php artisan user:reset-password` helps.
+- **Protected** while the login is on: every page and every file (download, preview, images). Passwords at least 8 characters, stored only as a hash; after 5 failed attempts per minute signing in is blocked briefly.
+- **Removing a person** (with confirmation): their statuses are deleted, their comments stay with "former person". The managing person can only be removed after handing over the role. Comments from before the login belong to the default person.
+- **Settings per person** while the login is on: language, theme, paper texture, last selected library, view and tile size. Without login they stay per browser (cookies) as before.
+- **Switching the login off** (managing person only, with confirmation and a note that anyone on the network can then open the app without a password): the app then runs as the managing person. The other people are kept with password, status and settings and are back as soon as the login is switched on again.
+- Roles with restricted rights (e.g. view only) and separate collections are not planned.
 
 ## Design
 
-The interface feels like a well-organised sewing-room cabinet: paper, linen and thread as the base tone, brass and copper as a steampunk accent. The steampunk element stays a hint: usability with 6 GB of patterns always comes first.
+The interface feels like a well-organised sewing-room cabinet with a clear steampunk character (release 2, decided 2026-12-12): aged paper, dark wood and plenty of brass. **Showcase pages** (detail page, sign-in page) show the steampunk clearly, **work pages** (library with filters, forms, settings, import, inbox, Nacharbeiten) with restraint. Usability with 6 GB of patterns always comes first.
 
 ### Colours
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `bg` | Linen #F4EEE3 | Walnut #2A211B | page background |
-| `surface` | Paper #FBF8F2 | Mahogany #3A2E26 | tiles, panels |
-| `ink` | Ink #2B2420 | Thread white #EDE4D6 | text |
-| `brass` | Brass #B08D57 | Brass #C9A56A | primary buttons, active selection, borders |
-| `copper` | Copper #B5653B | Copper #D07A4C | accents, hover |
-| `patina` | Verdigris #3F6B60 | Verdigris #7FB0A3 | links, filter chips |
-| `amber` | Amber #C98A1E | Amber #E0A84A | hints ("Nacharbeiten") |
-| `oxblood` | Oxblood #8C2F2B | Oxblood #E3827A | errors, delete |
-| `on-brass` | Ink #2B2420 | Walnut #2A211B | text and icons on brass |
+| `bg` | aged paper #ECE0C8 | ebony #1B130E | page background |
+| `surface` | paper #F8F0DF | mahogany #2B1F17 | tiles, panels |
+| `ink` | ink #2A1D14 | thread white #F0E4CF | text |
+| `brass` | brass #A87B33 | brass #D2A24C | primary buttons, active selection, borders |
+| `brass-hi` | brass highlight #E6C27A | brass highlight #F3D28B | highlight in gradients, rivets |
+| `brass-lo` | brass shadow #6E4E1D | brass shadow #8D6527 | shadow in gradients, rivets |
+| `copper` | copper #A4532A | copper #DF8352 | accents, hover |
+| `patina` | verdigris #2F5D52 | verdigris #86BBA9 | links, filter chips |
+| `amber` | amber #B8801A | amber #E0A84A | "Nacharbeiten" hints |
+| `oxblood` | oxblood #842A24 | oxblood #EA8A80 | errors, delete |
+| `on-brass` | ink #1F150E | ebony #1B130E | text and icons on brass |
 
 Never use brass as a text colour on a light background (too little contrast); text on brass is always `on-brass` (in dark mode `ink` on brass would lack contrast). In light mode, use copper and amber only for surfaces, borders and icons, not for body text. All combinations must meet WCAG AA. Light and dark mode from the start; the mode follows the system and can be fixed in the settings.
 
 ### Typography
 
-- Headings: a serif with historical character, e.g. Libre Baskerville
+- Headings, logo and tile titles: IM Fell English SC (Victorian, from release 2; Libre Baskerville before)
 - Body text and controls: a readable sans, e.g. Source Sans 3
 - Measurements, sizes, file formats: a monospace font, e.g. IBM Plex Mono, like the print on a tape measure
 - All fonts under a free licence (OFL) and bundled locally via @fontsource, never via a CDN
 
 ### Motifs
 
+- **Header** with a brass rail with rivets below it; next to the logo a classic old sewing machine in brass; buttons, badges and the library switch with a slight metallic sheen (gradient `brass-hi` to `brass` to `brass-lo`)
+- **Work pages:** panels with rivets in the corners, section headings like drawer label plates, gear ornament on dividers, tiles with a brass corner and rivet
+- **Showcase pages:** cover and person tiles in brass picture frames, panels with a double brass frame, active status in brass; the sign-in page with a large sewing machine logo
 - **Seam line:** dashed line (like a stitch) as divider and as frame around selected tiles
 - **Tiles** like pattern envelopes: paper surface, cover on top, small brass corner as accent
 - **Format badges** (A0, projector, layers, hoop size) as small brass plates in the monospace font
@@ -266,6 +304,27 @@ Never use brass as a text colour on a light background (too little contrast); te
 - **Progress** during import as a tape measure, loading indicator as a slowly turning gear
 - **Empty states** with a small illustration (spool of thread, pincushion)
 - Subtle paper or linen texture in the background, can be switched off
+
+### Second theme "Atelier" (release 2)
+
+Decided 2026-12-12. Selectable in the settings as "Design: Steampunk · Atelier", freely combined with the colour mode (system / light / dark); default steampunk. Stored like the other settings (per person while the login is on, otherwise in the browser); the sign-in page uses the browser's. Further themes (e.g. "Garnkorb" in release 3) are added as further choices.
+
+Atelier is the calm, modern counterpart: lots of white or anthracite, one accent colour **plum**, a plain sans (Source Sans 3) for headings too, a thread spool line drawing as logo symbol. No rivets, frames, metallic sheen, ornaments and no paper texture; tiles and panels flat with fine lines. Icons that carry meaning (libraries, status, pin, spools) stay.
+
+| Role | Light | Dark |
+| --- | --- | --- |
+| Background | #F6F6F3 | #1B1D20 |
+| Surface | #FFFFFF | #25282C |
+| Text | #1F2328 | #ECECEA |
+| Lines | #DCDCD6 | #3A3E44 |
+| Muted text | #5B6067 | #A7ABB2 |
+| Accent fill (buttons, active selection, chips) | plum #6B3A5E, white text | plum #6B3A5E, white text |
+| Accent text (links, labels in accent colour) | #6B3A5E | text colour #ECECEA (links underlined) |
+| Accent line (borders, spools, logo) | #6B3A5E | #9A5F88 |
+| Hints | #9E6400 | #E0A84A |
+| Errors, delete | #B3261E | #F2867C |
+
+In dark mode the plum of fills deliberately stays as dark as in light mode (the user's wish); only lines are lightened enough to reach 3:1. All combinations WCAG AA. Text on amber (the "guessed" badge) has its own token `on-amber` (Atelier: white in light mode, anthracite in dark mode). Atelier hides the "paper texture" option in the settings, because it has none.
 
 ### Usability comes first
 
@@ -298,9 +357,9 @@ Release 1 consists of phases 1–5; every phase ends with a running app and gree
 5. **Publishing on GitHub** (still release 1)
    - English UI complete and switchable, README (`README.md` English, `README.de.md` German) and licence
 6. **Release 2**
-   - Metadata: size range, fabric recommendation, fabric requirement, difficulty, status; for knitting and crochet yarn, yarn amount, needle size, gauge
+   - Metadata: status and difficulty (filterable), fact sheet with sizes, notions and, depending on the library, fabric recommendation and fabric requirement or yarn, yarn amount, needle size, gauge (see data model, "Release 2: metadata")
    - Title suggestions from PDF content
-   - Optional login
+   - Optional login for several people with a shared collection and their own status (see "Login and people")
    - Design update: a bit more steampunk (details settled when implementing)
    - An alternative theme "Atelier" (calm and modern, one accent colour), selectable in the settings (light and dark)
 7. **Release 3: plotting**
@@ -312,6 +371,7 @@ Release 1 consists of phases 1–5; every phase ends with a running app and gree
 9. **Maybe later**
    - "Merge patterns" (move categories, tags, images, comments, unique files into one pattern)
    - ZIP import, phone view or app
+   - Open projector and A0 files with Pattern Projector (link on the detail page; wait for the new version of Pattern Projector)
 
 ## CLAUDE.md
 
