@@ -41,7 +41,10 @@
             </form>
         </section>
     @else
-        {{-- Ticket 09 lists the people; ticket 10 adds managing them, ticket 13 switching the login off. --}}
+        {{-- Ticket 10: the managing person manages the people, everyone else sees the list. --}}
+        @if ($current->is_manager)
+            <livewire:people.manage-people />
+        @else
         <section class="seam mt-6 rounded-md border-2 bg-surface p-6" data-people-list>
             <h2 class="text-xl">{{ __('people.list.title') }}</h2>
             <p class="mt-2">{{ __('people.list.enabled') }}</p>
@@ -60,5 +63,9 @@
                 @endforeach
             </ul>
         </section>
+        @endif
+
+        {{-- Ticket 10: own name and password --}}
+        <livewire:people.own-account />
     @endif
 </div>
