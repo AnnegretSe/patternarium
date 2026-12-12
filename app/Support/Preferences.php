@@ -82,14 +82,19 @@ final class Preferences
         ];
     }
 
-    /** The signed-in person while the login is on, else null (cookies apply). */
+    /**
+     * Whose settings apply: the signed-in person while the login is on (none on the
+     * sign-in page). After the login was switched off the app runs as the managing
+     * person, so theirs apply (ticket 13). If it was never on, cookies apply.
+     */
     private static function person(): ?User
     {
-        $user = Auth::user();
-        if (! $user instanceof User || ! Login::enabled()) {
-            return null;
+        if (Login::enabled()) {
+            $user = Auth::user();
+
+            return $user instanceof User ? $user : null;
         }
 
-        return $user;
+        return Login::wasEnabledBefore() ? Login::manager() : null;
     }
 }

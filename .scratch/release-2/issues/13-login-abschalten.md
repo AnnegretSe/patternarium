@@ -24,3 +24,5 @@
 - The UI is in `components/people/disable-login` and `reenable-login`. The logic is in the trait `App\Livewire\Concerns\SwitchesLoginOff`, and the texts are in `lang/*/login_switch.php`.
 - Tests are in `tests/Feature/LoginOffTest.php`.
 
+
+**2026-12-12 (merge):** After switching the login off, the managing person's stored settings keep applying (`Preferences::person()` falls back to `Login::manager()` once the login was on before). This follows SPEC L8.

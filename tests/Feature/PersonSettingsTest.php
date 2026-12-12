@@ -24,7 +24,7 @@ function switchLoginOn(string $name = 'Anni'): User
     return $manager->refresh();
 }
 
-function person(string $name): User
+function settingsPerson(string $name): User
 {
     return User::factory()->create(['name' => $name, 'password' => 'passwort1']);
 }
@@ -60,7 +60,7 @@ describe('with login', function () {
 
     it('gives each person their own theme and language', function () {
         $anni = switchLoginOn();
-        $bea = person('Bea');
+        $bea = settingsPerson('Bea');
         $anni->forceFill(['settings' => ['theme' => 'dark', 'locale' => 'en']])->save();
 
         // Bea first: setLocale() also changes the configured default for later requests of this test.
@@ -95,7 +95,7 @@ describe('with login', function () {
 
     it('remembers library, view and tile size per person', function () {
         $anni = switchLoginOn();
-        $bea = person('Bea');
+        $bea = settingsPerson('Bea');
 
         $this->actingAs($anni);
         Livewire::test(LibrarySwitcher::class)->call('select', 'knitting');
@@ -117,7 +117,7 @@ describe('with login', function () {
 
     it('starts new people with the defaults', function () {
         switchLoginOn();
-        $bea = person('Bea');
+        $bea = settingsPerson('Bea');
 
         $this->actingAs($bea)->get(route('settings'))
             ->assertSee('data-theme="system"', false)
@@ -171,5 +171,25 @@ describe('switching the login on', function () {
             ->assertHasNoErrors();
 
         expect(Login::manager()->settings)->toBe(['locale' => 'en']);
+    });
+});
+
+describe('switching the login off', function () {
+    it('keeps using the managing person\'s settings', function () {
+        $manager = switchLoginOn();
+        $manager->forceFill(['settings' => ['theme' => 'dark']])->save();
+        Login::disable();
+
+        expect(Preferences::get('theme'))->toBe('dark');
+
+        Livewire::test(Settings::class)->set('theme', 'light');
+
+        expect($manager->fresh()->settings['theme'])->toBe('light');
+    });
+
+    it('leaves the settings in cookies when the login was never on', function () {
+        Livewire::test(Settings::class)->set('theme', 'dark');
+
+        expect(Login::manager()->fresh()->settings)->toBeNull();
     });
 });
