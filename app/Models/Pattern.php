@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Enums\Craft;
+use App\Enums\FactSheetField;
 use App\Enums\ThumbnailStatus;
 use Database\Factories\PatternFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
@@ -96,5 +97,42 @@ class Pattern extends Model
     public function thumbnailPath(): string
     {
         return "{$this->id}/thumbnail.jpg";
+    }
+
+    // --- Fact sheet (Steckbrief, release 2) ---
+
+    /**
+     * The filled fact sheet fields of the pattern's own library, in display order.
+     * Values of other libraries stay stored but are not part of it.
+     *
+     * @return list<array{field: FactSheetField, value: string}>
+     */
+    public function factSheet(): array
+    {
+        $rows = [];
+        foreach ($this->craft->factSheetFields() as $field) {
+            $value = $this->getAttribute($field->value);
+            if (is_string($value) && trim($value) !== '') {
+                $rows[] = ['field' => $field, 'value' => $value];
+            }
+        }
+
+        return $rows;
+    }
+
+    /**
+     * Sets the given fact sheet fields, keyed by column; blank becomes null.
+     * Keys that are no fact sheet field are ignored.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    public function fillFactSheet(array $values): void
+    {
+        foreach (FactSheetField::cases() as $field) {
+            if (array_key_exists($field->value, $values)) {
+                $value = trim((string) $values[$field->value]);
+                $this->setAttribute($field->value, $value === '' ? null : $value);
+            }
+        }
     }
 }

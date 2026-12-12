@@ -43,6 +43,7 @@ class CreatePattern extends PatternForm
 
             $this->saveCategories($pattern);
             $this->saveTags($pattern);
+            $this->saveFactSheet($pattern);
 
             try {
                 $this->storeUploads($pattern, $craft);

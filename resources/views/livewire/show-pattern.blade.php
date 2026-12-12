@@ -116,6 +116,8 @@
                 @enderror
             </div>
 
+            <x-fact-sheet :pattern="$pattern" />
+
             @if ($hints->isNotEmpty())
                 {{-- Collapsed by default; open/closed lives in $wire so re-renders keep it. --}}
                 <div class="mt-5 rounded-md border-s-4 border-amber bg-surface px-4 py-2" data-pattern-hints>

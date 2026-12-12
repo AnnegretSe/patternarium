@@ -169,6 +169,8 @@
             @enderror
         </div>
 
+        <x-pattern-form.fact-sheet :fields="$factSheetFields" :craft="$factSheetCraft" />
+
         <section aria-labelledby="files-heading">
             <h2 id="files-heading" class="font-sans font-semibold">{{ __('files.title') }}</h2>
 
