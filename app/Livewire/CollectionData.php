@@ -2,9 +2,12 @@
 
 namespace App\Livewire;
 
+use App\Collection\Backups;
+use App\Collection\BackupSettings;
 use App\Collection\CollectionState;
 use App\Collection\ExportFiles;
 use App\Collection\TransferStatus;
+use App\Enums\BackupFrequency;
 use App\Jobs\ExportCollection;
 use App\Jobs\ImportCollection;
 use App\Support\CurrentUser;
@@ -12,6 +15,7 @@ use Illuminate\Contracts\View\View;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 use Livewire\Component;
 use Livewire\Features\SupportFileUploads\TemporaryUploadedFile;
 use Livewire\WithFileUploads;
@@ -19,7 +23,8 @@ use Livewire\WithFileUploads;
 /**
  * Settings → Data (SPEC: Daten exportieren, importieren und sichern): export the whole
  * collection as one ZIP, or import one into an empty installation. Both run as queue
- * jobs; with the login on only the managing person gets here.
+ * jobs; with the login on only the managing person gets here. Ticket 05 adds the
+ * automatic backup: its settings and the list of backups.
  */
 class CollectionData extends Component
 {
@@ -27,6 +32,13 @@ class CollectionData extends Component
 
     /** An uploaded export waiting for the question "import?". */
     public ?TemporaryUploadedFile $archive = null;
+
+    /** Ticket 05: automatic backup (off, daily, weekly) and how many to keep. */
+    public string $backupFrequency = 'off';
+
+    public int $backupKeep = BackupSettings::DEFAULT_KEEP;
+
+    public bool $backupSaved = false;
 
     /** Results older than this are no longer shown. */
     private const SHOW_RESULT_HOURS = 24;
@@ -36,6 +48,42 @@ class CollectionData extends Component
         $this->authorizeManaging();
 
         $exports->cleanup();
+
+        $this->backupFrequency = BackupSettings::frequency()->value;
+        $this->backupKeep = BackupSettings::keep();
+    }
+
+    public function saveBackup(): void
+    {
+        $this->authorizeManaging();
+
+        $this->validate([
+            'backupFrequency' => ['required', Rule::enum(BackupFrequency::class)],
+            'backupKeep' => ['required', 'integer', 'min:1', 'max:'.BackupSettings::MAX_KEEP],
+        ]);
+
+        BackupSettings::store(BackupFrequency::from($this->backupFrequency), $this->backupKeep);
+        $this->backupSaved = true;
+    }
+
+    public function updated(string $property): void
+    {
+        if (str_starts_with($property, 'backup')) {
+            $this->backupSaved = false;
+        }
+    }
+
+    /** Export, import and backup never run at the same time. */
+    private function refuseWhileBusy(string $field, string $kind): bool
+    {
+        $busy = TransferStatus::busy($kind);
+        if ($busy !== null) {
+            $this->addError($field, __('data.busy.'.$busy));
+
+            return true;
+        }
+
+        return false;
     }
 
     public function export(): void
@@ -43,7 +91,7 @@ class CollectionData extends Component
         $this->authorizeManaging();
 
         $status = TransferStatus::export();
-        if ($status->isBusy()) {
+        if ($status->isBusy() || $this->refuseWhileBusy('export', 'export')) {
             return;
         }
 
@@ -70,7 +118,7 @@ class CollectionData extends Component
         $this->validateArchive();
 
         $status = TransferStatus::import();
-        if ($status->isBusy()) {
+        if ($status->isBusy() || $this->refuseWhileBusy('archive', 'import')) {
             return;
         }
         if (! CollectionState::isEmpty()) {
@@ -126,7 +174,7 @@ class CollectionData extends Component
         return $current;
     }
 
-    public function render(ExportFiles $exports): View
+    public function render(ExportFiles $exports, Backups $backups): View
     {
         $export = self::recent(TransferStatus::export());
         $exportPath = ($export['state'] ?? null) === TransferStatus::DONE ? $exports->path((string) ($export['file'] ?? '')) : null;
@@ -140,6 +188,9 @@ class CollectionData extends Component
             ],
             'import' => self::recent(TransferStatus::import()),
             'empty' => CollectionState::isEmpty(),
+            'backup' => self::recent(TransferStatus::backup()),
+            'backups' => $backups->all(),
+            'frequencies' => BackupFrequency::cases(),
         ])->title(__('data.title'));
     }
 }

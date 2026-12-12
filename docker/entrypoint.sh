@@ -1,11 +1,12 @@
 #!/bin/sh
 # Start of the Patternarium container. "app" (default) prepares the database and runs
-# Apache; "worker" runs the queue worker (tile images). Both share the volumes.
+# Apache; "worker" runs the queue worker (tile images); "scheduler" runs timed tasks
+# (automatic backup). All share the volumes.
 set -e
 cd /var/www/html
 
 # Data lives in two volumes: /var/www/html/storage/app (files) and /data (database).
-mkdir -p storage/app/patterns storage/app/inbox storage/app/staging storage/app/private storage/app/public \
+mkdir -p storage/app/patterns storage/app/inbox storage/app/staging storage/app/private storage/app/public storage/app/backups \
     storage/framework/cache/data storage/framework/sessions storage/framework/views storage/logs
 touch "$DB_DATABASE"
 
@@ -30,6 +31,12 @@ case "${1:-app}" in
         # Wait until the app container has migrated the database.
         until php artisan migrate:status --no-ansi >/dev/null 2>&1; do sleep 2; done
         exec php artisan queue:work --timeout=300 --memory=1024 --tries=3 --sleep=3
+        ;;
+    scheduler)
+        # Timed tasks, e.g. the automatic backup (Settings → Data). Runs them itself,
+        # no cron needed in the container.
+        until php artisan migrate:status --no-ansi >/dev/null 2>&1; do sleep 2; done
+        exec php artisan schedule:work --no-ansi
         ;;
     *)
         exec "$@"

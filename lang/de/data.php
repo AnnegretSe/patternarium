@@ -3,7 +3,7 @@
 // Release 3, ticket 01: Einstellungen → Daten (Export und Import der ganzen Sammlung).
 return [
     'title' => 'Daten',
-    'settings_hint' => 'Die ganze Sammlung als eine ZIP-Datei exportieren, z. B. für einen Umzug oder als Sicherung, oder einen Export in eine leere Installation importieren.',
+    'settings_hint' => 'Die ganze Sammlung als eine ZIP-Datei exportieren, z. B. für einen Umzug oder als Sicherung, einen Export in eine leere Installation importieren oder automatisch sichern lassen.',
     'intro' => 'Ein Export enthält alles: Muster, Dateien und Bilder, Kategorien, Tags, Hersteller, Kommentare, Hinweise, Personen mit ihren Passwörtern und Einstellungen. Bewahre ihn sicher auf.',
     'worker_hint' => 'Export und Import laufen im Hintergrund (Queue-Worker). Sehr große Sammlungen gehen auch ohne Browser: php artisan collection:export und collection:import.',
     'progress_label' => 'Fortschritt',
@@ -50,5 +50,35 @@ return [
             'stale' => 'Der Import hat sich nicht mehr gemeldet. Läuft der Hintergrund-Worker?',
         ],
         'unchanged' => 'Die Installation ist unverändert.',
+    ],
+    // Ticket 05: Export, Import und Sicherung laufen nie gleichzeitig.
+    'busy' => [
+        'export' => 'Gerade läuft ein Export. Bitte warte, bis er fertig ist.',
+        'import' => 'Gerade läuft ein Import. Bitte warte, bis er fertig ist.',
+        'backup' => 'Gerade läuft eine automatische Sicherung. Bitte warte, bis sie fertig ist.',
+    ],
+    'backup' => [
+        'title' => 'Automatisch sichern',
+        'intro' => 'Die App legt regelmäßig selbst einen Export an und hebt die neuesten auf. Ältere Sicherungen löscht sie, sobald eine neue fertig ist.',
+        'frequency' => 'Automatisch sichern',
+        'frequencies' => [
+            'off' => 'aus',
+            'daily' => 'täglich',
+            'weekly' => 'wöchentlich',
+        ],
+        'keep' => 'Aufheben: die letzten',
+        'keep_hint' => 'Jede Sicherung ist so groß wie die ganze Sammlung.',
+        'save' => 'Speichern',
+        'saved' => 'Gespeichert.',
+        'disk_warning' => 'Eine Sicherung auf derselben Platte schützt nicht vor einem Plattendefekt. Kopiere den Ordner storage/app/backups zusätzlich woanders hin, z. B. auf eine externe Platte.',
+        'scheduler_hint' => 'Dafür muss der Zeitplaner laufen: php artisan schedule:work (in Docker der Dienst „scheduler“). Er prüft jede Stunde, ob eine Sicherung fällig ist.',
+        'running' => 'Gerade läuft eine Sicherung (:percent %) …',
+        'list' => 'Vorhandene Sicherungen',
+        'none' => 'Noch keine Sicherung vorhanden.',
+        'download' => 'Sicherung vom :time herunterladen',
+        'errors' => [
+            'failed' => 'Die letzte Sicherung (:time) ist fehlgeschlagen; die vorhandenen Sicherungen sind unverändert. Details stehen im Log der App.',
+            'stale' => 'Die letzte Sicherung (:time) hat sich nicht mehr gemeldet und gilt als abgebrochen.',
+        ],
     ],
 ];

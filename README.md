@@ -30,7 +30,7 @@ The full specification is in [docs/SPEC.en.md](docs/SPEC.en.md) (the German [doc
 
 ## Running with Docker Compose
 
-The easiest way, on a PC or a NAS with Docker. One image holds everything (PHP, Imagick, Ghostscript, the built assets); Compose starts the web app and the queue worker that creates the tile images.
+The easiest way, on a PC or a NAS with Docker. One image holds everything (PHP, Imagick, Ghostscript, the built assets); Compose starts the web app, the queue worker that creates the tile images, and the scheduler for the automatic backup.
 
 ```bash
 git clone https://github.com/AnnegretSe/patternarium.git
@@ -52,8 +52,10 @@ Settings go into a `.env` file next to `compose.yaml` (or the environment):
 
 | Volume | Inside the container | Content |
 | --- | --- | --- |
-| `patterns` | `/var/www/html/storage/app` | uploaded files and images, tile images, inbox, imports waiting for “Take over” |
+| `patterns` | `/var/www/html/storage/app` | uploaded files and images, tile images, inbox, imports waiting for “Take over”, automatic backups (`backups/`) |
 | `database` | `/data` | `database.sqlite` and `app.key` |
+
+**Automatic backup:** the `scheduler` service runs `php artisan schedule:work` (no cron needed) and takes the backups set up in **Settings → Data** (see “Your data”). They land in `storage/app/backups`, i.e. in the `patterns` volume. To keep them on another disk, uncomment the line `- /mnt/other-disk/patternarium-backups:/var/www/html/storage/app/backups` in the services `app` and `scheduler` in `compose.yaml` and point it at a folder there that the container user (uid 33) may write to.
 
 **Update:** `git pull`, then `docker compose up -d --build`. Migrations run on start; the volumes stay.
 
@@ -113,6 +115,9 @@ PHP_INI_SCAN_DIR=":$PWD/docker/php" php artisan serve --host=127.0.0.1 --port=80
 
 # In a second terminal: queue worker for tile images
 PHP_INI_SCAN_DIR=":$PWD/docker/php" php artisan queue:work --timeout=300 --memory=1024
+
+# Only for the automatic backup (Settings → Data), in a third terminal: the scheduler
+php artisan schedule:work
 ```
 
 Then open http://127.0.0.1:8000.
@@ -148,6 +153,7 @@ Everything Patternarium knows lives in two places:
 - `storage/app/patterns/`: the uploaded files and images, one folder per pattern
 - `storage/app/inbox/`: loose files in the inbox
 - `storage/app/staging/`: folder imports waiting for “Take over” (removed after a day if abandoned)
+- `storage/app/backups/`: automatic backups, if switched on (see below)
 
 Back up both together (with Docker: the two volumes, see above). Uploaded files are copies; your original folders stay untouched. Files are never stored in the public web folder and are only served through the app.
 
@@ -166,6 +172,16 @@ php artisan collection:export [path]            # ZIP file or folder; default st
 php artisan collection:import path/to/export.zip # asks first; --force skips the question
 # Docker: docker compose exec app php artisan collection:export /var/www/html/storage/app/private/exports
 ```
+
+### Automatic backup
+
+**Settings → Data → Automatic backup** (managing person only): off (default), daily or weekly, keeping the last N backups (default 2). A backup is an ordinary export ZIP (it can be imported like one) in `storage/app/backups/`, named after its time, e.g. `patternarium-backup-2026-12-14-030000.zip`; the Data page lists them for download. The oldest ones beyond N are deleted only after a new backup has succeeded; a failed backup leaves the existing ones alone.
+
+The backups need the scheduler: `php artisan schedule:work` (with Docker the `scheduler` service does this). It checks every hour whether the newest backup is a day or a week old, so a computer that is off at night catches up as soon as it runs again. A backup waits while an export or import is running, and the other way round. `php artisan collection:backup` takes one right away.
+
+A backup on the same disk does not protect against a disk failure: copy `storage/app/backups/` somewhere else as well (with Docker you can put it on its own volume, see above). Each backup is as large as the whole collection.
+
+### Manual copy
 
 The manual way still works as an alternative: stop the app and copy `database/database.sqlite` (with Docker: `/data/database.sqlite`) together with `storage/app/patterns/` and `storage/app/inbox/`.
 

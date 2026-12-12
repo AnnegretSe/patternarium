@@ -12,9 +12,10 @@ use ZipArchive;
 
 /**
  * Writes the whole collection into one ZIP (layout: App\Collection\CollectionArchive).
- * Used by the export job, `php artisan collection:export` and later the automatic backup.
+ * Used by the export job, `php artisan collection:export` and the automatic backup
+ * (App\Collection\Backups). Not final, so tests can put a stand-in in its place.
  */
-final class CollectionExporter
+class CollectionExporter
 {
     /**
      * Exports to $path (replaced if it exists) and returns the manifest written into it.

@@ -1,6 +1,11 @@
 # Patternarium with Docker Compose: `docker compose up -d`, then open http://<host>:8080
-# Data: the volumes "patterns" (uploaded files, images, thumbnails, inbox) and "database"
-# (SQLite file and the app key). Back up both; the container itself holds nothing else.
+# Data: the volumes "patterns" (uploaded files, images, thumbnails, inbox, automatic
+# backups) and "database" (SQLite file and the app key). Back up both; the container
+# itself holds nothing else.
+#
+# Automatic backups (Settings → Data) land in storage/app/backups, i.e. inside the
+# "patterns" volume. To keep them on another disk, uncomment the "backups" line in the
+# services "app" and "scheduler" and point it at a folder there (writable for uid 33).
 services:
   app:
     build: .
@@ -14,6 +19,7 @@ services:
     volumes:
       - patterns:/var/www/html/storage/app
       - database:/data
+      # - /mnt/other-disk/patternarium-backups:/var/www/html/storage/app/backups
     healthcheck:
       test: ["CMD", "php", "-r", "exit(@file_get_contents('http://127.0.0.1:8080/up') === false ? 1 : 0);"]
       interval: 30s
@@ -31,6 +37,22 @@ services:
     volumes:
       - patterns:/var/www/html/storage/app
       - database:/data
+    depends_on:
+      app:
+        condition: service_healthy
+
+  # Timed tasks: the automatic backup (php artisan schedule:work, no cron needed).
+  scheduler:
+    image: patternarium:latest
+    command: ["scheduler"]
+    restart: unless-stopped
+    environment:
+      APP_URL: "${APP_URL:-http://localhost:8080}"
+      APP_LOCALE: "${APP_LOCALE:-de}"
+    volumes:
+      - patterns:/var/www/html/storage/app
+      - database:/data
+      # - /mnt/other-disk/patternarium-backups:/var/www/html/storage/app/backups
     depends_on:
       app:
         condition: service_healthy

@@ -56,6 +56,8 @@ Route::get('/settings/merge', MergeEntries::class)->name('settings.merge');
 // Release 3, ticket 01: export and import the whole collection.
 Route::get('/settings/data', CollectionData::class)->name('settings.data');
 Route::get('/settings/data/exports/{file}', [CollectionDataController::class, 'download'])->name('settings.data.download');
+// Release 3, ticket 05: download an automatic backup.
+Route::get('/settings/data/backups/{file}', [CollectionDataController::class, 'downloadBackup'])->name('settings.data.backups.download');
 Route::get('/settings/data/import-status', [CollectionDataController::class, 'importStatus'])->name('settings.data.import-status');
 Route::get('/categories/create', CreateCategory::class)->name('categories.create');
 Route::get('/tags/create', CreateTag::class)->name('tags.create');

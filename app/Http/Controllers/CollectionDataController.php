@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Collection\Backups;
 use App\Collection\ExportFiles;
 use App\Collection\TransferStatus;
 use App\Support\CurrentUser;
@@ -20,6 +21,17 @@ class CollectionDataController extends Controller
         abort_unless(CurrentUser::isManager(), 403);
 
         $path = $exports->path($file);
+        abort_if($path === null, 404);
+
+        return response()->download($path, $file, ['Content-Type' => 'application/zip']);
+    }
+
+    /** Ticket 05: one of the automatic backups in storage/app/backups/. */
+    public function downloadBackup(string $file, Backups $backups): BinaryFileResponse
+    {
+        abort_unless(CurrentUser::isManager(), 403);
+
+        $path = $backups->path($file);
         abort_if($path === null, 404);
 
         return response()->download($path, $file, ['Content-Type' => 'application/zip']);

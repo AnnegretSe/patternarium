@@ -116,7 +116,7 @@
             <h2 class="label-plate text-xl">{{ __('data.title') }}</h2>
             <p class="mt-4">
                 <a href="{{ route('settings.data') }}" class="text-patina underline-offset-4 hover:underline" wire:navigate>
-                    {{ __('data.export.title') }} · {{ __('data.import.title') }}
+                    {{ __('data.export.title') }} · {{ __('data.import.title') }} · {{ __('data.backup.title') }}
                 </a>
             </p>
             <p class="text-sm text-ink/75">{{ __('data.settings_hint') }}</p>

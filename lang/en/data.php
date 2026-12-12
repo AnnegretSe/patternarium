@@ -3,7 +3,7 @@
 // Release 3, ticket 01: Settings → Data (export and import of the whole collection).
 return [
     'title' => 'Data',
-    'settings_hint' => 'Export the whole collection as one ZIP file, e.g. to move or as a backup, or import an export into an empty installation.',
+    'settings_hint' => 'Export the whole collection as one ZIP file, e.g. to move or as a backup, import an export into an empty installation, or back it up automatically.',
     'intro' => 'An export holds everything: patterns, files and images, categories, tags, manufacturers, comments, hints, people with their passwords, and settings. Keep it safe.',
     'worker_hint' => 'Export and import run in the background (queue worker). Very large collections also work without a browser: php artisan collection:export and collection:import.',
     'progress_label' => 'Progress',
@@ -50,5 +50,35 @@ return [
             'stale' => 'The import stopped reporting. Is the background worker running?',
         ],
         'unchanged' => 'The installation is unchanged.',
+    ],
+    // Ticket 05: export, import and backup never run at the same time.
+    'busy' => [
+        'export' => 'An export is running. Please wait until it is done.',
+        'import' => 'An import is running. Please wait until it is done.',
+        'backup' => 'An automatic backup is running. Please wait until it is done.',
+    ],
+    'backup' => [
+        'title' => 'Automatic backup',
+        'intro' => 'The app regularly makes an export by itself and keeps the newest ones. Older backups are deleted as soon as a new one is done.',
+        'frequency' => 'Back up automatically',
+        'frequencies' => [
+            'off' => 'off',
+            'daily' => 'daily',
+            'weekly' => 'weekly',
+        ],
+        'keep' => 'Keep the last',
+        'keep_hint' => 'Each backup is as large as the whole collection.',
+        'save' => 'Save',
+        'saved' => 'Saved.',
+        'disk_warning' => 'A backup on the same disk does not protect against a disk failure. Also copy the folder storage/app/backups somewhere else, e.g. to an external disk.',
+        'scheduler_hint' => 'This needs the scheduler: php artisan schedule:work (in Docker the “scheduler” service). It checks every hour whether a backup is due.',
+        'running' => 'A backup is running (:percent %) …',
+        'list' => 'Existing backups',
+        'none' => 'No backups yet.',
+        'download' => 'Download the backup of :time',
+        'errors' => [
+            'failed' => 'The last backup (:time) failed; the existing backups are unchanged. The app log has the details.',
+            'stale' => 'The last backup (:time) stopped reporting and counts as aborted.',
+        ],
     ],
 ];

@@ -7,7 +7,7 @@ use Illuminate\Support\Facades\Storage;
 
 /**
  * State of the latest export or import running in the background. It lives in a small
- * JSON file (storage/app/private/collection/{export,import}.json), not in the database:
+ * JSON file (storage/app/private/collection/{export,import,backup}.json), not in the database:
  * an import swaps the database, and the page must still learn how it ended.
  */
 final class TransferStatus
@@ -33,6 +33,27 @@ final class TransferStatus
     public static function import(): self
     {
         return new self('import');
+    }
+
+    /** Ticket 05: the automatic backup, run by the scheduler. */
+    public static function backup(): self
+    {
+        return new self('backup');
+    }
+
+    /**
+     * Export, import and backup never run at the same time: an import replaces what the
+     * other two read. Returns the kind that is busy ('export', 'import', 'backup'), if any.
+     */
+    public static function busy(string ...$except): ?string
+    {
+        foreach (['export', 'import', 'backup'] as $kind) {
+            if (! in_array($kind, $except, true) && (new self($kind))->isBusy()) {
+                return $kind;
+            }
+        }
+
+        return null;
     }
 
     /**
