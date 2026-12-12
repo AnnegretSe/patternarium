@@ -24,8 +24,16 @@ Whoever publishes a pattern: a company or label (e.g. Nadelwerk) as well as an i
 _Avoid_: designer, label, author
 
 **Status**:
-Where the user stands with a pattern: want to make, in progress or done. Empty means it is simply in the collection.
+Where a person stands with a pattern: want to make, in progress or done. Each person has their own status. Empty means the pattern is simply in the collection.
 _Avoid_: progress, state (state is a technical term)
+
+**Person**:
+Someone who uses the app; in code a `User`. Without the optional login there is exactly one, the default person. All people share the collection; each has their own status and settings.
+_Avoid_: account, member, user (in UI texts)
+
+**Managing person** (verwaltende Person):
+The one person who may add and remove people, reset passwords and switch the login off. Can hand the role to another person.
+_Avoid_: admin, owner
 
 **Difficulty** (Schwierigkeit):
 How demanding a pattern is: beginner, intermediate or advanced, shown as one to three thread spools.
