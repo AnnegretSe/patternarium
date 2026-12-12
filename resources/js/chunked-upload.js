@@ -25,11 +25,12 @@ async function request(url, options = {}) {
 // One file: start, send every piece (a failed piece is retried, a 409 tells where the
 // server stands), complete. Returns { path, sha256 }. completeWith (e.g. { staging, path }
 // for a folder import) goes along with "complete".
-export async function uploadFile(baseUrl, file, { signal, onProgress, completeWith = null }) {
+// purpose "collection" allows a whole collection export (Settings → Data).
+export async function uploadFile(baseUrl, file, { signal, onProgress, completeWith = null, purpose = null }) {
     let { id, chunk_size: chunkSize } = await request(baseUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: file.name, size: file.size }),
+        body: JSON.stringify({ name: file.name, size: file.size, ...(purpose ? { purpose } : {}) }),
         signal,
     })
 
@@ -75,7 +76,7 @@ export async function uploadFile(baseUrl, file, { signal, onProgress, completeWi
 }
 
 // Alpine component behind <x-drop-zone>.
-export function chunkedUpload({ model, url, texts }) {
+export function chunkedUpload({ model, url, texts, purpose = null }) {
     return {
         over: false,
         uploading: false,
@@ -120,6 +121,7 @@ export function chunkedUpload({ model, url, texts }) {
                     try {
                         let { path } = await uploadFile(url, file, {
                             signal: this.controller.signal,
+                            purpose,
                             onProgress: (bytes) => (this.sent = done + bytes),
                         })
                         await this.$wire.call('_finishUpload', model, [path], true)

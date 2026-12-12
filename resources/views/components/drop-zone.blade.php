@@ -1,4 +1,4 @@
-@props(['model', 'label', 'button', 'hint' => null, 'accept' => null])
+@props(['model', 'label', 'button', 'hint' => null, 'accept' => null, 'multiple' => true, 'purpose' => null])
 {{-- Drag & drop plus a "browse" button. Files go up in pieces (chunked-upload.js) and land
      in the Livewire property $model like a normal upload. Progress shows as a tape measure. --}}
 <div
@@ -7,6 +7,7 @@
     x-data="chunkedUpload(@js([
         'model' => $model,
         'url' => route('uploads.store'),
+        'purpose' => $purpose,
         'texts' => [
             'fileOf' => __('uploads.file_of'),
             'failed' => __('uploads.failed'),
@@ -25,7 +26,7 @@
         {{ $button }}
         <input
             type="file"
-            multiple
+            @if ($multiple) multiple @endif
             class="sr-only"
             x-on:change="upload($event.target.files); $event.target.value = ''"
             x-bind:disabled="uploading"

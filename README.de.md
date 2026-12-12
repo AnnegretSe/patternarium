@@ -30,7 +30,7 @@ Die vollständige Spezifikation steht in [docs/SPEC.md](docs/SPEC.md) (maßgebli
 
 ## Betrieb mit Docker Compose
 
-Der einfachste Weg, auf einem PC oder NAS mit Docker. Ein Image enthält alles (PHP, Imagick, Ghostscript, die gebauten Assets); Compose startet die Web-App und den Queue-Worker, der die Kachelbilder erzeugt.
+Der einfachste Weg, auf einem PC oder NAS mit Docker. Ein Image enthält alles (PHP, Imagick, Ghostscript, die gebauten Assets); Compose startet die Web-App, den Queue-Worker, der die Kachelbilder erzeugt, und den Zeitplaner für die automatische Sicherung.
 
 ```bash
 git clone https://github.com/AnnegretSe/patternarium.git
@@ -52,8 +52,10 @@ Einstellungen kommen in eine `.env`-Datei neben `compose.yaml` (oder in die Umge
 
 | Volume | Im Container | Inhalt |
 | --- | --- | --- |
-| `patterns` | `/var/www/html/storage/app` | hochgeladene Dateien und Bilder, Kachelbilder, Eingang, Importe, die auf „Übernehmen“ warten |
+| `patterns` | `/var/www/html/storage/app` | hochgeladene Dateien und Bilder, Kachelbilder, Eingang, Importe, die auf „Übernehmen“ warten, automatische Sicherungen (`backups/`) |
 | `database` | `/data` | `database.sqlite` und `app.key` |
+
+**Automatische Sicherung:** Der Dienst `scheduler` führt `php artisan schedule:work` aus (kein Cron nötig) und legt die Sicherungen an, die unter **Einstellungen → Daten** eingestellt sind (siehe „Deine Daten“). Sie landen in `storage/app/backups`, also im Volume `patterns`. Sollen sie auf einer anderen Platte liegen, in `compose.yaml` bei den Diensten `app` und `scheduler` die Zeile `- /mnt/other-disk/patternarium-backups:/var/www/html/storage/app/backups` einkommentieren und auf einen Ordner dort zeigen lassen, in den der Container-Benutzer (uid 33) schreiben darf.
 
 **Update:** `git pull`, dann `docker compose up -d --build`. Die Migrationen laufen beim Start; die Volumes bleiben erhalten.
 
@@ -113,6 +115,9 @@ PHP_INI_SCAN_DIR=":$PWD/docker/php" php artisan serve --host=127.0.0.1 --port=80
 
 # In einem zweiten Terminal: Queue-Worker für die Kachelbilder
 PHP_INI_SCAN_DIR=":$PWD/docker/php" php artisan queue:work --timeout=300 --memory=1024
+
+# Nur für die automatische Sicherung (Einstellungen → Daten), in einem dritten Terminal: der Zeitplaner
+php artisan schedule:work
 ```
 
 Dann http://127.0.0.1:8000 öffnen.
@@ -148,8 +153,17 @@ Alles, was Patternarium weiß, liegt an zwei Orten:
 - `storage/app/patterns/`: die hochgeladenen Dateien und Bilder, ein Ordner pro Muster
 - `storage/app/inbox/`: lose Dateien im Eingang
 - `storage/app/staging/`: Ordner-Importe, die auf „Übernehmen“ warten (nach einem Tag entfernt, wenn sie liegen bleiben)
+- `storage/app/backups/`: automatische Sicherungen, falls eingeschaltet (siehe unten)
 
 Sichere beides zusammen (mit Docker: die beiden Volumes, siehe oben). Hochgeladene Dateien sind Kopien; deine Originalordner bleiben unberührt. Dateien liegen nie im öffentlichen Web-Ordner und werden nur über die App ausgeliefert.
+
+### Automatische Sicherung
+
+**Einstellungen → Daten → Automatisch sichern** (nur die verwaltende Person): aus (Standard), täglich oder wöchentlich, aufgehoben werden die letzten N Sicherungen (Standard 2). Eine Sicherung ist ein gewöhnlicher Export als ZIP (lässt sich genauso importieren) in `storage/app/backups/`, benannt nach ihrer Uhrzeit, z. B. `patternarium-backup-2026-12-14-030000.zip`; die Seite „Daten“ listet sie zum Herunterladen auf. Die ältesten über N werden erst gelöscht, wenn eine neue Sicherung geklappt hat; eine fehlgeschlagene Sicherung lässt die vorhandenen in Ruhe.
+
+Dafür muss der Zeitplaner laufen: `php artisan schedule:work` (mit Docker erledigt das der Dienst `scheduler`). Er prüft jede Stunde, ob die neueste Sicherung einen Tag bzw. eine Woche alt ist; ein Rechner, der nachts aus ist, holt die Sicherung also nach, sobald er wieder läuft. Eine Sicherung wartet, solange ein Export oder Import läuft, und umgekehrt. `php artisan collection:backup` legt sofort eine an.
+
+Eine Sicherung auf derselben Platte schützt nicht vor einem Plattendefekt: Kopiere `storage/app/backups/` zusätzlich woanders hin (mit Docker kann der Ordner ein eigenes Volume bekommen, siehe oben). Jede Sicherung ist so groß wie die ganze Sammlung.
 
 ## Entwicklung
 

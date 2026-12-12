@@ -21,6 +21,15 @@ final class CurrentUser
         return Login::manager();
     }
 
+    /**
+     * Whether the current person may do what only the managing person may (e.g. export
+     * and import the collection). Without a login the app runs as the managing person.
+     */
+    public static function isManager(): bool
+    {
+        return ! Login::enabled() || self::get()->is_manager;
+    }
+
     public static function id(): int
     {
         return self::get()->id;

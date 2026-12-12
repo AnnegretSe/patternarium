@@ -11,12 +11,20 @@ it('keeps real patterns, local data and secrets out of the image', function () {
     expect($ignored)->toContain('examples', 'storage/app/*', 'database/*.sqlite*', '.env', 'vendor', 'node_modules', '.git');
 });
 
-it('keeps only the files and the database in volumes, shared by app and worker', function () {
+it('keeps only the files and the database in volumes, shared by app, worker and scheduler', function () {
     $compose = file_get_contents(base_path('compose.yaml'));
 
-    expect(substr_count($compose, '- patterns:/var/www/html/storage/app'))->toBe(2)
-        ->and(substr_count($compose, '- database:/data'))->toBe(2)
-        ->and($compose)->toContain('command: ["worker"]');
+    expect(substr_count($compose, '- patterns:/var/www/html/storage/app'."\n"))->toBe(3)
+        ->and(substr_count($compose, '- database:/data'))->toBe(3)
+        ->and($compose)->toContain('command: ["worker"]', 'command: ["scheduler"]');
+});
+
+it('runs the scheduler for the automatic backup and offers a volume for the backups (release 3, ticket 05)', function () {
+    $compose = file_get_contents(base_path('compose.yaml'));
+    $entrypoint = file_get_contents(base_path('docker/entrypoint.sh'));
+
+    expect($entrypoint)->toContain('scheduler)', 'php artisan schedule:work', 'storage/app/backups')
+        ->and($compose)->toContain(':/var/www/html/storage/app/backups');
 });
 
 it('migrates on start and lets web server and worker share the SQLite file', function () {

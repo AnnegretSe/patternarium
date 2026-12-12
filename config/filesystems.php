@@ -56,6 +56,16 @@ return [
             'report' => false,
         ],
 
+        // Automatic backups of the whole collection (release 3, ticket 05). Never public:
+        // downloaded only through a controller. In Docker it can be its own volume.
+        'backups' => [
+            'driver' => 'local',
+            'root' => storage_path('app/backups'),
+            'serve' => false,
+            'throw' => true,
+            'report' => false,
+        ],
+
         // Pattern files and images (storage/app/patterns/{pattern_id}/…).
         // Never public: served only through controllers.
         'patterns' => [
