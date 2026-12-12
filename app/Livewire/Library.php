@@ -10,17 +10,19 @@ use App\Enums\PaperFormat;
 use App\Enums\ThumbnailStatus;
 use App\Enums\TileSize;
 use App\Hints\HintChecker;
+use App\Livewire\Concerns\BulkSetsStatusAndDifficulty;
 use App\Models\Category;
 use App\Models\InboxFile;
 use App\Models\Manufacturer;
 use App\Models\Pattern;
 use App\Models\Tag;
+use App\Support\MetadataFilter;
+use App\Support\Preferences;
 use App\Support\SearchText;
 use App\Support\SelectedLibrary;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Url;
@@ -30,14 +32,17 @@ use Livewire\Component;
  * The grid with sidebar, search and filters. Every filter lives in the URL, so a filtered
  * view can be bookmarked; invalid values are ignored instead of showing nothing.
  *
- * Tile size and grid/list view are remembered per browser (cookies). Patterns can be
+ * Tile size and grid/list view are remembered per person or browser (Preferences). Patterns can be
  * selected (checkbox, Ctrl+click, Space) and then given a category, a tag or a
  * manufacturer in one go; there is deliberately no bulk delete.
  */
 class Library extends Component
 {
+    // Release 2, ticket 08: status and difficulty in the multi-select.
+    use BulkSetsStatusAndDifficulty;
+
     /** Filter names in URL order; also the keys clearFilter() accepts. */
-    public const FILTERS = ['category', 'tag', 'q', 'manufacturer', 'format', 'layers', 'hints'];
+    public const FILTERS = ['category', 'tag', 'q', 'manufacturer', 'format', 'layers', 'hints', 'status', 'difficulty'];
 
     /** Category id, including its subcategories. */
     #[Url]
@@ -68,6 +73,14 @@ class Library extends Component
     #[Url]
     public string $hints = '';
 
+    /** Release 2, ticket 07: statuses of the current person, comma-separated, "none" = no status. */
+    #[Url]
+    public string $status = '';
+
+    /** Release 2, ticket 07: difficulty levels, comma-separated, "none" = not set. */
+    #[Url]
+    public string $difficulty = '';
+
     /** Search bar and filter panel are collapsed by default (ticket 27). Not in the URL; the
      *  Alpine side changes them via $wire, so a re-render never collapses what is open. */
     public bool $searchOpen = false;
@@ -95,8 +108,8 @@ class Library extends Component
 
     public function mount(): void
     {
-        $this->view = LibraryView::fromCookie(request()->cookie(LibraryView::COOKIE))->value;
-        $this->tileSize = TileSize::fromCookie(request()->cookie(TileSize::COOKIE))->value;
+        $this->view = LibraryView::fromCookie(Preferences::get(LibraryView::COOKIE))->value;
+        $this->tileSize = TileSize::fromCookie(Preferences::get(TileSize::COOKIE))->value;
 
         // "?search=1" comes from the magnifier in the header; an active search stays visible.
         $fromMagnifier = request()->query('search') === '1';
@@ -107,18 +120,18 @@ class Library extends Component
     public function updatedView(): void
     {
         $this->view = LibraryView::fromCookie($this->view)->value;
-        Cookie::queue(LibraryView::COOKIE, $this->view, SelectedLibrary::COOKIE_MINUTES);
+        Preferences::put(LibraryView::COOKIE, $this->view);
     }
 
     public function updatedTileSize(): void
     {
         $this->tileSize = TileSize::fromCookie($this->tileSize)->value;
-        Cookie::queue(TileSize::COOKIE, $this->tileSize, SelectedLibrary::COOKIE_MINUTES);
+        Preferences::put(TileSize::COOKIE, $this->tileSize);
     }
 
     public function clearSelection(): void
     {
-        $this->reset('selected', 'bulkCategory', 'bulkTag', 'bulkManufacturer');
+        $this->reset('selected', 'bulkCategory', 'bulkTag', 'bulkManufacturer', ...$this->statusAndDifficultyBulkFields());
     }
 
     /** Adds a category to every selected pattern; only when all are of its library. */
@@ -167,6 +180,15 @@ class Library extends Component
         );
     }
 
+    /** Release 2, ticket 07: switches one value of the status or difficulty filter. */
+    public function toggleFilterValue(string $name, string $value): void
+    {
+        $filter = MetadataFilter::tryFrom($name);
+        if ($filter) {
+            $this->{$filter->value} = $filter->toggle($this->{$filter->value}, $value);
+        }
+    }
+
     public function clearFilter(string $name): void
     {
         if (in_array($name, self::FILTERS, true)) {
@@ -207,6 +229,12 @@ class Library extends Component
         $activeLayers = $sewing && $this->layers === '1';
         $terms = SearchText::terms($this->q);
         $activeHints = $this->hints === '1';
+        // Release 2, ticket 07: status and difficulty, also under "All".
+        $activeMetadata = [];
+        foreach (MetadataFilter::cases() as $filter) {
+            $activeMetadata[$filter->value] = $filter->parse($this->{$filter->value});
+            $this->{$filter->value} = implode(',', $activeMetadata[$filter->value]);
+        }
 
         $inLibrary = fn (): Builder => Pattern::query()->when($library, fn ($query) => $query->where('craft', $library));
         // Library and category: the tag chips offer every tag of this view.
@@ -224,6 +252,8 @@ class Library extends Component
             ->when($activeFormat, fn ($query) => $query->whereHas('files', fn ($files) => $files->where('paper_format', $activeFormat)))
             ->when($activeLayers, fn ($query) => $query->whereHas('files', fn ($files) => $files->where('has_layers', true)))
             ->tap(fn (Builder $query) => $this->search($query, $terms))
+            ->tap(fn (Builder $query) => MetadataFilter::Status->apply($query, $activeMetadata['status']))
+            ->tap(fn (Builder $query) => MetadataFilter::Difficulty->apply($query, $activeMetadata['difficulty']))
             ->latest()
             ->latest('id')
             ->get();
@@ -261,9 +291,15 @@ class Library extends Component
             'inboxCount' => InboxFile::count(),
             'hintsCount' => $inLibrary()->whereHas('hints', fn ($hints) => $hints->open())->count(),
             'paperFormats' => PaperFormat::cases(),
-            'chips' => $this->chips($activeCategory ? $tree->path($activeCategory->id) : [], $activeTag, $activeManufacturer, $activeFormat, $activeLayers, $activeHints),
+            'chips' => [
+                ...$this->chips($activeCategory ? $tree->path($activeCategory->id) : [], $activeTag, $activeManufacturer, $activeFormat, $activeLayers, $activeHints),
+                ...$this->metadataChips($activeMetadata),
+            ],
+            'metadataFilters' => MetadataFilter::cases(),
+            'activeMetadata' => $activeMetadata,
             'focusSearch' => request()->query('search') === '1',
-            'filtered' => $activeCategory || $activeTag || $activeManufacturer || $activeFormat || $activeLayers || $activeHints || $terms !== [],
+            'filtered' => $activeCategory || $activeTag || $activeManufacturer || $activeFormat || $activeLayers || $activeHints || $terms !== []
+                || array_filter($activeMetadata) !== [],
         ])->title(__('library.title'));
     }
 
@@ -342,6 +378,28 @@ class Library extends Component
         }
         if ($hints) {
             $chips[] = ['name' => 'hints', 'label' => __('library.filters.hints')];
+        }
+
+        return $chips;
+    }
+
+    /**
+     * Release 2, ticket 07: one chip per active status or difficulty filter, e.g.
+     * "Status: will ich machen, in Arbeit".
+     *
+     * @param  array<string, list<string>>  $active
+     * @return list<array{name: string, label: string}>
+     */
+    private function metadataChips(array $active): array
+    {
+        $chips = [];
+        foreach (MetadataFilter::cases() as $filter) {
+            $values = $active[$filter->value] ?? [];
+            if ($values !== []) {
+                $chips[] = ['name' => $filter->value, 'label' => __('library.filters.'.$filter->value.'_chip', [
+                    'values' => implode(', ', array_map(fn (string $value) => $filter->label($value), $values)),
+                ])];
+            }
         }
 
         return $chips;

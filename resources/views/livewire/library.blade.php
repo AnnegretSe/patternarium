@@ -156,6 +156,28 @@
                             {{ __('library.filters.hints') }}
                         </label>
 
+                        {{-- Release 2, ticket 07: status (of the current person) and difficulty,
+                             several values at once, in every library and under "All". --}}
+                        @foreach ($metadataFilters as $metadataFilter)
+                            <fieldset data-filter-group="{{ $metadataFilter->value }}" wire:key="filter-group-{{ $metadataFilter->value }}">
+                                <legend class="text-sm font-semibold">{{ __($metadataFilter->value.'.field') }}</legend>
+                                <div class="mt-1 flex flex-wrap gap-x-3">
+                                    @foreach ($metadataFilter->options() as $option)
+                                        <label class="flex items-center gap-1.5 py-1" wire:key="filter-{{ $metadataFilter->value }}-{{ $option }}">
+                                            <input
+                                                type="checkbox"
+                                                data-filter-{{ $metadataFilter->value }}="{{ $option }}"
+                                                @checked(in_array($option, $activeMetadata[$metadataFilter->value], true))
+                                                wire:click="toggleFilterValue('{{ $metadataFilter->value }}', '{{ $option }}')"
+                                                class="size-4 accent-patina"
+                                            >
+                                            {{ $metadataFilter->label($option) }}
+                                        </label>
+                                    @endforeach
+                                </div>
+                            </fieldset>
+                        @endforeach
+
                         @if ($showFileFilters)
                             <div>
                                 <label for="filter-format" class="text-sm font-semibold">{{ __('library.filters.format') }}</label>
@@ -394,6 +416,7 @@
                                 </datalist>
                                 @error('bulkManufacturer') <p class="text-oxblood">{{ $message }}</p> @enderror
                             </form>
+                            <x-library.bulk-status-difficulty />
                         </div>
                     </section>
                 @endif

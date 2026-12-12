@@ -11,6 +11,8 @@ use App\Models\Category;
 use App\Models\Pattern;
 use App\Models\Tag;
 use App\Patterns\DeletePattern;
+use App\Support\CurrentUser;
+use App\Support\Login;
 use Illuminate\Contracts\View\View;
 use Livewire\Component;
 use Livewire\WithFileUploads;
@@ -123,7 +125,7 @@ class ShowPattern extends Component
             ['commentBody' => __('comments.field')],
         );
 
-        $this->pattern->comments()->create(['body' => $this->commentBody]);
+        $this->pattern->comments()->create(['body' => $this->commentBody, 'user_id' => CurrentUser::id()]);
         $this->reset('commentBody');
     }
 
@@ -180,7 +182,8 @@ class ShowPattern extends Component
             'images' => $this->pattern->images()->orderBy('id')->get(),
             'categoryPaths' => $this->categoryPaths(),
             'hints' => $this->pattern->hints()->open()->with('relatedPattern')->orderBy('id')->get(),
-            'comments' => $this->pattern->comments()->get(),
+            'comments' => $this->pattern->comments()->with('author')->get(),
+            'showCommentAuthors' => Login::enabled(),
             'tags' => $this->pattern->tags()->get()->sortBy(fn ($tag) => $tag->name, SORT_NATURAL | SORT_FLAG_CASE)->values(),
         ])->title($this->pattern->title);
     }

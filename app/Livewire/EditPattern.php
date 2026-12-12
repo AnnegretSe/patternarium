@@ -90,6 +90,7 @@ class EditPattern extends PatternForm
         $this->title = trim($this->title);
         $validated = $this->validate();
         $craft = Craft::from($validated['craft']);
+        $thumbnailSource = $thumbnails->sourceFor($this->pattern)?->id;
 
         DB::transaction(function () use ($validated, $craft) {
             $this->pattern->update([
@@ -125,7 +126,7 @@ class EditPattern extends PatternForm
             $this->storeUploads($this->pattern, $craft);
         });
 
-        $thumbnails->queue($this->pattern->refresh());
+        $thumbnails->queueIfSourceChanged($this->pattern->refresh(), $thumbnailSource);
 
         $this->consumeInbox();
         app(HintChecker::class)->refresh($this->pattern);

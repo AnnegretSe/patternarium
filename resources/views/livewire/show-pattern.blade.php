@@ -1,4 +1,4 @@
-<div class="mx-auto max-w-5xl" x-data="{ enlarged: null }" x-on:keydown.escape.window="enlarged = null">
+<div class="mx-auto max-w-5xl" @if ($pattern->thumbnail_status === \App\Enums\ThumbnailStatus::Pending && $pattern->coverImage === null) wire:poll.3s @endif x-data="{ enlarged: null }" x-on:keydown.escape.window="enlarged = null">
     {{-- Ticket 28: cover on the left (about a third), next to it library and categories,
          title, manufacturer, edit, tags and the collapsed hints. Below: files, comments,
          images; delete sits at the very bottom. --}}
@@ -245,9 +245,16 @@
                 @foreach ($comments as $comment)
                     <li wire:key="comment-{{ $comment->id }}" class="seam border-t-2 pt-3">
                         <div class="flex items-baseline justify-between gap-3">
-                            <time datetime="{{ $comment->created_at->toIso8601String() }}" class="font-mono text-sm text-ink/75">
-                                {{ $comment->created_at->locale(app()->getLocale())->isoFormat('LL') }}
-                            </time>
+                            <p class="text-sm text-ink/75">
+                                {{-- Release 2, ticket 11: the author, only while the login is on. --}}
+                                @if ($showCommentAuthors)
+                                    <span data-comment-author class="font-semibold">{{ $comment->author?->name ?? __('comments.former_person') }}</span>
+                                    <span aria-hidden="true">·</span>
+                                @endif
+                                <time datetime="{{ $comment->created_at->toIso8601String() }}" class="font-mono">
+                                    {{ $comment->created_at->locale(app()->getLocale())->isoFormat('LL') }}
+                                </time>
+                            </p>
                             <button
                                 type="button"
                                 wire:click="deleteComment({{ $comment->id }})"

@@ -8,4 +8,5 @@ return [
     'none' => 'Noch keine Kommentare.',
     'delete' => 'Löschen',
     'delete_confirm' => 'Diesen Kommentar endgültig löschen?',
+    'former_person' => 'ehemalige Person',
 ];
