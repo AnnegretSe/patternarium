@@ -270,15 +270,17 @@ The interface feels like a well-organised sewing-room cabinet: paper, linen and 
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `bg` | Linen #F4EEE3 | Walnut #2A211B | page background |
-| `surface` | Paper #FBF8F2 | Mahogany #3A2E26 | tiles, panels |
-| `ink` | Ink #2B2420 | Thread white #EDE4D6 | text |
-| `brass` | Brass #B08D57 | Brass #C9A56A | primary buttons, active selection, borders |
-| `copper` | Copper #B5653B | Copper #D07A4C | accents, hover |
-| `patina` | Verdigris #3F6B60 | Verdigris #7FB0A3 | links, filter chips |
-| `amber` | Amber #C98A1E | Amber #E0A84A | hints ("Nacharbeiten") |
-| `oxblood` | Oxblood #8C2F2B | Oxblood #E3827A | errors, delete |
-| `on-brass` | Ink #2B2420 | Walnut #2A211B | text and icons on brass |
+| `bg` | aged paper #ECE0C8 | ebony #1B130E | page background |
+| `surface` | paper #F8F0DF | mahogany #2B1F17 | tiles, panels |
+| `ink` | ink #2A1D14 | thread white #F0E4CF | text |
+| `brass` | brass #A87B33 | brass #D2A24C | primary buttons, active selection, borders |
+| `brass-hi` | brass highlight #E6C27A | brass highlight #F3D28B | highlight in gradients, rivets |
+| `brass-lo` | brass shadow #6E4E1D | brass shadow #8D6527 | shadow in gradients, rivets |
+| `copper` | copper #A4532A | copper #DF8352 | accents, hover |
+| `patina` | verdigris #2F5D52 | verdigris #86BBA9 | links, filter chips |
+| `amber` | amber #C98A1E | amber #E0A84A | "Nacharbeiten" hints |
+| `oxblood` | oxblood #842A24 | oxblood #EA8A80 | errors, delete |
+| `on-brass` | ink #1F150E | ebony #1B130E | text and icons on brass |
 
 Never use brass as a text colour on a light background (too little contrast); text on brass is always `on-brass` (in dark mode `ink` on brass would lack contrast). In light mode, use copper and amber only for surfaces, borders and icons, not for body text. All combinations must meet WCAG AA. Light and dark mode from the start; the mode follows the system and can be fixed in the settings.
 

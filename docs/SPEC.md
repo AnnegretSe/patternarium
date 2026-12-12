@@ -264,33 +264,38 @@ Entschieden 2026-12-12. Der Login ist **freiwillig**: Ohne Einrichtung läuft di
 
 ## Gestaltung
 
-Die Oberfläche wirkt wie ein gut sortierter Nähzimmerschrank: Papier, Leinen und Garn als Grundton, Messing und Kupfer als Steampunk-Akzent. Das Steampunk-Element bleibt ein Hauch: Bedienbarkeit bei 6 GB Mustern geht immer vor.
+Die Oberfläche wirkt wie ein gut sortierter Nähzimmerschrank mit deutlichem Steampunk-Charakter (Release 2, entschieden 2026-12-12): gealtertes Papier, dunkles Holz und viel Messing. **Schauseiten** (Detailseite, Anmeldeseite) zeigen den Steampunk deutlich, **Arbeitsseiten** (Bibliothek mit Filtern, Formulare, Einstellungen, Import, Eingang, Nacharbeiten) zurückhaltend. Bedienbarkeit bei 6 GB Mustern geht immer vor.
 
 ### Farben
 
 | Token | Hell | Dunkel | Verwendung |
 | --- | --- | --- | --- |
-| `bg` | Leinen #F4EEE3 | Walnuss #2A211B | Seitenhintergrund |
-| `surface` | Papier #FBF8F2 | Mahagoni #3A2E26 | Kacheln, Panels |
-| `ink` | Tinte #2B2420 | Garnweiß #EDE4D6 | Text |
-| `brass` | Messing #B08D57 | Messing #C9A56A | primäre Buttons, aktive Auswahl, Rahmen |
-| `copper` | Kupfer #B5653B | Kupfer #D07A4C | Akzente, Hover |
-| `patina` | Grünspan #3F6B60 | Grünspan #7FB0A3 | Links, Filter-Chips |
+| `bg` | Altpapier #ECE0C8 | Ebenholz #1B130E | Seitenhintergrund |
+| `surface` | Papier #F8F0DF | Mahagoni #2B1F17 | Kacheln, Panels |
+| `ink` | Tinte #2A1D14 | Garnweiß #F0E4CF | Text |
+| `brass` | Messing #A87B33 | Messing #D2A24C | primäre Buttons, aktive Auswahl, Rahmen |
+| `brass-hi` | Messing-Glanz #E6C27A | Messing-Glanz #F3D28B | Glanz in Verläufen, Nieten |
+| `brass-lo` | Messing-Schatten #6E4E1D | Messing-Schatten #8D6527 | Schatten in Verläufen, Nieten |
+| `copper` | Kupfer #A4532A | Kupfer #DF8352 | Akzente, Hover |
+| `patina` | Grünspan #2F5D52 | Grünspan #86BBA9 | Links, Filter-Chips |
 | `amber` | Bernstein #C98A1E | Bernstein #E0A84A | Hinweise „Nacharbeiten“ |
-| `oxblood` | Ochsenblut #8C2F2B | Ochsenblut #E3827A | Fehler, Löschen |
-| `on-brass` | Tinte #2B2420 | Walnuss #2A211B | Text und Symbole auf Messing |
+| `oxblood` | Ochsenblut #842A24 | Ochsenblut #EA8A80 | Fehler, Löschen |
+| `on-brass` | Tinte #1F150E | Ebenholz #1B130E | Text und Symbole auf Messing |
 
 Messing nie als Textfarbe auf hellem Grund (zu wenig Kontrast); Text auf Messing ist immer `on-brass` (im Dunkelmodus wäre `ink` auf Messing zu kontrastarm). Kupfer und Bernstein im Hellmodus nur für Flächen, Rahmen und Symbole, nicht für Fließtext. Alle Kombinationen müssen WCAG AA erreichen. Hell- und Dunkelmodus von Anfang an; der Modus folgt dem System und lässt sich in den Einstellungen festlegen.
 
 ### Schrift
 
-- Überschriften: eine Serifenschrift mit historischem Charakter, z. B. Libre Baskerville
+- Überschriften, Logo und Kacheltitel: IM Fell English SC (viktorianisch, ab Release 2; vorher Libre Baskerville)
 - Text und Bedienelemente: eine gut lesbare Sans, z. B. Source Sans 3
 - Maße, Größen, Dateiformate: eine Mono-Schrift, z. B. IBM Plex Mono, wie die Beschriftung eines Maßbands
 - Alle Schriften mit freier Lizenz (OFL) und lokal über @fontsource eingebunden, nie über ein CDN
 
 ### Motive
 
+- **Kopfleiste** mit einer Messingschiene mit Nieten darunter; neben dem Logo eine klassische alte Nähmaschine in Messing; Knöpfe, Badges und der Bibliotheks-Umschalter mit leichtem Metallglanz (Verlauf `brass-hi` → `brass` → `brass-lo`)
+- **Arbeitsseiten:** Panels mit Nieten in den Ecken, Abschnittsüberschriften wie Schubladenschilder, Zahnrad-Ornament auf Trennlinien, Kacheln mit Messingecke und Niete
+- **Schauseiten:** Cover und Personen-Kacheln in Messing-Bilderrahmen, Panels mit doppeltem Messingrahmen, aktiver Status in Messing; die Anmeldeseite mit großem Nähmaschinen-Logo
 - **Nahtlinie:** gestrichelte Linie (wie Steppstich) als Trenner und als Rahmen um ausgewählte Kacheln
 - **Kacheln** wie Schnittmuster-Tüten: Papierfläche, Cover oben, kleine Messingecke als Akzent
 - **Format-Badges** (A0, Beamer, Ebenen, Rahmengröße) als kleine Messingschildchen in Mono-Schrift
