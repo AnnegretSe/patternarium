@@ -96,7 +96,17 @@ Ein Seeder legt beim ersten Start eine Grundstruktur an (drei Zielgruppen plus T
 
 Felder, die nicht zur Bibliothek passen, blendet die Oberfläche aus; ihr Inhalt bleibt beim Wechsel der Bibliothek gespeichert (wie Format und Ebenen). Nur Status und Schwierigkeit sind filterbar; die Größen sind bewusst Freitext (zu viele Größensysteme). Vorschläge für Metadaten aus dem PDF-Text sind nicht Teil von Release 2 (`.scratch/later/`).
 
-**Release 3: Plotten.** Eine weitere Bibliothek (`plotting`). Plotterdateien sind meist keine PDFs, sondern Vektor- oder Bilddateien: SVG, DXF, PNG oder Silhouette-Dateien (`.studio3`), oft mehrere Formate desselben Motivs. Dafür bekommt `pattern_files` ein Feld für das Dateiformat; Vorschaubilder entstehen aus SVG und PNG direkt.
+**Release 3: Plotten** (entschieden 2026-12-12). Eine weitere Bibliothek (`plotting`, Icon Schneidmesser) für Plottervorlagen, ausgelegt auf Cricut:
+
+- **Formate:** SVG und PNG als Motive, PDF als Anleitung. Weitere Formate (DXF, Silhouette) erst bei Bedarf; Speicher und Upload bleiben ohnehin offen.
+- **Ein Paket ist ein Muster:** Ein gekauftes Set (z. B. zwölf Weihnachtsmotive) ist ein Muster mit vielen Dateien. Dateien mit gleichem Namen und anderer Endung (`stern.svg`, `stern.png`) bilden **ein Motiv** mit mehreren Formaten. Die Volltextsuche durchsucht in Plotten zusätzlich die Dateinamen der Motive.
+- **Datei-Eigenschaften:** `content_type` bekommt den Wert `motif` (Motiv), nur in Plotten; dort gibt es nur Motiv und Anleitung. Das **Dateiformat** (SVG, PNG, PDF) kommt aus der Dateiendung und erscheint als Badge, kein eigenes Feld. Papierformat und Ebenen sind ausgeblendet.
+- **PNG oder Bild:** Im Bereich „Dateien“ ist ein PNG ein Motiv. Beim Ordner-Import und im Eingang wird ein PNG zum Bild bzw. Cover, wenn der Dateiname ein Bild-Schlüsselwort enthält (z. B. mockup, preview, vorschau, cover, beispiel; Liste in config/import.php), sonst zum Motiv; in der Vorschau umstellbar. JPG ist immer ein Bild. Ein Muster kann mehrere Bilder haben.
+- **Kachelbild:** Cover, sonst ein Mockup-Bild, sonst eine Vorschau des ersten Motivs. Vorschaubilder aus SVG und PNG per Queue (Imagick); SVG wird ohne Nachladen externer Verweise gerendert und so ausgeliefert, dass keine Skripte laufen.
+- **Detailseite:** Motive als Raster mit Vorschaubildern über der Dateiliste, auf hellem Schachbrett-Grund (transparente Motive bleiben im Dunkelmodus sichtbar); Klick vergrößert, dort SVG und PNG einzeln herunterladen.
+- **Filter:** „hat SVG“ / „hat PNG“ in der Bibliothek Plotten.
+- **Steckbrief Plotten:** Maße (Spalte `sizes`, beim Plotten „Maße“ benannt), Zubehör (`notions`) und neu **Nutzung / Lizenz** (`usage_license`, auch beim Nähen).
+- **Vordefinierte Kategorien Plotten:** Anlässe · Occasions (Weihnachten · Christmas, Ostern · Easter, Geburtstag · Birthday, Hochzeit · Wedding, Halloween · Halloween, Taufe & Geburt · Baptism & Birth, Schulanfang · Back to School) und Motive · Motifs (Tiere · Animals, Pflanzen & Blumen · Plants & Flowers, Sprüche & Schriftzüge · Quotes & Lettering, Muster & Ornamente · Patterns & Ornaments, Kinder · Kids). Material als **vordefinierte Tags** (bibliotheksübergreifend): Flex & Flock · HTV, Vinyl & Aufkleber · Vinyl & Stickers, Papier & Karten · Paper & Cards, Holz · Wood.
 
 **Release 4: Sticken.** Eine eigene Bibliothek (`embroidery`) als eigenes Release, weil Stickdateien mehr Eigenheiten haben: viele Maschinenformate (z. B. PES, DST, JEF, VP3, EXP, HUS) und oft mehrere Rahmengrößen pro Motiv. Dafür bekommt `pattern_files` dann ein Feld für die Größenvariante (z. B. 10×10 cm, 13×18 cm). Vorschaubilder für Stickformate brauchen eigene Konverter; bis dahin dient ein mitgeliefertes Bild als Cover. Wird vor der Umsetzung eigens geplant.
 
@@ -262,6 +272,14 @@ Entschieden 2026-12-12. Der Login ist **freiwillig**: Ohne Einrichtung läuft di
 - **Login abschalten** (nur die verwaltende Person, mit Rückfrage und Hinweis, dass dann jede Person im Netz die App ohne Passwort öffnen kann): Die App läuft danach als die verwaltende Person. Die anderen Personen bleiben mit Passwort, Status und Einstellungen erhalten und sind wieder da, sobald der Login eingeschaltet wird.
 - Rollen mit eingeschränkten Rechten (z. B. nur ansehen) und getrennte Sammlungen sind nicht geplant.
 
+## Daten exportieren, importieren und sichern (Release 3)
+
+Entschieden 2026-12-12. Zweck: Umzug (z. B. vom Testsystem in die echte Docker-Installation) und Backup. Immer die **ganze Sammlung**; der Import geht nur in eine **leere** Installation (Zusammenführen zweier Sammlungen ist nicht geplant).
+
+- **Format:** eine ZIP-Datei mit der Datenbank (Muster, Kategorien, Tags, Hersteller, Kommentare, Hinweise, Personen, Einstellungen), allen Dateien und Bildern und einer Info-Datei (App-Version, Datum). Ein Export einer älteren Version lässt sich in eine neuere importieren; die App migriert ihn.
+- **Bedienung:** Einstellungen → „Daten“: „Exportieren“ läuft im Hintergrund und zeigt danach einen Download-Link; „Importieren“ nur in einer leeren Installation (ZIP stückweise hochladen, Rückfrage, Import im Hintergrund). Dazu `php artisan collection:export` und `collection:import` für sehr große Sammlungen und Docker-Volumes. Bei aktivem Login nur für die verwaltende Person.
+- **Automatische Sicherung** (abschaltbar, Standard aus): täglich oder wöchentlich, die letzten N bleiben (Vorschlag wöchentlich, 2), abgelegt in `storage/app/backups` (in Docker ein eigenes Volume möglich); ältere löscht die App selbst. Dafür läuft im Container ein Zeitplaner. Hinweis in der Oberfläche: Eine Sicherung auf derselben Platte schützt nicht vor einem Plattendefekt.
+
 ## Gestaltung
 
 Die Oberfläche wirkt wie ein gut sortierter Nähzimmerschrank mit deutlichem Steampunk-Charakter (Release 2, entschieden 2026-12-12): gealtertes Papier, dunkles Holz und viel Messing. **Schauseiten** (Detailseite, Anmeldeseite) zeigen den Steampunk deutlich, **Arbeitsseiten** (Bibliothek mit Filtern, Formulare, Einstellungen, Import, Eingang, Nacharbeiten) zurückhaltend. Bedienbarkeit bei 6 GB Mustern geht immer vor.
@@ -326,6 +344,10 @@ Atelier ist das ruhige, moderne Gegenstück: viel Weiß bzw. Anthrazit, eine Akz
 
 Im Dunkelmodus bleibt die Pflaume der Flächen bewusst so dunkel wie im Hellmodus (Wunsch des Users); nur Linien werden so weit aufgehellt, dass sie 3:1 erreichen. Alle Kombinationen WCAG AA. Text auf Bernstein (Badge „geraten“) hat ein eigenes Token `on-amber` (Atelier: weiß im Hellmodus, Anthrazit im Dunkelmodus). Atelier blendet die Option „Papierstruktur“ in den Einstellungen aus, weil es keine hat.
 
+### Drittes Theme „Garnkorb“ (Release 3)
+
+Entschieden 2026-12-12. Weich und gemütlich, eigene dezente Motive: Farben **Lavendel & Mint** (Akzent-Fläche Lavendel #B8A6E0 mit dunkler Schrift #231C3A, zweite Wollfarbe Mint #A8DCC8; Akzent-Linie hell #7B66B5), Überschriften, Logo und Kacheltitel in **Nunito**, Text in Source Sans 3. Logo ein **Wollknäuel**, Trennlinie eine **Maschenreihe** (kleine „V“) statt der Steppnaht, stark gerundete Ecken und Knöpfe, weicher Schatten, leichte **Strickstruktur** im Hintergrund (abschaltbar wie die Papierstruktur). Im Dunkelmodus behalten die Pastellflächen ihre helle Farbe mit dunkler Schrift (wie bei Atelier gewünscht). Alle Kombinationen WCAG AA.
+
 ### Bedienung bleibt vorn
 
 - Kachelgröße einstellbar, zusätzlich eine kompakte Listenansicht für große Sammlungen
@@ -363,9 +385,9 @@ Release 1 besteht aus den Phasen 1–5; jede Phase endet mit lauffähiger App un
    - Design-Update: etwas mehr Steampunk (Details werden bei der Umsetzung geklärt)
    - Ein alternatives Theme „Atelier“ (ruhig und modern, eine Akzentfarbe), in den Einstellungen wählbar (hell und dunkel)
 7. **Release 3: Plotten**
-   - Bibliothek Plotten mit Plotterdateien (SVG, DXF, PNG, Silhouette), Dateiformat als Eigenschaft und Vorschaubildern (siehe Datenmodell, „Release 3: Plotten“)
-   - Datenexport und -import der ganzen Sammlung, z. B. um von einer Test-Installation in die echte umzuziehen
-   - Weiteres Theme „Garnkorb“ (weich, Pastell- und Wollfarben)
+   - Bibliothek Plotten für Cricut-Dateien (SVG, PNG), Pakete mit Motiven, Vorschaubilder (siehe Datenmodell, „Release 3: Plotten“)
+   - Datenexport und -import der ganzen Sammlung, automatische Sicherung (siehe „Daten exportieren, importieren und sichern“)
+   - Weiteres Theme „Garnkorb“ (Lavendel & Mint, siehe Gestaltung)
 8. **Release 4: Sticken**
    - Bibliothek Sticken mit Maschinenformaten, Rahmengrößen und eigenen Vorschaubildern (siehe Datenmodell, „Release 4: Sticken“); wird vor der Umsetzung eigens geplant
 9. **Später vielleicht**

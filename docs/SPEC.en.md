@@ -96,7 +96,17 @@ On first start a seeder creates a base structure (three audiences plus Bags & Ho
 
 Fields that do not fit the library are hidden in the UI; their content stays stored when the library changes (like format and layers). Only status and difficulty are filterable; sizes are deliberately free text (too many size systems). Metadata suggestions from the PDF text are not part of release 2 (`.scratch/later/`).
 
-**Release 3: plotting.** One more library (`plotting`). Plotter files are mostly not PDFs but vector or image files: SVG, DXF, PNG or Silhouette files (`.studio3`), often several formats of the same design. For that `pattern_files` gets a field for the file format; thumbnails come from SVG and PNG directly.
+**Release 3: plotting** (decided 2026-12-12). One more library (`plotting`, icon cutting blade) for plotter files, designed for Cricut:
+
+- **Formats:** SVG and PNG as motifs, PDF as instructions. Further formats (DXF, Silhouette) only when needed; storage and upload stay open anyway.
+- **A bundle is one pattern:** a purchased set (e.g. twelve Christmas motifs) is one pattern with many files. Files with the same name and a different extension (`star.svg`, `star.png`) form **one motif** with several formats. In plotting the full-text search also covers the motif filenames.
+- **File properties:** `content_type` gets the value `motif`, only in plotting; there it only has motif and instructions. The **file format** (SVG, PNG, PDF) comes from the extension and shows as a badge, no field of its own. Paper format and layers are hidden.
+- **PNG or image:** in the "Files" area a PNG is a motif. In folder import and inbox a PNG becomes an image or cover if its filename contains an image keyword (e.g. mockup, preview, vorschau, cover, beispiel; list in config/import.php), otherwise a motif; switchable in the preview. JPG is always an image. A pattern can have several images.
+- **Tile image:** cover, else a mockup image, else a thumbnail of the first motif. Thumbnails from SVG and PNG via the queue (Imagick); SVG is rendered without fetching external references and served so that no scripts run.
+- **Detail page:** motifs as a grid of thumbnails above the file list, on a light checkerboard (transparent motifs stay visible in dark mode); click enlarges, download SVG and PNG individually there.
+- **Filter:** "has SVG" / "has PNG" in the plotting library.
+- **Fact sheet plotting:** dimensions (column `sizes`, labelled "Maße" in plotting), notions (`notions`) and new **usage / licence** (`usage_license`, also for sewing).
+- **Predefined plotting categories:** Anlässe · Occasions (Weihnachten · Christmas, Ostern · Easter, Geburtstag · Birthday, Hochzeit · Wedding, Halloween · Halloween, Taufe & Geburt · Baptism & Birth, Schulanfang · Back to School) and Motive · Motifs (Tiere · Animals, Pflanzen & Blumen · Plants & Flowers, Sprüche & Schriftzüge · Quotes & Lettering, Muster & Ornamente · Patterns & Ornaments, Kinder · Kids). Material as **predefined tags** (across libraries): Flex & Flock · HTV, Vinyl & Aufkleber · Vinyl & Stickers, Papier & Karten · Paper & Cards, Holz · Wood.
 
 **Release 4: embroidery.** A library of its own (`embroidery`) as a release of its own, because embroidery files have more peculiarities: many machine formats (e.g. PES, DST, JEF, VP3, EXP, HUS) and often several hoop sizes per design. For that `pattern_files` will get a field for the size variant (e.g. 10×10 cm, 13×18 cm). Thumbnails for embroidery formats need their own converters; until then a bundled image serves as cover. Planned separately before implementing.
 
@@ -262,6 +272,14 @@ Decided 2026-12-12. The login is **optional**: without setup the app runs as bef
 - **Switching the login off** (managing person only, with confirmation and a note that anyone on the network can then open the app without a password): the app then runs as the managing person. The other people are kept with password, status and settings and are back as soon as the login is switched on again.
 - Roles with restricted rights (e.g. view only) and separate collections are not planned.
 
+## Exporting, importing and backing up data (release 3)
+
+Decided 2026-12-12. Purpose: moving (e.g. from a test system to the real Docker installation) and backup. Always the **whole collection**; import only into an **empty** installation (merging two collections is not planned).
+
+- **Format:** one ZIP file with the database (patterns, categories, tags, manufacturers, comments, hints, people, settings), all files and images and an info file (app version, date). An export from an older version can be imported into a newer one; the app migrates it.
+- **Use:** Settings → "Data": "Export" runs in the background and then shows a download link; "Import" only in an empty installation (upload the ZIP in chunks, confirmation, import in the background). Plus `php artisan collection:export` and `collection:import` for very large collections and Docker volumes. While the login is on, only for the managing person.
+- **Automatic backup** (optional, off by default): daily or weekly, the last N are kept (suggestion weekly, 2), stored in `storage/app/backups` (its own volume in Docker if wanted); the app deletes older ones itself. A scheduler runs in the container for this. Note in the UI: a backup on the same disk does not protect against a disk failure.
+
 ## Design
 
 The interface feels like a well-organised sewing-room cabinet with a clear steampunk character (release 2, decided 2026-12-12): aged paper, dark wood and plenty of brass. **Showcase pages** (detail page, sign-in page) show the steampunk clearly, **work pages** (library with filters, forms, settings, import, inbox, Nacharbeiten) with restraint. Usability with 6 GB of patterns always comes first.
@@ -326,6 +344,10 @@ Atelier is the calm, modern counterpart: lots of white or anthracite, one accent
 
 In dark mode the plum of fills deliberately stays as dark as in light mode (the user's wish); only lines are lightened enough to reach 3:1. All combinations WCAG AA. Text on amber (the "guessed" badge) has its own token `on-amber` (Atelier: white in light mode, anthracite in dark mode). Atelier hides the "paper texture" option in the settings, because it has none.
 
+### Third theme "Garnkorb" (release 3)
+
+Decided 2026-12-12. Soft and cosy, with its own subtle motifs: colours **lavender & mint** (accent fill lavender #B8A6E0 with dark text #231C3A, second wool colour mint #A8DCC8; accent line in light mode #7B66B5), headings, logo and tile titles in **Nunito**, text in Source Sans 3. Logo a **ball of yarn**, divider a **row of stitches** (small "V"s) instead of the stitch line, strongly rounded corners and buttons, soft shadow, light **knit texture** in the background (switchable like the paper texture). In dark mode the pastel fills keep their light colour with dark text (as wished for Atelier). All combinations WCAG AA.
+
 ### Usability comes first
 
 - Adjustable tile size, plus a compact list view for large collections
@@ -363,9 +385,9 @@ Release 1 consists of phases 1–5; every phase ends with a running app and gree
    - Design update: a bit more steampunk (details settled when implementing)
    - An alternative theme "Atelier" (calm and modern, one accent colour), selectable in the settings (light and dark)
 7. **Release 3: plotting**
-   - Plotting library with plotter files (SVG, DXF, PNG, Silhouette), file format as a property and thumbnails (see data model, "Release 3: plotting")
-   - Data export and import of the whole collection, e.g. to move from a test installation to the real one
-   - Another theme "Garnkorb" (soft, pastel and wool colours)
+   - Plotting library for Cricut files (SVG, PNG), bundles with motifs, thumbnails (see data model, "Release 3: plotting")
+   - Data export and import of the whole collection, automatic backup (see "Exporting, importing and backing up data")
+   - Another theme "Garnkorb" (lavender & mint, see Design)
 8. **Release 4: embroidery**
    - Embroidery library with machine formats, hoop sizes and its own thumbnails (see data model, "Release 4: embroidery"); planned separately before implementing
 9. **Maybe later**
