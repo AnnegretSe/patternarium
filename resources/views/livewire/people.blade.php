@@ -8,7 +8,10 @@
         <p role="status" class="mt-6 rounded-md border-l-4 border-patina bg-surface px-4 py-3">{{ session('status') }}</p>
     @endif
 
-    @if (! $loginEnabled)
+    @if (! $loginEnabled && $loginWasEnabled)
+        {{-- Ticket 13: switch the login on again --}}
+        <x-people.reenable-login :manager="$current" />
+    @elseif (! $loginEnabled)
         {{-- Ticket 09: switch the login on --}}
         <section class="seam mt-6 rounded-md border-2 bg-surface p-6" data-enable-login>
             <h2 class="text-xl">{{ __('people.enable.title') }}</h2>
@@ -60,5 +63,9 @@
                 @endforeach
             </ul>
         </section>
+
+        @if ($current->is_manager)
+            <x-people.disable-login />
+        @endif
     @endif
 </div>

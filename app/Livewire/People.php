@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Livewire\Concerns\SwitchesLoginOff;
 use App\Models\User;
 use App\Support\CurrentUser;
 use App\Support\Login;
@@ -17,6 +18,8 @@ use Livewire\Component;
  */
 class People extends Component
 {
+    use SwitchesLoginOff;
+
     public string $name = '';
 
     public string $password = '';
@@ -26,7 +29,8 @@ class People extends Component
     /** The default person gets a name and password; this switches the login on. */
     public function enable(): void
     {
-        if (Login::enabled()) {
+        // Ticket 13: after switching off, the managing person keeps their password and uses reenable().
+        if (Login::enabled() || Login::wasEnabledBefore()) {
             return;
         }
 
@@ -62,6 +66,7 @@ class People extends Component
 
         return view('livewire.people', [
             'loginEnabled' => $enabled,
+            'loginWasEnabled' => Login::wasEnabledBefore(),
             'people' => $enabled ? User::query()->orderBy('name')->get() : collect(),
             'current' => CurrentUser::get(),
         ])->title(__('people.title'));
