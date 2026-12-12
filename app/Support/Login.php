@@ -35,6 +35,9 @@ final class Login
                 'is_manager' => true,
             ])->save();
 
+            // Ticket 12: the managing person keeps this browser's settings.
+            Preferences::adoptBrowser($manager);
+
             self::store(true);
         });
     }

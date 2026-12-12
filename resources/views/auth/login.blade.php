@@ -1,5 +1,5 @@
 {{-- Sign-in like Jellyfin (release 2, SPEC: Login und Personen): pick your tile, then the password. --}}
-@php($theme = \App\Enums\Theme::fromCookie(request()->cookie(\App\Enums\Theme::COOKIE)))
+@php($theme = \App\Enums\Theme::fromCookie(\App\Support\Preferences::get(\App\Enums\Theme::COOKIE)))
 @php($preselected = old('user_id', $people->count() === 1 ? $people->first()->id : null))
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="{{ $theme->value }}" data-texture="{{ \App\Support\PaperTexture::enabled() ? 'on' : 'off' }}">

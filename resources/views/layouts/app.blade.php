@@ -1,5 +1,5 @@
 @props(['title' => null])
-@php($theme = \App\Enums\Theme::fromCookie(request()->cookie(\App\Enums\Theme::COOKIE)))
+@php($theme = \App\Enums\Theme::fromCookie(\App\Support\Preferences::get(\App\Enums\Theme::COOKIE)))
 <!DOCTYPE html>
 <html lang="{{ str_replace('_', '-', app()->getLocale()) }}" data-theme="{{ $theme->value }}" data-texture="{{ \App\Support\PaperTexture::enabled() ? 'on' : 'off' }}">
 <head>

@@ -17,12 +17,12 @@ use App\Models\Manufacturer;
 use App\Models\Pattern;
 use App\Models\Tag;
 use App\Support\MetadataFilter;
+use App\Support\Preferences;
 use App\Support\SearchText;
 use App\Support\SelectedLibrary;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Livewire\Attributes\Url;
@@ -32,7 +32,7 @@ use Livewire\Component;
  * The grid with sidebar, search and filters. Every filter lives in the URL, so a filtered
  * view can be bookmarked; invalid values are ignored instead of showing nothing.
  *
- * Tile size and grid/list view are remembered per browser (cookies). Patterns can be
+ * Tile size and grid/list view are remembered per person or browser (Preferences). Patterns can be
  * selected (checkbox, Ctrl+click, Space) and then given a category, a tag or a
  * manufacturer in one go; there is deliberately no bulk delete.
  */
@@ -108,8 +108,8 @@ class Library extends Component
 
     public function mount(): void
     {
-        $this->view = LibraryView::fromCookie(request()->cookie(LibraryView::COOKIE))->value;
-        $this->tileSize = TileSize::fromCookie(request()->cookie(TileSize::COOKIE))->value;
+        $this->view = LibraryView::fromCookie(Preferences::get(LibraryView::COOKIE))->value;
+        $this->tileSize = TileSize::fromCookie(Preferences::get(TileSize::COOKIE))->value;
 
         // "?search=1" comes from the magnifier in the header; an active search stays visible.
         $fromMagnifier = request()->query('search') === '1';
@@ -120,13 +120,13 @@ class Library extends Component
     public function updatedView(): void
     {
         $this->view = LibraryView::fromCookie($this->view)->value;
-        Cookie::queue(LibraryView::COOKIE, $this->view, SelectedLibrary::COOKIE_MINUTES);
+        Preferences::put(LibraryView::COOKIE, $this->view);
     }
 
     public function updatedTileSize(): void
     {
         $this->tileSize = TileSize::fromCookie($this->tileSize)->value;
-        Cookie::queue(TileSize::COOKIE, $this->tileSize, SelectedLibrary::COOKIE_MINUTES);
+        Preferences::put(TileSize::COOKIE, $this->tileSize);
     }
 
     public function clearSelection(): void
