@@ -2,6 +2,7 @@
 
 namespace App\Support;
 
+use App\Enums\DesignStyle;
 use App\Enums\LibraryView;
 use App\Enums\Theme;
 use App\Enums\TileSize;
@@ -75,6 +76,7 @@ final class Preferences
         return [
             Language::COOKIE => fn (string $value) => in_array($value, Language::SUPPORTED, true),
             Theme::COOKIE => fn (string $value) => Theme::tryFrom($value) !== null,
+            DesignStyle::COOKIE => fn (string $value) => DesignStyle::tryFrom($value) !== null,
             PaperTexture::COOKIE => fn (string $value) => in_array($value, ['on', 'off'], true),
             SelectedLibrary::COOKIE => fn (string $value) => in_array($value, SelectedLibrary::choices(), true),
             LibraryView::COOKIE => fn (string $value) => LibraryView::tryFrom($value) !== null,

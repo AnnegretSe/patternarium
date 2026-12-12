@@ -1,8 +1,8 @@
 @props(['manager'])
 
 {{-- Ticket 13: the login was on before; the managing person confirms with their password. --}}
-<section class="seam mt-6 rounded-md border-2 bg-surface p-6" data-reenable-login>
-    <h2 class="text-xl">{{ __('login_switch.reenable.title') }}</h2>
+<section class="rivets seam mt-6 rounded-md border-2 bg-surface p-6" data-reenable-login>
+    <h2 class="label-plate text-xl">{{ __('login_switch.reenable.title') }}</h2>
     <p class="mt-2">{{ __('login_switch.reenable.intro') }}</p>
 
     <form wire:submit="reenable" class="mt-4 space-y-4">

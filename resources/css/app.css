@@ -1,8 +1,7 @@
 @import 'tailwindcss';
 
 /* Fonts, bundled locally via @fontsource (never a CDN). Latin subset covers German. */
-@import '@fontsource/libre-baskerville/latin-400.css';
-@import '@fontsource/libre-baskerville/latin-700.css';
+@import '@fontsource/im-fell-english-sc/latin-400.css';
 @import '@fontsource/source-sans-3/latin-400.css';
 @import '@fontsource/source-sans-3/latin-400-italic.css';
 @import '@fontsource/source-sans-3/latin-600.css';
@@ -13,49 +12,116 @@
 @source '../../storage/framework/views/*.php';
 
 /*
- * Theme tokens (docs/SPEC.md, section Gestaltung).
+ * Theme tokens (docs/SPEC.md, section Gestaltung; release 2 steampunk palette).
  * Raw values live in --theme-*; Tailwind utilities (bg-bg, text-ink, border-brass, …)
  * point at them, so the whole theme can be swapped by redefining the variables.
  * data-theme on <html>: "light" / "dark" fix the mode, "system" follows prefers-color-scheme.
  */
 :root {
     color-scheme: light;
-    --theme-bg: #f4eee3;
-    --theme-surface: #fbf8f2;
-    --theme-ink: #2b2420;
-    --theme-brass: #b08d57;
-    --theme-on-brass: #2b2420;
-    --theme-copper: #b5653b;
-    --theme-patina: #3f6b60;
-    --theme-amber: #c98a1e;
-    --theme-oxblood: #8c2f2b;
+    --theme-bg: #ece0c8;
+    --theme-surface: #f8f0df;
+    --theme-ink: #2a1d14;
+    --theme-brass: #a87b33;
+    --theme-brass-hi: #e6c27a;
+    --theme-brass-lo: #6e4e1d;
+    --theme-on-brass: #1f150e;
+    --theme-on-amber: #1f150e;
+    --theme-copper: #a4532a;
+    --theme-patina: #2f5d52;
+    --theme-amber: #b8801a;
+    --theme-oxblood: #842a24;
 }
 
 :root[data-theme='dark'] {
     color-scheme: dark;
-    --theme-bg: #2a211b;
-    --theme-surface: #3a2e26;
-    --theme-ink: #ede4d6;
-    --theme-brass: #c9a56a;
-    --theme-on-brass: #2a211b;
-    --theme-copper: #d07a4c;
-    --theme-patina: #7fb0a3;
+    --theme-bg: #1b130e;
+    --theme-surface: #2b1f17;
+    --theme-ink: #f0e4cf;
+    --theme-brass: #d2a24c;
+    --theme-brass-hi: #f3d28b;
+    --theme-brass-lo: #8d6527;
+    --theme-on-brass: #1b130e;
+    --theme-on-amber: #1b130e;
+    --theme-copper: #df8352;
+    --theme-patina: #86bba9;
     --theme-amber: #e0a84a;
-    --theme-oxblood: #e3827a;
+    --theme-oxblood: #ea8a80;
 }
 
 @media (prefers-color-scheme: dark) {
     :root[data-theme='system'] {
         color-scheme: dark;
-        --theme-bg: #2a211b;
-        --theme-surface: #3a2e26;
-        --theme-ink: #ede4d6;
-        --theme-brass: #c9a56a;
-        --theme-on-brass: #2a211b;
-        --theme-copper: #d07a4c;
-        --theme-patina: #7fb0a3;
+            --theme-bg: #1b130e;
+            --theme-surface: #2b1f17;
+            --theme-ink: #f0e4cf;
+            --theme-brass: #d2a24c;
+            --theme-brass-hi: #f3d28b;
+            --theme-brass-lo: #8d6527;
+            --theme-on-brass: #1b130e;
+            --theme-on-amber: #1b130e;
+            --theme-copper: #df8352;
+            --theme-patina: #86bba9;
+            --theme-amber: #e0a84a;
+            --theme-oxblood: #ea8a80;
+    }
+}
+
+/*
+ * Theme "Atelier" (release 2, ticket 03; SPEC: Gestaltung, "Zweites Theme Atelier"):
+ * calm and modern, white or anthracite with one accent, plum. data-style on <html> picks it,
+ * independently of the colour mode. The tokens keep their steampunk names:
+ * brass = accent fill (white text), copper = accent line (borders, spools, logo),
+ * patina = accent text. In dark mode the fills keep the light-mode plum (the user's wish);
+ * accent text falls back to the text colour and lines use a lighter plum that reaches 3:1.
+ * No sheen: brass-hi and brass-lo equal brass.
+ */
+:root[data-style='atelier'] {
+    --theme-bg: #f6f6f3;
+    --theme-surface: #ffffff;
+    --theme-ink: #1f2328;
+    --theme-brass: #6b3a5e;
+    --theme-brass-hi: #6b3a5e;
+    --theme-brass-lo: #6b3a5e;
+    --theme-on-brass: #ffffff;
+    --theme-copper: #6b3a5e;
+    --theme-patina: #6b3a5e;
+    --theme-amber: #9e6400;
+    --theme-on-amber: #ffffff;
+    --theme-oxblood: #b3261e;
+}
+
+:root[data-style='atelier'][data-theme='dark'] {
+    color-scheme: dark;
+    --theme-bg: #1b1d20;
+    --theme-surface: #25282c;
+    --theme-ink: #ececea;
+    --theme-brass: #6b3a5e;
+    --theme-brass-hi: #6b3a5e;
+    --theme-brass-lo: #6b3a5e;
+    --theme-on-brass: #ffffff;
+    --theme-copper: #9a5f88;
+    --theme-patina: #ececea;
+    --theme-amber: #e0a84a;
+    --theme-on-amber: #1b1d20;
+    --theme-oxblood: #f2867c;
+}
+
+@media (prefers-color-scheme: dark) {
+    :root[data-style='atelier'][data-theme='system'] {
+        color-scheme: dark;
+        --theme-bg: #1b1d20;
+        --theme-surface: #25282c;
+        --theme-ink: #ececea;
+        --theme-brass: #6b3a5e;
+        --theme-brass-hi: #6b3a5e;
+        --theme-brass-lo: #6b3a5e;
+        --theme-on-brass: #ffffff;
+        --theme-copper: #9a5f88;
+        --theme-patina: #ececea;
         --theme-amber: #e0a84a;
-        --theme-oxblood: #e3827a;
+        --theme-on-amber: #1b1d20;
+        --theme-oxblood: #f2867c;
     }
 }
 
@@ -65,7 +131,10 @@
     --color-surface: var(--theme-surface);
     --color-ink: var(--theme-ink);
     --color-brass: var(--theme-brass);
+    --color-brass-hi: var(--theme-brass-hi);
+    --color-brass-lo: var(--theme-brass-lo);
     --color-on-brass: var(--theme-on-brass);
+    --color-on-amber: var(--theme-on-amber);
     --color-copper: var(--theme-copper);
     --color-patina: var(--theme-patina);
     --color-amber: var(--theme-amber);
@@ -74,7 +143,7 @@
     --color-current: currentColor;
 
     --font-*: initial;
-    --font-serif: 'Libre Baskerville', ui-serif, Georgia, serif;
+    --font-serif: 'IM Fell English SC', ui-serif, Georgia, serif;
     --font-sans: 'Source Sans 3', ui-sans-serif, system-ui, sans-serif;
     --font-mono: 'IBM Plex Mono', ui-monospace, monospace;
 }
@@ -88,6 +157,25 @@
     h2,
     h3 {
         @apply font-serif;
+    }
+
+    /* IM Fell English SC has a single weight: no faux bold, a little air between letters. */
+    .font-serif,
+    h1,
+    h2,
+    h3 {
+        font-weight: 400 !important;
+        letter-spacing: 0.02em;
+    }
+
+    /* Atelier: the plain sans for headings, logo and tile titles too (ticket 03). */
+    [data-style='atelier'] .font-serif,
+    [data-style='atelier'] h1,
+    [data-style='atelier'] h2,
+    [data-style='atelier'] h3 {
+        font-family: var(--font-sans);
+        font-weight: 600 !important;
+        letter-spacing: -0.01em;
     }
 
     :focus-visible {
@@ -114,6 +202,11 @@
             repeating-linear-gradient(0deg, color-mix(in srgb, var(--theme-ink) 3%, transparent) 0 1px, transparent 1px 3px),
             repeating-linear-gradient(90deg, color-mix(in srgb, var(--theme-ink) 2.5%, transparent) 0 1px, transparent 1px 4px);
     }
+
+    /* Atelier has no paper texture (ticket 03). */
+    html[data-style='atelier'] {
+        background-image: none;
+    }
 }
 
 @layer components {
@@ -121,6 +214,176 @@
     .seam {
         border-style: dashed;
         border-color: color-mix(in srgb, var(--theme-ink) 30%, transparent);
+    }
+}
+
+/*
+ * Steampunk decoration (release 2, ticket 02; SPEC: Gestaltung, Motive).
+ * Everything sits under [data-style='steampunk'] on <html>, so another theme
+ * (ticket 03, "Atelier") switches it off by setting a different data-style.
+ * Work pages use rivets, label plates and gear dividers; showcase pages (detail, sign-in)
+ * use brass frames. Ornaments are pure CSS or aria-hidden SVGs.
+ */
+@layer components {
+    /* Metallic sheen on every brass surface: buttons, "+", active switch, badges, tile corner.
+       The gradient only lightens the brass, so on-brass text keeps its contrast. */
+    [data-style='steampunk'] .bg-brass {
+        background-image: linear-gradient(color-mix(in srgb, var(--theme-brass-hi) 55%, var(--theme-brass)), var(--theme-brass) 60%);
+        box-shadow:
+            inset 0 1px 0 rgb(255 255 255 / 0.3),
+            inset 0 -1px 0 var(--theme-brass-lo);
+    }
+
+    /* Header: a stitch line below it; in the steampunk style a brass rail with rivets. */
+    .brass-rail {
+        border-bottom: 2px dashed color-mix(in srgb, var(--theme-ink) 30%, transparent);
+    }
+
+    [data-style='steampunk'] .brass-rail {
+        position: relative;
+        border-bottom: 0;
+    }
+
+    [data-style='steampunk'] .brass-rail::after {
+        content: '';
+        position: absolute;
+        inset-inline: 0;
+        bottom: -6px;
+        height: 6px;
+        pointer-events: none;
+        background:
+            radial-gradient(circle at 50% 50%, var(--theme-brass-hi) 0 1.2px, var(--theme-brass-lo) 1.6px 2.2px, transparent 2.6px) 0 0 / 40px 6px repeat-x,
+            linear-gradient(var(--theme-brass-hi), var(--theme-brass) 45%, var(--theme-brass-lo));
+    }
+
+    /* Work pages: a rivet in every corner of a panel. */
+    [data-style='steampunk'] .rivets {
+        position: relative;
+    }
+
+    [data-style='steampunk'] .rivets::before {
+        --rivet: radial-gradient(circle, var(--theme-brass-hi) 0 1.3px, var(--theme-brass) 1.8px 2.6px, var(--theme-brass-lo) 3px 3.4px, transparent 3.8px);
+        content: '';
+        position: absolute;
+        inset: 7px;
+        pointer-events: none;
+        background:
+            var(--rivet) top left / 8px 8px no-repeat,
+            var(--rivet) top right / 8px 8px no-repeat,
+            var(--rivet) bottom left / 8px 8px no-repeat,
+            var(--rivet) bottom right / 8px 8px no-repeat;
+    }
+
+    /* Work pages: section headings like the label plate of a drawer. */
+    [data-style='steampunk'] .label-plate {
+        display: inline-block;
+        padding: 0.1rem 0.9rem;
+        border-radius: 0.25rem;
+        border: 1.5px solid var(--theme-brass);
+        box-shadow:
+            inset 0 0 0 2px var(--theme-surface),
+            inset 0 0 0 3px color-mix(in srgb, var(--theme-brass) 60%, transparent);
+    }
+
+    /* Tiles: a rivet on the brass corner. */
+    [data-style='steampunk'] .tile-corner::after {
+        content: '';
+        position: absolute;
+        top: 3px;
+        right: 3px;
+        width: 5px;
+        height: 5px;
+        border-radius: 999px;
+        background: var(--theme-brass-hi);
+        box-shadow: 0 0 0 1px var(--theme-brass-lo);
+    }
+
+    /* Showcase pages: a brass picture frame (cover, person tiles). */
+    [data-style='steampunk'] .frame-brass {
+        border: 6px solid transparent;
+        border-radius: 2px;
+        background:
+            linear-gradient(var(--theme-surface), var(--theme-surface)) padding-box,
+            linear-gradient(135deg, var(--theme-brass-hi), var(--theme-brass) 40%, var(--theme-brass-lo) 70%, var(--theme-brass)) border-box;
+        box-shadow: 0 2px 4px rgb(0 0 0 / 0.3);
+    }
+
+    /* Showcase pages: panels with a double brass frame; a plain stitch line otherwise. */
+    .frame-double {
+        border: 2px dashed color-mix(in srgb, var(--theme-ink) 30%, transparent);
+    }
+
+    [data-style='steampunk'] .frame-double {
+        border: 0;
+        border-radius: 3px;
+        box-shadow:
+            0 0 0 2px var(--theme-brass),
+            0 0 0 5px var(--theme-surface),
+            0 0 0 6px color-mix(in srgb, var(--theme-brass) 70%, transparent),
+            0 3px 8px rgb(0 0 0 / 0.25);
+    }
+
+    [data-style='steampunk'] .frame-double > h2 {
+        border-bottom: 1px solid color-mix(in srgb, var(--theme-brass) 70%, transparent);
+        padding-bottom: 0.2rem;
+    }
+
+    /* Gear ornament in the middle of a stitch-line divider. Hidden outside the steampunk style. */
+    .ornament-divider {
+        display: none;
+    }
+
+    [data-style='steampunk'] .ornament-divider {
+        display: flex;
+        align-items: center;
+        gap: 0.75rem;
+        color: var(--theme-brass);
+    }
+
+    [data-style='steampunk'] .ornament-divider::before,
+    [data-style='steampunk'] .ornament-divider::after {
+        content: '';
+        flex: 1;
+        border-top: 2px dashed color-mix(in srgb, var(--theme-ink) 30%, transparent);
+    }
+
+    /* Atelier (ticket 03): flat, fine solid lines instead of stitch lines and brass frames;
+       tiles without the brass corner. */
+    [data-style='atelier'] .seam {
+        border-style: solid;
+        border-color: color-mix(in srgb, var(--theme-ink) 15%, transparent);
+    }
+
+    [data-style='atelier'] .brass-rail,
+    [data-style='atelier'] .frame-double {
+        border: 0;
+        box-shadow: 0 0 0 1px color-mix(in srgb, var(--theme-ink) 15%, transparent);
+    }
+
+    [data-style='atelier'] .brass-rail {
+        box-shadow: 0 1px 0 color-mix(in srgb, var(--theme-ink) 15%, transparent);
+    }
+
+    [data-style='atelier'] .tile-corner {
+        display: none;
+    }
+
+    /* The thread spool next to the logo; only in the atelier style. */
+    .logo-spool {
+        display: none;
+    }
+
+    [data-style='atelier'] .logo-spool {
+        display: block;
+    }
+
+    /* The sewing machine next to the logo; only in the steampunk style. */
+    .logo-machine {
+        display: none;
+    }
+
+    [data-style='steampunk'] .logo-machine {
+        display: block;
     }
 }
 

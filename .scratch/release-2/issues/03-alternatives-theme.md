@@ -1,28 +1,40 @@
 # 03: Alternatives Theme „Atelier“, in den Einstellungen wählbar
 
-**What to build:** Neben dem Standard-Look (Nähzimmerschrank mit Steampunk, siehe 02) gibt es ein zweites Theme, das man in den Einstellungen auswählt. Hell und dunkel gibt es für jedes Theme; die Wahl wird wie der Farbmodus im Browser gemerkt.
+**What to build:** Neben Steampunk gibt es ein zweites Theme „Atelier“: ruhig und modern, viel Weiß bzw. Anthrazit, Akzentfarbe Pflaume, schlichte Sans, keine Verzierungen. Ich wähle es in den Einstellungen unabhängig vom Farbmodus (SPEC: Gestaltung, „Zweites Theme Atelier“).
 
-**Blocked by:** 02 (Design-Update), damit beide Themes auf demselben Token-Satz aufbauen
+**Blocked by:** 02 (Steampunk-Design; Atelier schaltet dessen Verzierungen über `data-style` ab)
 
-**Status:** needs-info
+**Status:** done
 
-- [ ] Mit dem User klären, wie weit „Atelier“ geht (nur Farben oder auch Schriften und Motive), Akzentfarbe
-- [ ] Theme-Wahl in den Einstellungen, getrennt vom Farbmodus (System / hell / dunkel); gemerkt per Cookie wie `theme`
-- [ ] Umsetzung nur über Theme-Tokens (eigenes Attribut auf `<html>`, z. B. `data-style`, neben `data-theme` für hell/dunkel); Schriften lokal über @fontsource
-- [ ] Beide Themes hell und dunkel mit WCAG AA (Kontrast-Test deckt alle Kombinationen ab)
-- [ ] SPEC (DE + EN), Abschnitt „Gestaltung“, und Sprachdateien (DE + EN)
+Vorlage: Wegwerf-Prototyp `/tmp/claude-1000/s/749272663202/scratchpad/proto/atelier.html`, Variante „Pflaume wie hell“ mit Logo „Garnrolle“ (nur lokal, nicht im Repo).
 
-## Proposals (by Claude, 2026-12-08)
-
-1. **Blaupause:** technische Zeichnung, tiefblaues Papier, weiße Linien und Raster, Mono-Schrift für Beschriftungen. Passt zum Konstruieren von Schnitten.
-2. **Schneidematte:** dunkelgrüne Schneidematte mit Zentimeter-Raster, gelbe und weiße Linien, Schneiderkreide-Akzente. Kräftig und gut lesbar.
-3. **Atelier:** ruhig und modern, viel Weiß bzw. Anthrazit, eine Akzentfarbe (z. B. Petrol), schlichte Sans. Das sachliche Gegenstück zum Steampunk, gut für große Sammlungen.
-4. **Garnkorb:** weich und warm, Pastell- und Wollfarben, runde Formen, Strick- und Häkelmotive.
+- [x] Einstellung „Design“ (`steampunk` | `atelier`, Standard `steampunk`) als Enum, gespeichert über die Preferences-Schnittstelle aus Ticket 12 (pro Person bzw. Cookie); setzt `data-style` auf `<html>` (App-Layout und Anmeldeseite)
+- [x] Einstellungsseite: Auswahl „Design“ neben dem Farbmodus; Wechsel ohne Neuladen wie beim Farbmodus
+- [x] Atelier-Tokens für hell, dunkel und `system` laut SPEC-Tabelle auf die bestehenden Tokens abbilden (z. B. `brass` → Akzent-Fläche, `on-brass` → Weiß, `patina` → Akzent-Text, `copper`/Linien → Akzent-Linie, `brass-hi`/`brass-lo` → ohne Glanz)
+- [x] Überschriften, Logo und Kacheltitel in Source Sans 3 (fett); IM Fell nur im Steampunk-Theme
+- [x] Logo-Symbol: Garnrolle als einfarbige Linienzeichnung statt der Nähmaschine
+- [x] Alle Verzierungen aus: Nieten, Rahmen, Metallglanz, Schubladenschilder, Ornamente, Messingschiene, Papierstruktur. Kacheln und Panels flach mit feinen Linien.
+- [x] Bedeutungstragende Icons bleiben (Bibliotheken, Status, Stecknadel, Garnrollen)
+- [x] Beide Themes hell und dunkel mit WCAG AA; Kontrast-Test deckt alle vier Kombinationen ab
+- [x] Bezeichnungen in lang/de und lang/en
+- [x] Tests (Einstellung speichern pro Person und im Cookie, `data-style` gesetzt, Kontrast Atelier hell/dunkel, keine Verzierungs-Klassen aktiv)
 
 ## Comments
 
-**2026-12-08:** Wish of the user: "für Release 2 ein alternatives Theme, welches man in den Optionen auswählen kann, ich nehme gerne Vorschläge an."
+**2026-12-08:** Wish of the user: "für Release 2 ein alternatives Theme, welches man in den Optionen auswählen kann". The user chose "Atelier"; "Garnkorb" is planned for release 3.
 
-Today `data-theme` on `<html>` holds the colour mode (system/light/dark, App\Enums\Theme, cookie `theme`); a second theme needs its own attribute so the two choices combine.
+**2026-12-12 (interview A1–A3 with prototype):**
+- **Scope:** the full counterpart (no decoration at all), not just a different palette.
+- **Accent colour:** plum. The user found a light green accent in dark mode unpleasant to look at. So fills keep the light-mode plum in dark mode, text uses the normal text colour, and lines use a slightly lighter plum (#9A5F88) to reach 3:1.
+- **Logo symbol:** a thread spool.
+- **Theme choice:** independent of the colour mode. It is stored per person while the login is on, otherwise in the browser.
 
-**2026-12-08 (decision):** The user chose **Atelier** for release 2. **Garnkorb** is planned as a further theme for release 3 (.scratch/release-3/issues/02-theme-garnkorb.md).
+**2026-12-12 (implemented):**
+- `App\Enums\DesignStyle` (`steampunk`, `atelier`; cookie `style`, unencrypted like `theme`) is read and written through `Preferences`, so it is stored per person while the login is on. Switching the login on adopts it like the other cookies.
+- `data-style` is set in the app layout and on the sign-in page; the settings switch it without reloading (event `style-changed`).
+- The atelier tokens override the steampunk ones in `:root[data-style='atelier']` (light, dark, system dark). The token names stay: `brass` is the accent fill, `copper` the accent line and `patina` the accent text. In dark mode `patina` equals the text colour.
+- Fonts: Source Sans 3 semibold for headings, logo and tile titles. Other changes in Atelier: no texture, solid fine lines instead of stitch lines and brass frames, no tile corner, the spool logo `<x-icons.spool-logo>`.
+- New token `on-amber` for text on amber (the "guessed" badge), because white accent text fails on amber.
+- Contrast change: light amber in Atelier is #9E6400 instead of #A86A00, so white text on it reaches 4.5:1 (it was 4.44). The spec is updated.
+- The settings hide "paper texture" in Atelier.
+- The contrast test now covers steampunk and atelier in light and dark. New tests are in `tests/Feature/AtelierThemeTest.php`.

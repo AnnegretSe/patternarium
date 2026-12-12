@@ -10,7 +10,7 @@
         'outline-2 outline-offset-2 outline-dashed outline-copper' => $selected,
     ]) }}
 >
-    <span class="absolute right-0 top-0 size-4 bg-brass [clip-path:polygon(0_0,100%_0,100%_100%)]" aria-hidden="true"></span>
+    <span class="tile-corner absolute right-0 top-0 size-4 bg-brass [clip-path:polygon(0_0,100%_0,100%_100%)]" aria-hidden="true"></span>
 
     @if ($pattern->has_open_hints)
         <span data-hint-pin class="absolute right-2 top-2 z-10 rounded-full bg-surface p-1 shadow-sm" title="{{ __('hints.tile') }}">
@@ -66,7 +66,7 @@
     @endif
 
     <div class="seam border-t-2 px-3 py-2">
-        <h2 class="line-clamp-2 font-sans font-semibold leading-snug">
+        <h2 class="line-clamp-2 text-[1.05rem] leading-snug">
             {{-- The stretched link makes the whole tile clickable. --}}
             <a href="{{ route('patterns.show', $pattern) }}" data-nav-item class="after:absolute after:inset-0" wire:navigate>
                 {{ $pattern->title }}

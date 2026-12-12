@@ -264,33 +264,38 @@ Decided 2026-12-12. The login is **optional**: without setup the app runs as bef
 
 ## Design
 
-The interface feels like a well-organised sewing-room cabinet: paper, linen and thread as the base tone, brass and copper as a steampunk accent. The steampunk element stays a hint: usability with 6 GB of patterns always comes first.
+The interface feels like a well-organised sewing-room cabinet with a clear steampunk character (release 2, decided 2026-12-12): aged paper, dark wood and plenty of brass. **Showcase pages** (detail page, sign-in page) show the steampunk clearly, **work pages** (library with filters, forms, settings, import, inbox, Nacharbeiten) with restraint. Usability with 6 GB of patterns always comes first.
 
 ### Colours
 
 | Token | Light | Dark | Use |
 | --- | --- | --- | --- |
-| `bg` | Linen #F4EEE3 | Walnut #2A211B | page background |
-| `surface` | Paper #FBF8F2 | Mahogany #3A2E26 | tiles, panels |
-| `ink` | Ink #2B2420 | Thread white #EDE4D6 | text |
-| `brass` | Brass #B08D57 | Brass #C9A56A | primary buttons, active selection, borders |
-| `copper` | Copper #B5653B | Copper #D07A4C | accents, hover |
-| `patina` | Verdigris #3F6B60 | Verdigris #7FB0A3 | links, filter chips |
-| `amber` | Amber #C98A1E | Amber #E0A84A | hints ("Nacharbeiten") |
-| `oxblood` | Oxblood #8C2F2B | Oxblood #E3827A | errors, delete |
-| `on-brass` | Ink #2B2420 | Walnut #2A211B | text and icons on brass |
+| `bg` | aged paper #ECE0C8 | ebony #1B130E | page background |
+| `surface` | paper #F8F0DF | mahogany #2B1F17 | tiles, panels |
+| `ink` | ink #2A1D14 | thread white #F0E4CF | text |
+| `brass` | brass #A87B33 | brass #D2A24C | primary buttons, active selection, borders |
+| `brass-hi` | brass highlight #E6C27A | brass highlight #F3D28B | highlight in gradients, rivets |
+| `brass-lo` | brass shadow #6E4E1D | brass shadow #8D6527 | shadow in gradients, rivets |
+| `copper` | copper #A4532A | copper #DF8352 | accents, hover |
+| `patina` | verdigris #2F5D52 | verdigris #86BBA9 | links, filter chips |
+| `amber` | amber #B8801A | amber #E0A84A | "Nacharbeiten" hints |
+| `oxblood` | oxblood #842A24 | oxblood #EA8A80 | errors, delete |
+| `on-brass` | ink #1F150E | ebony #1B130E | text and icons on brass |
 
 Never use brass as a text colour on a light background (too little contrast); text on brass is always `on-brass` (in dark mode `ink` on brass would lack contrast). In light mode, use copper and amber only for surfaces, borders and icons, not for body text. All combinations must meet WCAG AA. Light and dark mode from the start; the mode follows the system and can be fixed in the settings.
 
 ### Typography
 
-- Headings: a serif with historical character, e.g. Libre Baskerville
+- Headings, logo and tile titles: IM Fell English SC (Victorian, from release 2; Libre Baskerville before)
 - Body text and controls: a readable sans, e.g. Source Sans 3
 - Measurements, sizes, file formats: a monospace font, e.g. IBM Plex Mono, like the print on a tape measure
 - All fonts under a free licence (OFL) and bundled locally via @fontsource, never via a CDN
 
 ### Motifs
 
+- **Header** with a brass rail with rivets below it; next to the logo a classic old sewing machine in brass; buttons, badges and the library switch with a slight metallic sheen (gradient `brass-hi` to `brass` to `brass-lo`)
+- **Work pages:** panels with rivets in the corners, section headings like drawer label plates, gear ornament on dividers, tiles with a brass corner and rivet
+- **Showcase pages:** cover and person tiles in brass picture frames, panels with a double brass frame, active status in brass; the sign-in page with a large sewing machine logo
 - **Seam line:** dashed line (like a stitch) as divider and as frame around selected tiles
 - **Tiles** like pattern envelopes: paper surface, cover on top, small brass corner as accent
 - **Format badges** (A0, projector, layers, hoop size) as small brass plates in the monospace font
@@ -299,6 +304,27 @@ Never use brass as a text colour on a light background (too little contrast); te
 - **Progress** during import as a tape measure, loading indicator as a slowly turning gear
 - **Empty states** with a small illustration (spool of thread, pincushion)
 - Subtle paper or linen texture in the background, can be switched off
+
+### Second theme "Atelier" (release 2)
+
+Decided 2026-12-12. Selectable in the settings as "Design: Steampunk · Atelier", freely combined with the colour mode (system / light / dark); default steampunk. Stored like the other settings (per person while the login is on, otherwise in the browser); the sign-in page uses the browser's. Further themes (e.g. "Garnkorb" in release 3) are added as further choices.
+
+Atelier is the calm, modern counterpart: lots of white or anthracite, one accent colour **plum**, a plain sans (Source Sans 3) for headings too, a thread spool line drawing as logo symbol. No rivets, frames, metallic sheen, ornaments and no paper texture; tiles and panels flat with fine lines. Icons that carry meaning (libraries, status, pin, spools) stay.
+
+| Role | Light | Dark |
+| --- | --- | --- |
+| Background | #F6F6F3 | #1B1D20 |
+| Surface | #FFFFFF | #25282C |
+| Text | #1F2328 | #ECECEA |
+| Lines | #DCDCD6 | #3A3E44 |
+| Muted text | #5B6067 | #A7ABB2 |
+| Accent fill (buttons, active selection, chips) | plum #6B3A5E, white text | plum #6B3A5E, white text |
+| Accent text (links, labels in accent colour) | #6B3A5E | text colour #ECECEA (links underlined) |
+| Accent line (borders, spools, logo) | #6B3A5E | #9A5F88 |
+| Hints | #9E6400 | #E0A84A |
+| Errors, delete | #B3261E | #F2867C |
+
+In dark mode the plum of fills deliberately stays as dark as in light mode (the user's wish); only lines are lightened enough to reach 3:1. All combinations WCAG AA. Text on amber (the "guessed" badge) has its own token `on-amber` (Atelier: white in light mode, anthracite in dark mode). Atelier hides the "paper texture" option in the settings, because it has none.
 
 ### Usability comes first
 

@@ -2,6 +2,7 @@
 
 namespace App\Livewire;
 
+use App\Enums\DesignStyle;
 use App\Enums\Theme;
 use App\Support\Language;
 use App\Support\PaperTexture;
@@ -14,6 +15,9 @@ class Settings extends Component
 {
     public string $theme = '';
 
+    /** Design of the interface, independent of the colour mode (ticket 03). */
+    public string $style = '';
+
     public bool $texture = true;
 
     public string $language = '';
@@ -21,6 +25,7 @@ class Settings extends Component
     public function mount(): void
     {
         $this->theme = Theme::fromCookie(Preferences::get(Theme::COOKIE))->value;
+        $this->style = DesignStyle::current()->value;
         $this->texture = PaperTexture::enabled();
         $this->language = app()->getLocale();
     }
@@ -52,10 +57,20 @@ class Settings extends Component
         $this->dispatch('theme-changed', theme: $this->theme);
     }
 
+    public function updatedStyle(): void
+    {
+        $this->validate(['style' => ['required', Rule::enum(DesignStyle::class)]]);
+
+        Preferences::put(DesignStyle::COOKIE, $this->style);
+
+        $this->dispatch('style-changed', style: $this->style);
+    }
+
     public function render(): View
     {
         return view('livewire.settings', [
             'themes' => Theme::cases(),
+            'styles' => DesignStyle::cases(),
             'languages' => Language::SUPPORTED,
         ])->title(__('settings.title'));
     }

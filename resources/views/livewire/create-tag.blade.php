@@ -2,7 +2,7 @@
     <h1 class="text-3xl">{{ __('tags.create.title') }}</h1>
     <p class="mt-2 text-ink/75">{{ __('tags.create.intro') }}</p>
 
-    <form wire:submit="save" class="seam mt-6 space-y-6 rounded-md border-2 bg-surface p-6" novalidate>
+    <form wire:submit="save" class="rivets seam mt-6 space-y-6 rounded-md border-2 bg-surface p-6" novalidate>
         <div class="grid gap-4 sm:grid-cols-2">
             <div>
                 <label for="name-de" class="font-semibold">{{ __('categories.fields.name_de') }}</label>

@@ -1,7 +1,7 @@
 @props(['id', 'title', 'entries', 'sourceModel', 'targetModel', 'action', 'confirm', 'hint' => null])
 {{-- One "source → target" merge form; the confirmation names the number of patterns that move. --}}
-<section aria-labelledby="{{ $id }}-heading" class="seam mt-6 rounded-md border-2 bg-surface p-6">
-    <h2 id="{{ $id }}-heading" class="text-xl">{{ $title }}</h2>
+<section aria-labelledby="{{ $id }}-heading" class="rivets seam mt-6 rounded-md border-2 bg-surface p-6">
+    <h2 id="{{ $id }}-heading" class="label-plate text-xl">{{ $title }}</h2>
     @if ($hint)
         <p class="mt-1 text-sm text-ink/75">{{ $hint }}</p>
     @endif

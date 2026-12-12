@@ -1,5 +1,6 @@
 <?php
 
+use App\Enums\DesignStyle;
 use App\Enums\LibraryView;
 use App\Enums\Theme;
 use App\Enums\TileSize;
@@ -21,7 +22,7 @@ return Application::configure(basePath: dirname(__DIR__))
     )
     ->withMiddleware(function (Middleware $middleware): void {
         // UI preferences only, nothing secret: theme is read before any JavaScript runs to avoid a flash.
-        $middleware->encryptCookies(except: [Theme::COOKIE, SelectedLibrary::COOKIE, TileSize::COOKIE, LibraryView::COOKIE, PaperTexture::COOKIE, Language::COOKIE]);
+        $middleware->encryptCookies(except: [Theme::COOKIE, DesignStyle::COOKIE, SelectedLibrary::COOKIE, TileSize::COOKIE, LibraryView::COOKIE, PaperTexture::COOKIE, Language::COOKIE]);
         $middleware->web(append: [SetLanguage::class, RequireLogin::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

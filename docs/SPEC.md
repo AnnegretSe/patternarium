@@ -264,33 +264,38 @@ Entschieden 2026-12-12. Der Login ist **freiwillig**: Ohne Einrichtung läuft di
 
 ## Gestaltung
 
-Die Oberfläche wirkt wie ein gut sortierter Nähzimmerschrank: Papier, Leinen und Garn als Grundton, Messing und Kupfer als Steampunk-Akzent. Das Steampunk-Element bleibt ein Hauch: Bedienbarkeit bei 6 GB Mustern geht immer vor.
+Die Oberfläche wirkt wie ein gut sortierter Nähzimmerschrank mit deutlichem Steampunk-Charakter (Release 2, entschieden 2026-12-12): gealtertes Papier, dunkles Holz und viel Messing. **Schauseiten** (Detailseite, Anmeldeseite) zeigen den Steampunk deutlich, **Arbeitsseiten** (Bibliothek mit Filtern, Formulare, Einstellungen, Import, Eingang, Nacharbeiten) zurückhaltend. Bedienbarkeit bei 6 GB Mustern geht immer vor.
 
 ### Farben
 
 | Token | Hell | Dunkel | Verwendung |
 | --- | --- | --- | --- |
-| `bg` | Leinen #F4EEE3 | Walnuss #2A211B | Seitenhintergrund |
-| `surface` | Papier #FBF8F2 | Mahagoni #3A2E26 | Kacheln, Panels |
-| `ink` | Tinte #2B2420 | Garnweiß #EDE4D6 | Text |
-| `brass` | Messing #B08D57 | Messing #C9A56A | primäre Buttons, aktive Auswahl, Rahmen |
-| `copper` | Kupfer #B5653B | Kupfer #D07A4C | Akzente, Hover |
-| `patina` | Grünspan #3F6B60 | Grünspan #7FB0A3 | Links, Filter-Chips |
-| `amber` | Bernstein #C98A1E | Bernstein #E0A84A | Hinweise „Nacharbeiten“ |
-| `oxblood` | Ochsenblut #8C2F2B | Ochsenblut #E3827A | Fehler, Löschen |
-| `on-brass` | Tinte #2B2420 | Walnuss #2A211B | Text und Symbole auf Messing |
+| `bg` | Altpapier #ECE0C8 | Ebenholz #1B130E | Seitenhintergrund |
+| `surface` | Papier #F8F0DF | Mahagoni #2B1F17 | Kacheln, Panels |
+| `ink` | Tinte #2A1D14 | Garnweiß #F0E4CF | Text |
+| `brass` | Messing #A87B33 | Messing #D2A24C | primäre Buttons, aktive Auswahl, Rahmen |
+| `brass-hi` | Messing-Glanz #E6C27A | Messing-Glanz #F3D28B | Glanz in Verläufen, Nieten |
+| `brass-lo` | Messing-Schatten #6E4E1D | Messing-Schatten #8D6527 | Schatten in Verläufen, Nieten |
+| `copper` | Kupfer #A4532A | Kupfer #DF8352 | Akzente, Hover |
+| `patina` | Grünspan #2F5D52 | Grünspan #86BBA9 | Links, Filter-Chips |
+| `amber` | Bernstein #B8801A | Bernstein #E0A84A | Hinweise „Nacharbeiten“ |
+| `oxblood` | Ochsenblut #842A24 | Ochsenblut #EA8A80 | Fehler, Löschen |
+| `on-brass` | Tinte #1F150E | Ebenholz #1B130E | Text und Symbole auf Messing |
 
 Messing nie als Textfarbe auf hellem Grund (zu wenig Kontrast); Text auf Messing ist immer `on-brass` (im Dunkelmodus wäre `ink` auf Messing zu kontrastarm). Kupfer und Bernstein im Hellmodus nur für Flächen, Rahmen und Symbole, nicht für Fließtext. Alle Kombinationen müssen WCAG AA erreichen. Hell- und Dunkelmodus von Anfang an; der Modus folgt dem System und lässt sich in den Einstellungen festlegen.
 
 ### Schrift
 
-- Überschriften: eine Serifenschrift mit historischem Charakter, z. B. Libre Baskerville
+- Überschriften, Logo und Kacheltitel: IM Fell English SC (viktorianisch, ab Release 2; vorher Libre Baskerville)
 - Text und Bedienelemente: eine gut lesbare Sans, z. B. Source Sans 3
 - Maße, Größen, Dateiformate: eine Mono-Schrift, z. B. IBM Plex Mono, wie die Beschriftung eines Maßbands
 - Alle Schriften mit freier Lizenz (OFL) und lokal über @fontsource eingebunden, nie über ein CDN
 
 ### Motive
 
+- **Kopfleiste** mit einer Messingschiene mit Nieten darunter; neben dem Logo eine klassische alte Nähmaschine in Messing; Knöpfe, Badges und der Bibliotheks-Umschalter mit leichtem Metallglanz (Verlauf `brass-hi` → `brass` → `brass-lo`)
+- **Arbeitsseiten:** Panels mit Nieten in den Ecken, Abschnittsüberschriften wie Schubladenschilder, Zahnrad-Ornament auf Trennlinien, Kacheln mit Messingecke und Niete
+- **Schauseiten:** Cover und Personen-Kacheln in Messing-Bilderrahmen, Panels mit doppeltem Messingrahmen, aktiver Status in Messing; die Anmeldeseite mit großem Nähmaschinen-Logo
 - **Nahtlinie:** gestrichelte Linie (wie Steppstich) als Trenner und als Rahmen um ausgewählte Kacheln
 - **Kacheln** wie Schnittmuster-Tüten: Papierfläche, Cover oben, kleine Messingecke als Akzent
 - **Format-Badges** (A0, Beamer, Ebenen, Rahmengröße) als kleine Messingschildchen in Mono-Schrift
@@ -299,6 +304,27 @@ Messing nie als Textfarbe auf hellem Grund (zu wenig Kontrast); Text auf Messing
 - **Fortschritt** beim Import als Maßband, Ladeanzeige als langsam drehendes Zahnrad
 - **Leere Zustände** mit einer kleinen Illustration (Garnrolle, Nadelkissen)
 - Dezente Papier- oder Leinenstruktur im Hintergrund, abschaltbar
+
+### Zweites Theme „Atelier“ (Release 2)
+
+Entschieden 2026-12-12. In den Einstellungen wählbar als „Design: Steampunk · Atelier“, frei kombinierbar mit dem Farbmodus (System / hell / dunkel); Standard Steampunk. Gespeichert wie die übrigen Einstellungen (bei aktivem Login pro Person, sonst im Browser); die Anmeldeseite nutzt den Browser. Weitere Themes (z. B. „Garnkorb“ in Release 3) kommen als weitere Auswahl dazu.
+
+Atelier ist das ruhige, moderne Gegenstück: viel Weiß bzw. Anthrazit, eine Akzentfarbe **Pflaume**, schlichte Sans (Source Sans 3) auch für Überschriften, Logo-Symbol eine Garnrolle als Linienzeichnung. Keine Nieten, Rahmen, Metallglanz, Ornamente und keine Papierstruktur; Kacheln und Panels flach mit feinen Linien. Bedeutungstragende Icons (Bibliotheken, Status, Stecknadel, Garnrollen) bleiben.
+
+| Rolle | Hell | Dunkel |
+| --- | --- | --- |
+| Hintergrund | #F6F6F3 | #1B1D20 |
+| Fläche | #FFFFFF | #25282C |
+| Text | #1F2328 | #ECECEA |
+| Linien | #DCDCD6 | #3A3E44 |
+| gedämpfter Text | #5B6067 | #A7ABB2 |
+| Akzent-Fläche (Knöpfe, aktive Auswahl, Chips) | Pflaume #6B3A5E, Schrift weiß | Pflaume #6B3A5E, Schrift weiß |
+| Akzent-Text (Links, Beschriftung in Akzentfarbe) | #6B3A5E | Textfarbe #ECECEA (Links unterstrichen) |
+| Akzent-Linie (Umrandungen, Garnrollen, Logo) | #6B3A5E | #9A5F88 |
+| Hinweise | #9E6400 | #E0A84A |
+| Fehler, Löschen | #B3261E | #F2867C |
+
+Im Dunkelmodus bleibt die Pflaume der Flächen bewusst so dunkel wie im Hellmodus (Wunsch des Users); nur Linien werden so weit aufgehellt, dass sie 3:1 erreichen. Alle Kombinationen WCAG AA. Text auf Bernstein (Badge „geraten“) hat ein eigenes Token `on-amber` (Atelier: weiß im Hellmodus, Anthrazit im Dunkelmodus). Atelier blendet die Option „Papierstruktur“ in den Einstellungen aus, weil es keine hat.
 
 ### Bedienung bleibt vorn
 
