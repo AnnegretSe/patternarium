@@ -35,6 +35,7 @@ class EditPattern extends PatternForm
         $this->manufacturer = $this->pattern->manufacturer->name ?? '';
         $this->tags = $this->pattern->tags()->orderBy('tags.id')->get()->map(fn (Tag $tag) => $tag->name)->all();
         $this->categoryIds = $this->pattern->categories()->orderBy('categories.id')->pluck('categories.id')->all();
+        $this->loadFactSheet($this->pattern);
         $this->existing = $this->pattern->files()->orderBy('id')->get()
             ->map(fn (PatternFile $file) => [
                 'id' => $file->id,
@@ -98,6 +99,7 @@ class EditPattern extends PatternForm
             // After a library switch this removes the old library's categories (SPEC: Bibliothek wechseln).
             $this->saveCategories($this->pattern);
             $this->saveTags($this->pattern);
+            $this->saveFactSheet($this->pattern);
 
             $files = $this->pattern->files()->get()->keyBy('id');
             foreach ($this->existing as $row) {

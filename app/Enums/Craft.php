@@ -30,4 +30,30 @@ enum Craft: string
     {
         return $this === self::Knitting || $this === self::Crochet;
     }
+
+    /**
+     * The fact sheet fields this library offers, in display order. The only place
+     * that ties fields to libraries; plotting and embroidery add their own later.
+     *
+     * @return list<FactSheetField>
+     */
+    public function factSheetFields(): array
+    {
+        return match ($this) {
+            self::Sewing => [
+                FactSheetField::Sizes,
+                FactSheetField::FabricRecommendation,
+                FactSheetField::FabricRequirement,
+                FactSheetField::Notions,
+            ],
+            self::Knitting, self::Crochet => [
+                FactSheetField::Sizes,
+                FactSheetField::Yarn,
+                FactSheetField::YarnAmount,
+                FactSheetField::NeedleSize,
+                FactSheetField::Gauge,
+                FactSheetField::Notions,
+            ],
+        };
+    }
 }

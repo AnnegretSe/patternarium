@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Categories\CategoryTree;
 use App\Enums\ContentType;
 use App\Enums\Craft;
+use App\Enums\FactSheetField;
 use App\Enums\PaperFormat;
 use App\Files\Duplicates;
 use App\Files\FileProperties;
@@ -95,6 +96,14 @@ abstract class PatternForm extends Component
 
     /** Index in $imageRows of the image that becomes the cover; null keeps the current one. */
     public ?int $coverIndex = null;
+
+    /**
+     * Fact sheet text per field (column => text). Holds the fields of every library, so
+     * values of a hidden library survive a switch and are saved unchanged.
+     *
+     * @var array<string, string|null>
+     */
+    public array $factSheet = [];
 
     abstract protected function heading(): string;
 
@@ -315,6 +324,21 @@ abstract class PatternForm extends Component
         $this->fromInbox = [];
     }
 
+    /** Fills the form's fact sheet from the pattern, all libraries' fields included. */
+    protected function loadFactSheet(Pattern $pattern): void
+    {
+        foreach (FactSheetField::cases() as $field) {
+            $this->factSheet[$field->value] = (string) $pattern->getAttribute($field->value);
+        }
+    }
+
+    /** Writes the form's fact sheet into the pattern; blank fields become empty. */
+    protected function saveFactSheet(Pattern $pattern): void
+    {
+        $pattern->fillFactSheet($this->factSheet);
+        $pattern->save();
+    }
+
     /** Stores the new files and images of the form in the pattern. */
     protected function storeUploads(Pattern $pattern, Craft $craft): void
     {
@@ -355,6 +379,8 @@ abstract class PatternForm extends Component
             'rows.*.content_type' => ['required', Rule::in($this->contentTypeValues())],
             'rows.*.paper_format' => ['required', Rule::enum(PaperFormat::class)],
             'rows.*.has_layers' => ['boolean'],
+            'factSheet' => ['array'],
+            'factSheet.*' => ['nullable', 'string', 'max:'.FactSheetField::MAX_LENGTH],
         ];
     }
 
@@ -375,6 +401,9 @@ abstract class PatternForm extends Component
             'rows.*.content_type' => __('files.fields.content_type'),
             'rows.*.paper_format' => __('files.fields.paper_format'),
             'rows.*.has_layers' => __('files.fields.has_layers'),
+            ...collect(FactSheetField::cases())
+                ->mapWithKeys(fn (FactSheetField $field) => ["factSheet.{$field->value}" => $field->label($this->selectedCraft())])
+                ->all(),
         ];
     }
 
@@ -486,6 +515,8 @@ abstract class PatternForm extends Component
             'existingFiles' => [],
             'categoryGroups' => $this->categoryGroups($craft),
             'categoriesRemovedOnSave' => 0,
+            'factSheetFields' => $craft->factSheetFields(),
+            'factSheetCraft' => $craft,
             'manufacturerIsNew' => trim($this->manufacturer) !== '' && ! Manufacturer::existsWithName($this->manufacturer),
             ...$data,
         ])->title($this->heading());
