@@ -58,6 +58,8 @@
                 </p>
             @endif
 
+            {{-- Release 2, ticket 04 --}}
+            <x-status-switcher :status="$pattern->status" class="mt-3" />
             @if ($pattern->difficulty)
                 <p data-pattern-difficulty class="mt-2">
                     <span class="sr-only">{{ __('difficulty.field') }}:</span>

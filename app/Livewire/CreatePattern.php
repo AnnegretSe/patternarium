@@ -42,6 +42,7 @@ class CreatePattern extends PatternForm
                 'difficulty' => $this->selectedDifficulty(),
             ]);
 
+            $pattern->setStatus($this->statusValue());
             $this->saveCategories($pattern);
             $this->saveTags($pattern);
             $this->saveFactSheet($pattern);

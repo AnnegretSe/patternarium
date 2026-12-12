@@ -8,6 +8,7 @@ use App\Enums\Craft;
 use App\Enums\Difficulty;
 use App\Enums\FactSheetField;
 use App\Enums\PaperFormat;
+use App\Enums\PatternStatus;
 use App\Files\Duplicates;
 use App\Files\FileProperties;
 use App\Files\FilePropertySuggester;
@@ -16,6 +17,7 @@ use App\Files\PatternFileStore;
 use App\Files\PatternImageStore;
 use App\Files\PdfFacts;
 use App\Files\PdfInspector;
+use App\Livewire\Concerns\EditsStatus;
 use App\Models\Category;
 use App\Models\InboxFile;
 use App\Models\Manufacturer;
@@ -36,6 +38,7 @@ use Livewire\WithFileUploads;
  */
 abstract class PatternForm extends Component
 {
+    use EditsStatus;
     use WithFileUploads;
 
     public string $craft = '';
@@ -386,6 +389,7 @@ abstract class PatternForm extends Component
             'factSheet' => ['array'],
             'factSheet.*' => ['nullable', 'string', 'max:'.FactSheetField::MAX_LENGTH],
             'difficulty' => ['nullable', Rule::enum(Difficulty::class)],
+            ...$this->statusRules(),
         ];
     }
 
@@ -415,6 +419,7 @@ abstract class PatternForm extends Component
                 ->mapWithKeys(fn (FactSheetField $field) => ["factSheet.{$field->value}" => $field->label($this->selectedCraft())])
                 ->all(),
             'difficulty' => __('difficulty.field'),
+            'status' => __('status.field'),
         ];
     }
 
@@ -528,6 +533,7 @@ abstract class PatternForm extends Component
             'categoriesRemovedOnSave' => 0,
             'factSheetFields' => $craft->factSheetFields(),
             'factSheetCraft' => $craft,
+            'statuses' => PatternStatus::cases(),
             'manufacturerIsNew' => trim($this->manufacturer) !== '' && ! Manufacturer::existsWithName($this->manufacturer),
             ...$data,
         ])->title($this->heading());

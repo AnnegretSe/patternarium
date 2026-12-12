@@ -6,6 +6,7 @@ use App\Enums\Craft;
 use App\Enums\Difficulty;
 use App\Enums\FactSheetField;
 use App\Enums\ThumbnailStatus;
+use App\Models\Concerns\HasPersonalStatus;
 use Database\Factories\PatternFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -19,6 +20,8 @@ class Pattern extends Model
 {
     /** @use HasFactory<PatternFactory> */
     use HasFactory;
+
+    use HasPersonalStatus;
 
     protected function casts(): array
     {

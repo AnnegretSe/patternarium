@@ -33,6 +33,7 @@ class EditPattern extends PatternForm
         $this->craft = $this->pattern->craft->value;
         $this->title = $this->pattern->title;
         $this->manufacturer = $this->pattern->manufacturer->name ?? '';
+        $this->status = $this->pattern->status->value ?? '';
         $this->difficulty = $this->pattern->difficulty->value ?? '';
         $this->tags = $this->pattern->tags()->orderBy('tags.id')->get()->map(fn (Tag $tag) => $tag->name)->all();
         $this->categoryIds = $this->pattern->categories()->orderBy('categories.id')->pluck('categories.id')->all();
@@ -97,6 +98,8 @@ class EditPattern extends PatternForm
                 'manufacturer_id' => $this->resolveManufacturer()?->id,
                 'difficulty' => $this->selectedDifficulty(),
             ]);
+
+            $this->pattern->setStatus($this->statusValue());
 
             // After a library switch this removes the old library's categories (SPEC: Bibliothek wechseln).
             $this->saveCategories($this->pattern);
