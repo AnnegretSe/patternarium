@@ -15,6 +15,11 @@ return [
         'remove' => 'Remove filter :filter',
         'clear_all' => 'Remove all filters',
         'count' => '{0} No patterns|{1} 1 pattern|[2,*] :count patterns',
+        // Release 2, ticket 07
+        'status_none' => 'no status',
+        'status_chip' => 'Status: :values',
+        'difficulty_none' => 'not set',
+        'difficulty_chip' => 'Difficulty: :values',
     ],
     'display' => [
         'view' => 'View',

@@ -15,6 +15,11 @@ return [
         'remove' => 'Filter :filter entfernen',
         'clear_all' => 'Alle Filter entfernen',
         'count' => '{0} Keine Muster|{1} 1 Muster|[2,*] :count Muster',
+        // Release 2, ticket 07
+        'status_none' => 'ohne Status',
+        'status_chip' => 'Status: :values',
+        'difficulty_none' => 'ohne Angabe',
+        'difficulty_chip' => 'Schwierigkeit: :values',
     ],
     'display' => [
         'view' => 'Ansicht',
