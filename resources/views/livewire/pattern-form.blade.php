@@ -88,6 +88,9 @@
             @enderror
         </div>
 
+        {{-- Release 2, ticket 04 --}}
+        <x-pattern-form.status-field :statuses="$statuses" />
+
         <fieldset>
             <legend class="font-semibold">{{ __('categories.field') }}</legend>
             <span class="text-sm text-ink/75">{{ __('categories.field_hint') }}</span>
@@ -168,6 +171,10 @@
                 <p class="mt-2 text-oxblood">{{ $message }}</p>
             @enderror
         </div>
+
+        <x-pattern-form.difficulty />
+
+        <x-pattern-form.fact-sheet :fields="$factSheetFields" :craft="$factSheetCraft" />
 
         <section aria-labelledby="files-heading">
             <h2 id="files-heading" class="font-sans font-semibold">{{ __('files.title') }}</h2>

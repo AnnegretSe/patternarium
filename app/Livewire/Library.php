@@ -4,6 +4,7 @@ namespace App\Livewire;
 
 use App\Categories\CategoryTree;
 use App\Enums\Craft;
+use App\Enums\FactSheetField;
 use App\Enums\LibraryView;
 use App\Enums\PaperFormat;
 use App\Enums\ThumbnailStatus;
@@ -215,7 +216,7 @@ class Library extends Component
         ));
 
         $patterns = $inView()
-            ->with(['coverImage', 'manufacturer'])
+            ->with(['coverImage', 'manufacturer', 'currentStatus'])
             ->withExists(['hints as has_open_hints' => fn ($hints) => $hints->open()])
             ->when($activeHints, fn ($query) => $query->whereHas('hints', fn ($hints) => $hints->open()))
             ->when($activeTag, fn ($query) => $query->whereHas('tags', fn ($tags) => $tags->whereKey($activeTag->id)))
@@ -286,7 +287,8 @@ class Library extends Component
     }
 
     /**
-     * Every word must match the title, the manufacturer or a tag name (either language).
+     * Every word must match the title, the manufacturer, a tag name (either language) or
+     * the fact sheet text except the sizes.
      *
      * @param  list<string>  $terms
      */
@@ -301,7 +303,13 @@ class Library extends Component
                 ->orWhereHas('manufacturer', fn ($m) => $m->whereRaw("{$fold}(manufacturers.name) LIKE ? ESCAPE '\\'", [$like]))
                 ->orWhereHas('tags', fn ($t) => $t
                     ->whereRaw("{$fold}(tags.name_de) LIKE ? ESCAPE '\\'", [$like])
-                    ->orWhereRaw("{$fold}(tags.name_en) LIKE ? ESCAPE '\\'", [$like])));
+                    ->orWhereRaw("{$fold}(tags.name_en) LIKE ? ESCAPE '\\'", [$like]))
+                // Fact sheet text (release 2), except the sizes.
+                ->orWhere(function (Builder $factSheet) use ($fold, $like) {
+                    foreach (FactSheetField::searchable() as $field) {
+                        $factSheet->orWhereRaw("{$fold}(patterns.{$field->value}) LIKE ? ESCAPE '\\'", [$like]);
+                    }
+                }));
         }
     }
 

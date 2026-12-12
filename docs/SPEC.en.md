@@ -12,7 +12,7 @@ A self-hosted web application for the desktop browser (designed for mouse, keybo
 
 - **Runs locally** (Docker on your own computer/NAS). The patterns are licensed, so files never leave the device.
 - **No external services:** no CDN, no external fonts, no tracking, no telemetry. All assets are bundled.
-- **One user, no login** in the first release. Optional login later for a possible public release.
+- **One user, no login** in the first release. From release 2 an **optional login** for several people of one household (shared collection, own status), see "Login and people".
 - **Possible later release on GitHub:** code, database and comments in English, UI prepared for multiple languages (German first). Real patterns never go into the repo, not even as test data.
 - **Files are copied into the app's storage.** Categories live in the database; the original folders stay untouched as a backup.
 
@@ -43,7 +43,9 @@ Core idea: a pattern has any number of files, and each file describes itself thr
 | `category_pattern` | category\_id, pattern\_id | n:m, a pattern in 1–x categories |
 | `tags` | id, key (nullable), name\_de, name\_en (nullable) | for special info like collar shape |
 | `pattern_tag` | pattern\_id, tag\_id | n:m |
-| `comments` | id, pattern\_id, body, created\_at | no author as long as there is no login |
+| `comments` | id, pattern\_id, body, created\_at; from release 2 user\_id (nullable) | author from release 2; existing comments belong to the default person, comments of removed people show "former person" |
+| `users` | id, name (unique), password, is\_manager, settings (JSON), remember\_token | from release 2; without login there is exactly one default person |
+| `pattern_user_status` | pattern\_id, user\_id, status | from release 2; status per person, unique per pattern and person |
 | `images` | id, pattern\_id, storage\_path, original\_name | several images per pattern, one is the cover |
 | `inbox_files` | id, storage\_path, original\_name, size\_bytes, checksum\_sha256, created\_at | unsorted files in the inbox; when assigned to a pattern, the file is moved and the row deleted |
 | `pattern_hints` | id, pattern\_id, rule, related\_pattern\_id (nullable), dismissed\_at (nullable) | hints ("Nacharbeiten"), see below |
@@ -77,7 +79,7 @@ On first start a seeder creates a base structure (three audiences plus Bags & Ho
 
 **Release 2: metadata** (own migrations; all fields optional, decided 2026-12-12):
 
-- **Status** (`status`, PHP enum, nullable): *want to make* (`want_to_make`), *in progress* (`in_progress`), *done* (`done`). Empty = simply in the collection. No "times made" counter; that belongs in the comments.
+- **Status** (per person in `pattern_user_status`, PHP enum; no row = no status): *want to make* (`want_to_make`), *in progress* (`in_progress`), *done* (`done`). Empty = simply in the collection. No "times made" counter; that belongs in the comments.
 - **Difficulty** (`difficulty`, PHP enum, nullable): *beginner* (`beginner`), *intermediate* (`intermediate`), *advanced* (`advanced`). Shown as 1–3 thread spools with the label.
 - **Fact sheet** (Steckbrief): free-text fields (nullable), not filterable, single-language as entered:
 
@@ -124,7 +126,7 @@ Docker mounts only `storage/app` and the database as volumes; together they are 
 | Import | upload a folder, check the preview table, apply (see Import) |
 | Inbox | loose files; select several and combine them into a new or existing pattern |
 | Nacharbeiten | all patterns with open hints, directly editable |
-| Settings | manage categories (move, rename), merge tags and manufacturers |
+| Settings | manage categories (move, rename), merge tags and manufacturers; from release 2 "People" (switch login on and off, manage people, own password) |
 
 The header has an always-visible "+" button. It opens a menu: **Pattern** (create form), **Import folder** (upload with preview), **Files to inbox**, **Category**, **Tag**. The currently selected library is preset in each.
 
@@ -246,6 +248,20 @@ Check rules mark patterns that still need tidying up, e.g. a Nadelwerk file just
 - `possible_duplicate` refers to one specific other pattern (`pattern_hints.related_pattern_id`); a new possible duplicate produces a new hint.
 - **Phase 2 – title suggestion:** the app reads the PDF title from the metadata and the text of the first page of the file recognised as instructions (or combined). From that it offers a suggestion that can be accepted with one click: in "Nacharbeiten" with the `cryptic_title` hint, and in the edit form for every pattern whose suggestion differs from its title. Tiles show only the title. Never apply automatically. How well this works with real files (e.g. Nadelwerk) has to be tested.
 
+## Login and people (release 2)
+
+Decided 2026-12-12. The login is **optional**: without setup the app runs as before without signing in, as one **default person**.
+
+- **Shared collection, own status:** patterns, files, images, categories, tags, manufacturers, difficulty and fact sheet are shared. Each person has their own **status**. Comments show their author.
+- **Switching it on:** under Settings → People. The default person gets a name and password; this switches the login on and makes them the **managing person**.
+- **Rights:** everyone may do everything with the patterns. Only the managing person adds and removes people, resets passwords and switches the login off; they can hand this role to another person. Everyone changes their own name and password.
+- **Signing in like Jellyfin:** the sign-in page shows the people as tiles (name, initial); click, then password. "Stay signed in" is preselected. In the header a menu with the initial for signing out and switching. No reset by e-mail (the app sends no mail); if the managing person forgets their password, `php artisan user:reset-password` helps.
+- **Protected** while the login is on: every page and every file (download, preview, images). Passwords at least 8 characters, stored only as a hash; after 5 failed attempts per minute signing in is blocked briefly.
+- **Removing a person** (with confirmation): their statuses are deleted, their comments stay with "former person". The managing person can only be removed after handing over the role. Comments from before the login belong to the default person.
+- **Settings per person** while the login is on: language, theme, paper texture, last selected library, view and tile size. Without login they stay per browser (cookies) as before.
+- **Switching the login off** (managing person only, with confirmation and a note that anyone on the network can then open the app without a password): the app then runs as the managing person. The other people are kept with password, status and settings and are back as soon as the login is switched on again.
+- Roles with restricted rights (e.g. view only) and separate collections are not planned.
+
 ## Design
 
 The interface feels like a well-organised sewing-room cabinet: paper, linen and thread as the base tone, brass and copper as a steampunk accent. The steampunk element stays a hint: usability with 6 GB of patterns always comes first.
@@ -317,7 +333,7 @@ Release 1 consists of phases 1–5; every phase ends with a running app and gree
 6. **Release 2**
    - Metadata: status and difficulty (filterable), fact sheet with sizes, notions and, depending on the library, fabric recommendation and fabric requirement or yarn, yarn amount, needle size, gauge (see data model, "Release 2: metadata")
    - Title suggestions from PDF content
-   - Optional login
+   - Optional login for several people with a shared collection and their own status (see "Login and people")
    - Design update: a bit more steampunk (details settled when implementing)
    - An alternative theme "Atelier" (calm and modern, one accent colour), selectable in the settings (light and dark)
 7. **Release 3: plotting**
