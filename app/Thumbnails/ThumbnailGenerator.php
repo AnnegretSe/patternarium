@@ -45,6 +45,22 @@ final class ThumbnailGenerator
         GenerateThumbnail::dispatch($pattern)->afterCommit();
     }
 
+    /**
+     * Queues a new thumbnail only when the PDF it is made from has changed, or when there
+     * is no usable thumbnail yet. Editing title or metadata keeps the existing one.
+     */
+    public function queueIfSourceChanged(Pattern $pattern, ?int $previousSourceId): void
+    {
+        $unchanged = $this->sourceFor($pattern)?->id === $previousSourceId;
+        $usable = in_array($pattern->thumbnail_status, [ThumbnailStatus::Ready, ThumbnailStatus::Pending], true);
+
+        if ($unchanged && ($usable || $previousSourceId === null)) {
+            return;
+        }
+
+        $this->queue($pattern);
+    }
+
     public function generate(Pattern $pattern): void
     {
         $source = $this->sourceFor($pattern);

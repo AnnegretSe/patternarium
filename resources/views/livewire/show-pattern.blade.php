@@ -1,4 +1,4 @@
-<div class="mx-auto max-w-5xl" x-data="{ enlarged: null }" x-on:keydown.escape.window="enlarged = null">
+<div class="mx-auto max-w-5xl" @if ($pattern->thumbnail_status === \App\Enums\ThumbnailStatus::Pending && $pattern->coverImage === null) wire:poll.3s @endif x-data="{ enlarged: null }" x-on:keydown.escape.window="enlarged = null">
     {{-- Ticket 28: cover on the left (about a third), next to it library and categories,
          title, manufacturer, edit, tags and the collapsed hints. Below: files, comments,
          images; delete sits at the very bottom. --}}
