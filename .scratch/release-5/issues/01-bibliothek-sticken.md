@@ -1,6 +1,6 @@
 # 01: Bibliothek „Sticken“
 
-**What to build:** Eine fünfte Bibliothek `embroidery` für Maschinenstickerei: anlegen, bearbeiten, hochladen und ansehen wie in den anderen Bibliotheken, mit den neuen Dateiarten, dem Feld „Variante“ und dem Steckbrief Sticken (SPEC: Datenmodell, „Release 4: Sticken“). Größen, Rahmen, Vorschau, Import und Filter folgen in den nächsten Tickets.
+**What to build:** Eine fünfte Bibliothek `embroidery` für Maschinenstickerei: anlegen, bearbeiten, hochladen und ansehen wie in den anderen Bibliotheken, mit den neuen Dateiarten, dem Feld „Variante“ und dem Steckbrief Sticken (SPEC: Datenmodell, „Release 5: Sticken“). Größen, Rahmen, Vorschau, Import und Filter folgen in den nächsten Tickets.
 
 **Blocked by:** –
 
@@ -51,11 +51,11 @@
 
 **2026-12-13:** Decision of the user (colours): the number of colours is read from the embroidery file (DST colour changes/stops, PES/JEF colour tables) together with size and stitch count. Detail page shows it per size/variant ("einfarbig" / "4 Farben"); tile and list show a small single-colour / multi-colour mark; the embroidery library gets a filter single-colour / multi-colour (multi-select, like status). Because DST stops are not always colour changes (e.g. appliqué steps), the edit form allows a manual override: automatic / single-colour / multi-colour.
 
-**2026-12-13:** Hand embroidery moved to `.scratch/later/issues/04-handstickerei.md`. For release 4: machine-only fields (formats, hoops, stitch count) appear only when the pattern has machine files, so hand embroidery can later live in this library or in its own.
+**2026-12-13:** Hand embroidery moved to `.scratch/later/issues/04-handstickerei.md`. For release 5: machine-only fields (formats, hoops, stitch count) appear only when the pattern has machine files, so hand embroidery can later live in this library or in its own.
 
 **2026-12-13:** Decision of the user (Steckbrief embroidery, all free text, not filterable): Stickgrund (`fabric_recommendation`, labelled "Stickgrund" in embroidery), Vlies (new `stabilizer`), Garn (`yarn`), Zubehör (`notions`), Nutzung / Lizenz (`usage_license`). Size, stitch count and colours come from the files and are not part of the Steckbrief.
 
-**2026-12-13:** Decision of the user (download): single file via its format badge as before. A "Download" button above the file list packs exactly what the format filter currently shows into a ZIP (built locally; not the ZIP import); without filter everything. Filenames inside the ZIP get the size appended (e.g. `rose-monochrome_127x115mm.dst`), because size folders often hold identically named files.
+**2026-12-13:** Decision of the user (download): single file via its format badge as before. A "Download" button above the file list packs exactly what the format filter currently shows into a ZIP (built locally; not the ZIP import); without filter everything. Filenames inside the ZIP get the size appended (e.g. `rose-motiv_127x115mm.dst`), because size folders often hold identically named files.
 
 **2026-12-13:** Decision of the user (import rules, embroidery library):
 1. Subfolders named like a size (`2.5`, `4x4`, `10x10`, `100x100mm`, `5x7 inch`) or like a machine format (`DST`, `PES`, …) make the folder above one pattern, not a category.

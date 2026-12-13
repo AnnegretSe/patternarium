@@ -1,6 +1,6 @@
 # 09: Plotten ohne Schwierigkeit
 
-**What to build:** Die Schwierigkeit entfällt auch beim Plotten: ausgeblendet in Formular, Detailseite, Listenansicht und Filtern; vorhandene Werte bleiben gespeichert, wie bei allen Feldern, die nicht zur Bibliothek passen (SPEC: „Release 4: Sticken“, Keine Schwierigkeit).
+**What to build:** Die Schwierigkeit entfällt auch beim Plotten: ausgeblendet in Formular, Detailseite, Listenansicht und Filtern; vorhandene Werte bleiben gespeichert, wie bei allen Feldern, die nicht zur Bibliothek passen (SPEC: „Release 5: Sticken“, Keine Schwierigkeit).
 
 **Blocked by:** –
 

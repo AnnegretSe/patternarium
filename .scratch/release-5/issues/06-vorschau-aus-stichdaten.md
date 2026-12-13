@@ -1,6 +1,6 @@
 # 06: Vorschau aus Stichdaten
 
-**What to build:** Wo kein Bild mitgeliefert wurde, rendert die App aus den Stichdaten eine Vorschau, als Kachelbild und als Bild je Variante (SPEC: „Release 4: Sticken“, Kachelbild und Vorschau).
+**What to build:** Wo kein Bild mitgeliefert wurde, rendert die App aus den Stichdaten eine Vorschau, als Kachelbild und als Bild je Variante (SPEC: „Release 5: Sticken“, Kachelbild und Vorschau).
 
 **Blocked by:** 02
 

@@ -1,6 +1,6 @@
 # 08: Filter und Suche Sticken
 
-**What to build:** Die Bibliothek Sticken filtert nach Format und einfarbig/mehrfarbig, die Kachel zeigt das Farb-Zeichen, und die Volltextsuche findet auch Dateinamen der Stickdateien (SPEC: „Release 4: Sticken“, Bibliothek).
+**What to build:** Die Bibliothek Sticken filtert nach Format und einfarbig/mehrfarbig, die Kachel zeigt das Farb-Zeichen, und die Volltextsuche findet auch Dateinamen der Stickdateien (SPEC: „Release 5: Sticken“, Bibliothek).
 
 **Blocked by:** 02
 

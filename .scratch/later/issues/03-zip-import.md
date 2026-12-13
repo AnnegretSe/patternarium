@@ -1,8 +1,8 @@
 # 03: ZIP-Import
 
-**What to build:** Beim Ordner-Import und beim Hochladen werden ZIP-Dateien entpackt und wie ein Ordner behandelt (Ordner- und Dateinamen-Regeln gelten auch im ZIP), für alle Bibliotheken. Liegt derselbe Inhalt schon entpackt daneben (typisch bei Stickmustern, z. B. `rose-monochrome.zip` neben `rose-monochrome/`), wird die ZIP erkannt und übersprungen.
+**What to build:** Beim Ordner-Import und beim Hochladen werden ZIP-Dateien entpackt und wie ein Ordner behandelt (Ordner- und Dateinamen-Regeln gelten auch im ZIP), für alle Bibliotheken. Liegt derselbe Inhalt schon entpackt daneben (typisch bei Stickmustern, z. B. `rose-motiv.zip` neben `rose-motiv/`), wird die ZIP erkannt und übersprungen.
 
-**Blocked by:** release-4 (bis dahin werden ZIPs beim Import übersprungen und in der Vorschau als „übersprungen (ZIP)“ gezeigt)
+**Blocked by:** release-5 (bis dahin werden ZIPs beim Import übersprungen und in der Vorschau als „übersprungen (ZIP)“ gezeigt)
 
 **Status:** needs-info (später vielleicht)
 

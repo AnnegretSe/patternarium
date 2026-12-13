@@ -1,6 +1,6 @@
 # 04: Detailseite Sticken mit Formatfilter
 
-**What to build:** Die Detailseite bleibt auch bei über 100 Stickdateien übersichtlich: Gruppierung Variante → Größe → Format, ein Formatfilter, die persönliche Einstellung „Meine Stickformate“ und das Einklappen ab 20 Stickdateien (SPEC: „Release 4: Sticken“, Detailseite und Persönliche Einstellungen).
+**What to build:** Die Detailseite bleibt auch bei über 100 Stickdateien übersichtlich: Gruppierung Variante → Größe → Format, ein Formatfilter, die persönliche Einstellung „Meine Stickformate“ und das Einklappen ab 20 Stickdateien (SPEC: „Release 5: Sticken“, Detailseite und Persönliche Einstellungen).
 
 **Blocked by:** 02
 

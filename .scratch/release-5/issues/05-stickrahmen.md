@@ -1,6 +1,6 @@
 # 05: Stickrahmen
 
-**What to build:** Die persönliche Einstellung „Meine Stickrahmen“ zeigt auf der Detailseite, welche Größe in welchen Rahmen passt, und ermöglicht in der Bibliothek den Filter „passt in meine Rahmen“ (SPEC: „Release 4: Sticken“).
+**What to build:** Die persönliche Einstellung „Meine Stickrahmen“ zeigt auf der Detailseite, welche Größe in welchen Rahmen passt, und ermöglicht in der Bibliothek den Filter „passt in meine Rahmen“ (SPEC: „Release 5: Sticken“).
 
 **Blocked by:** 02, 04
 

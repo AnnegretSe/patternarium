@@ -1,6 +1,6 @@
 # 02: Stickdateien auslesen (Größe, Stichzahl, Farben)
 
-**What to build:** Die App liest aus jeder Stickdatei Breite × Höhe, Stichzahl und Farbanzahl aus, lokal per Queue, und zeigt sie auf der Detailseite. Die Farbangabe lässt sich am Muster von Hand korrigieren (SPEC: „Release 4: Sticken“, Auslesen und Farben).
+**What to build:** Die App liest aus jeder Stickdatei Breite × Höhe, Stichzahl und Farbanzahl aus, lokal per Queue, und zeigt sie auf der Detailseite. Die Farbangabe lässt sich am Muster von Hand korrigieren (SPEC: „Release 5: Sticken“, Auslesen und Farben).
 
 **Blocked by:** 01
 
