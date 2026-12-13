@@ -32,6 +32,8 @@ return [
         'properties' => 'Properties',
         'note' => 'Notes',
         'title_field' => 'Title',
+        'use_original' => 'Use original name',
+        'use_original_named' => 'Use the original name “:name” as the title',
         'action' => 'Take over?',
         'select' => 'Choose for the manufacturer: :name',
         'make_pattern' => 'is a pattern',

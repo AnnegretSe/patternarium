@@ -182,6 +182,14 @@
                                             <p class="mt-1 text-oxblood">{{ $message }}</p>
                                         @enderror
                                         <span class="block break-all text-ink/75">{{ $row['name'] }}</span>
+                                        @if (($edits[$row['id']]['title'] ?? $row['title']) !== $row['original'])
+                                            <button
+                                                type="button"
+                                                wire:click="useOriginalTitle('{{ $row['id'] }}')"
+                                                class="mt-0.5 text-patina underline underline-offset-4 hover:text-brass"
+                                                aria-label="{{ __('import.preview.use_original_named', ['name' => $row['original']]) }}"
+                                            >{{ __('import.preview.use_original') }}</button>
+                                        @endif
                                     @else
                                         <span @class(['break-all', 'font-semibold' => in_array($row['kind'], ['root', 'category', 'pattern'], true), 'line-through' => $row['action'] === 'skip'])>
                                             {{ $label }}
