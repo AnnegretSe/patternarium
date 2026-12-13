@@ -13,6 +13,7 @@ use App\Files\Duplicates;
 use App\Files\FileProperties;
 use App\Files\FilePropertySuggester;
 use App\Files\InboxStore;
+use App\Files\LanguageSuggester;
 use App\Files\PatternFileStore;
 use App\Files\PatternImageStore;
 use App\Files\PdfFacts;
@@ -221,6 +222,9 @@ abstract class PatternForm extends Component
             'has_layers' => false,
             'guessed' => false,
             'manual' => false,
+            // Release 4: suggested with the other properties, kept once picked by hand.
+            'language' => '',
+            'language_manual' => false,
             // Patterns that already hold this file (SPEC: Dubletten außerhalb des Ordner-Imports).
             'duplicates' => app(Duplicates::class)
                 ->patternsWith(hash_file('sha256', $upload->getRealPath()), $this->currentPatternId())
@@ -406,6 +410,14 @@ abstract class PatternForm extends Component
     public function updatedRows(mixed $value, string $key): void
     {
         [$index] = explode('.', $key);
+        // The language says nothing about content or format: it does not end "guessed".
+        if (str_ends_with($key, '.language')) {
+            if (isset($this->rows[$index])) {
+                $this->rows[$index]['language_manual'] = true;
+            }
+
+            return;
+        }
         if (isset($this->rows[$index])) {
             $this->rows[$index]['manual'] = true;
             $this->rows[$index]['guessed'] = false;
@@ -531,6 +543,7 @@ abstract class PatternForm extends Component
             'rows.*.content_type' => ['required', Rule::in($this->contentTypeValues())],
             'rows.*.paper_format' => ['required', Rule::enum(PaperFormat::class)],
             'rows.*.has_layers' => ['boolean'],
+            'rows.*.language' => ['nullable', Rule::in(app(LanguageSuggester::class)->codes())],
             'factSheet' => ['array'],
             'factSheet.*' => ['nullable', 'string', 'max:'.FactSheetField::MAX_LENGTH],
             'difficulty' => ['nullable', Rule::enum(Difficulty::class)],
@@ -560,6 +573,7 @@ abstract class PatternForm extends Component
             'rows.*.content_type' => __('files.fields.content_type'),
             'rows.*.paper_format' => __('files.fields.paper_format'),
             'rows.*.has_layers' => __('files.fields.has_layers'),
+            'rows.*.language' => __('files.fields.language'),
             ...collect(FactSheetField::cases())
                 ->mapWithKeys(fn (FactSheetField $field) => ["factSheet.{$field->value}" => $field->label($this->selectedCraft())])
                 ->all(),
@@ -611,11 +625,15 @@ abstract class PatternForm extends Component
             ->suggest(array_column($this->rows, 'name'), $craft, $this->existingContentTypes(), $inspect);
 
         foreach ($this->rows as $index => $row) {
+            $suggestion = $suggestions[$index];
+            if (! ($row['language_manual'] ?? false)) {
+                $this->rows[$index]['language'] = $suggestion->language ?? '';
+                $row = $this->rows[$index];
+            }
             $keep = $row['manual'] && in_array(ContentType::tryFrom($row['content_type']), $available, true);
             if ($keep) {
                 continue;
             }
-            $suggestion = $suggestions[$index];
             $this->rows[$index] = [
                 ...$row,
                 'content_type' => $suggestion->contentType->value,
@@ -638,6 +656,7 @@ abstract class PatternForm extends Component
             $craft->hasPaperFormats() ? PaperFormat::from($row['paper_format']) : PaperFormat::A4,
             $craft->hasPaperFormats() && $row['has_layers'],
             $row['guessed'],
+            ($row['language'] ?? '') !== '' ? $row['language'] : null,
         );
     }
 
@@ -673,6 +692,7 @@ abstract class PatternForm extends Component
             'contentTypes' => ContentType::availableFor($craft),
             'paperFormats' => PaperFormat::cases(),
             'showPaperFormats' => $craft->hasPaperFormats(),
+            'languages' => app(LanguageSuggester::class)->codes(),
             // Release 3: file format badges and the motif/image switch in plotting.
             'showFileFormats' => $craft->hasMotifs(),
             'switchable' => $this->switchable($craft),

@@ -248,6 +248,14 @@
                                                     {{ __('files.fields.has_layers') }}<span class="sr-only">: {{ $row['name'] }}</span>
                                                 </label>
                                             @endif
+                                            {{-- Release 4: the language, empty = unknown. --}}
+                                            <label for="language-{{ $fileId }}" class="sr-only">{{ __('files.fields.language') }}: {{ $row['name'] }}</label>
+                                            <select id="language-{{ $fileId }}" wire:model.live="edits.{{ $fileId }}.language" data-language-select class="rounded-md border-2 border-ink/55 bg-bg px-2 py-1">
+                                                <option value="">{{ __('files.fields.language') }}: {{ __('files.language_unknown') }}</option>
+                                                @foreach ($languages as $code)
+                                                    <option value="{{ $code }}">{{ \App\Files\LanguageSuggester::label($code) }}</option>
+                                                @endforeach
+                                            </select>
                                             @if ($row['guessed'])
                                                 <span class="rounded-sm bg-amber px-1.5 text-on-amber" title="{{ __('files.guessed_hint') }}">{{ __('import.preview.guessed') }}</span>
                                             @endif

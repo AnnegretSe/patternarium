@@ -5,6 +5,7 @@ namespace App\Import;
 use App\Enums\ContentType;
 use App\Enums\Craft;
 use App\Enums\PaperFormat;
+use App\Files\LanguageSuggester;
 
 /**
  * Rows and totals of an import plan for the preview table. Takes a plan with corrections
@@ -182,6 +183,9 @@ final class ImportPreview
         } elseif ($craft->hasMotifs()) {
             // Release 3: the file format from the extension (SVG, PNG, PDF).
             $parts[] = strtoupper(pathinfo($file['name'], PATHINFO_EXTENSION));
+        }
+        if (($file['language'] ?? '') !== '') {
+            $parts[] = LanguageSuggester::label($file['language']);
         }
         $editable = $file['duplicate_of'] === null && ! $pattern['duplicate'];
 

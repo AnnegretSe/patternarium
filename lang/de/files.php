@@ -38,7 +38,17 @@ return [
         'content_type' => 'Inhalt',
         'paper_format' => 'Format',
         'has_layers' => 'Ebenen',
+        'language' => 'Sprache',
     ],
+    // Release 4: language of a file; names of the codes in config('import.languages').
+    'languages' => [
+        'de' => 'Deutsch',
+        'en' => 'Englisch',
+        'fi' => 'Finnisch',
+        'fr' => 'Französisch',
+        'nl' => 'Niederländisch',
+    ],
+    'language_unknown' => 'unbekannt',
     'content_types' => [
         'instructions' => 'Anleitung',
         'pattern_sheet' => 'Schnittbogen',

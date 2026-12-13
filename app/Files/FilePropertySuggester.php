@@ -33,6 +33,7 @@ final class FilePropertySuggester
         private readonly array $keywords,
         private readonly array $titleStopwords = [],
         private readonly array $motifExtensions = ['svg', 'png'],
+        private readonly ?LanguageSuggester $languages = null,
     ) {}
 
     /** Whether the file is a motif by its extension; only plotting has motifs. */
@@ -72,7 +73,7 @@ final class FilePropertySuggester
         );
         $isOnlyFile = count($filenames) + count($existing) === 1;
 
-        return array_map(function (array $match) use ($craft, $hasInstructions, $isOnlyFile) {
+        return array_map(function (array $match, string $filename) use ($craft, $hasInstructions, $isOnlyFile) {
             $pdfFormat = $match['pdf_format'] ?? null;
             $format = $match['format'] ?? $pdfFormat ?? PaperFormat::A4;
             // Only a large format from the PDF decides the content: small pages are
@@ -82,8 +83,8 @@ final class FilePropertySuggester
             $guessed = $match['content'] === null
                 && ! ($match['format'] !== null && $hasInstructions);
 
-            return new FileProperties($content, $format, $match['layers'], $guessed);
-        }, $matches);
+            return new FileProperties($content, $format, $match['layers'], $guessed, $this->languages?->suggest($filename));
+        }, $matches, $filenames);
     }
 
     /**
