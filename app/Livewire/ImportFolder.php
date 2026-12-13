@@ -5,6 +5,7 @@ namespace App\Livewire;
 use App\Enums\ContentType;
 use App\Enums\Craft;
 use App\Enums\PaperFormat;
+use App\Files\LanguageSuggester;
 use App\Import\ImportEdits;
 use App\Import\Importer;
 use App\Import\ImportHints;
@@ -179,6 +180,7 @@ class ImportFolder extends Component
             'totals' => $effective ? ImportPreview::totals($effective) : null,
             'actions' => ImportEdits::ACTIONS,
             'paperFormats' => PaperFormat::cases(),
+            'languages' => app(LanguageSuggester::class)->codes(),
             'manufacturers' => $effective ? $this->manufacturerNames() : [],
         ])->title(__('import.title'));
     }
@@ -202,6 +204,7 @@ class ImportFolder extends Component
             'edits.*.content_type' => ['sometimes', Rule::enum(ContentType::class)],
             'edits.*.paper_format' => ['sometimes', Rule::enum(PaperFormat::class)],
             'edits.*.has_layers' => ['sometimes', 'boolean'],
+            'edits.*.language' => ['sometimes', 'nullable', Rule::in(app(LanguageSuggester::class)->codes())],
         ];
     }
 

@@ -1,6 +1,7 @@
-@props(['key', 'row', 'contentTypes', 'paperFormats', 'showPaperFormats', 'showFileFormat' => false, 'toImage' => null])
+@props(['key', 'row', 'contentTypes', 'paperFormats', 'showPaperFormats', 'showFileFormat' => false, 'toImage' => null, 'languages' => []])
 {{-- Editable property cells of one file row; $key is the Livewire path, e.g. "rows.0" or "existing.2".
-     Release 3 (plotting): the file format badge, and $toImage, the index of a new PNG that can become an image. --}}
+     Release 3 (plotting): the file format badge, and $toImage, the index of a new PNG that can become an image.
+     Release 4: the language, empty = unknown; a stored code missing from $languages stays selectable. --}}
 @php($id = str_replace('.', '-', $key))
 @php($extension = strtoupper(pathinfo($row['name'], PATHINFO_EXTENSION)))
 <td class="py-2 pr-3 align-top">
@@ -63,3 +64,20 @@
         </label>
     </td>
 @endif
+<td class="py-2 pr-3 align-top">
+    <label for="language-{{ $id }}" class="sr-only">{{ __('files.fields.language') }}: {{ $row['name'] }}</label>
+    <select
+        id="language-{{ $id }}"
+        wire:model.live="{{ $key }}.language"
+        data-language-select
+        class="rounded-md border-2 border-ink/55 bg-bg px-2 py-1"
+    >
+        <option value="">{{ __('files.language_unknown') }}</option>
+        @foreach (array_values(array_unique(array_filter([...$languages, $row['language'] ?? '']))) as $code)
+            <option value="{{ $code }}">{{ \App\Files\LanguageSuggester::label($code) }}</option>
+        @endforeach
+    </select>
+    @error("{$key}.language")
+        <p class="mt-1 text-oxblood">{{ $message }}</p>
+    @enderror
+</td>

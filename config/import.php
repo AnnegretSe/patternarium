@@ -144,4 +144,17 @@ return [
         'mäntel' => 'jacken & mäntel',
     ],
 
+    // Release 4: language of a file (language code => words in the filename). Words match
+    // like the keywords above (whole words, case and umlauts folded); a short code written
+    // in upper case here (DE, EN) matches only in upper case in the name, because "de" and
+    // "en" are ordinary words in many languages. A name with words of two languages gets
+    // no suggestion. Extend freely; the codes are what the form offers.
+    'languages' => [
+        'de' => ['deutsch', 'german', 'DE'],
+        'en' => ['english', 'englisch', 'EN'],
+        'fi' => ['suomeksi', 'suomi', 'finnish', 'finnisch', 'FI'],
+        'fr' => ['français', 'francais', 'french', 'französisch', 'FR'],
+        'nl' => ['nederlands', 'dutch', 'niederländisch', 'NL'],
+    ],
+
 ];

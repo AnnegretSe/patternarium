@@ -6,6 +6,7 @@ use App\Enums\ContentType;
 use App\Enums\Craft;
 use App\Enums\PaperFormat;
 use App\Files\InboxStore;
+use App\Files\LanguageSuggester;
 use App\Files\PatternFileStore;
 use App\Files\TitleSuggestions;
 use App\Hints\HintChecker;
@@ -49,6 +50,8 @@ class EditPattern extends PatternForm
                 'paper_format' => $file->paper_format->value,
                 'has_layers' => $file->has_layers,
                 'guessed' => $file->guessed,
+                'language' => $file->language ?? '',
+                'stored_language' => $file->language ?? '',
                 'changed' => false,
             ])
             ->all();
@@ -63,7 +66,10 @@ class EditPattern extends PatternForm
         [$index] = explode('.', $key);
         if (isset($this->existing[$index])) {
             $this->existing[$index]['changed'] = true;
-            $this->existing[$index]['guessed'] = false;
+            // The language says nothing about content or format (release 4).
+            if (! str_ends_with($key, '.language')) {
+                $this->existing[$index]['guessed'] = false;
+            }
         }
     }
 
@@ -122,12 +128,13 @@ class EditPattern extends PatternForm
                     continue;
                 }
                 $file->content_type = ContentType::from($row['content_type']);
+                $file->language = $row['language'] !== '' ? $row['language'] : null;
                 // Libraries without paper formats hide these, but keep what is stored.
                 if ($craft->hasPaperFormats()) {
                     $file->paper_format = PaperFormat::from($row['paper_format']);
                     $file->has_layers = (bool) $row['has_layers'];
                 }
-                $file->guessed = false;
+                $file->guessed = (bool) $row['guessed'];
                 $file->save();
             }
 
@@ -159,6 +166,11 @@ class EditPattern extends PatternForm
         }
         $rules['existing.*.paper_format'] = ['required', Rule::enum(PaperFormat::class)];
         $rules['existing.*.has_layers'] = ['boolean'];
+        $codes = app(LanguageSuggester::class)->codes();
+        foreach ($this->existing as $index => $row) {
+            // A stored code stays valid even if it was removed from the config.
+            $rules["existing.{$index}.language"] = ['nullable', Rule::in(array_values(array_unique([...$codes, $row['stored_language'] ?? ''])))];
+        }
 
         return $rules;
     }
@@ -170,6 +182,7 @@ class EditPattern extends PatternForm
             'existing.*.content_type' => __('files.fields.content_type'),
             'existing.*.paper_format' => __('files.fields.paper_format'),
             'existing.*.has_layers' => __('files.fields.has_layers'),
+            'existing.*.language' => __('files.fields.language'),
         ];
     }
 

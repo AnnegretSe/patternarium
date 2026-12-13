@@ -208,6 +208,7 @@ final class ImportPlanner
                 'paper_format' => $properties[$index]->paperFormat->value,
                 'has_layers' => $properties[$index]->hasLayers,
                 'guessed' => $properties[$index]->guessed,
+                'language' => $properties[$index]->language,
             ];
         }
 
@@ -257,6 +258,7 @@ final class ImportPlanner
                 'paper_format' => $properties->paperFormat->value,
                 'has_layers' => $properties->hasLayers,
                 'guessed' => $properties->guessed,
+                'language' => $properties->language,
             ]],
             'images' => [],
             'cover' => null,

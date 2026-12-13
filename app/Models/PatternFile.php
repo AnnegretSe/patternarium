@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 #[Fillable([
     'storage_path', 'original_name', 'content_type', 'paper_format',
-    'has_layers', 'size_bytes', 'checksum_sha256', 'guessed',
+    'has_layers', 'size_bytes', 'checksum_sha256', 'guessed', 'language',
 ])]
 class PatternFile extends Model
 {

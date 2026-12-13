@@ -38,7 +38,17 @@ return [
         'content_type' => 'Content',
         'paper_format' => 'Format',
         'has_layers' => 'Layers',
+        'language' => 'Language',
     ],
+    // Release 4: language of a file; names of the codes in config('import.languages').
+    'languages' => [
+        'de' => 'German',
+        'en' => 'English',
+        'fi' => 'Finnish',
+        'fr' => 'French',
+        'nl' => 'Dutch',
+    ],
+    'language_unknown' => 'unknown',
     'content_types' => [
         'instructions' => 'Instructions',
         'pattern_sheet' => 'Pattern sheet',
