@@ -3,6 +3,7 @@
 use App\Enums\Craft;
 use App\Import\ImportPlanner;
 use App\Import\ImportStaging;
+use App\Models\Category;
 use Illuminate\Support\Facades\Storage;
 use Tests\Support\DummyPdf;
 
@@ -33,8 +34,27 @@ describe('download folders in knitting and crochet', function () {
             'Root/Lebkuchen/Kleiner Lebkuchen.pdf' => 'l',
         ], $craft);
 
-        expect(firstChild($plan))->toMatchArray(['kind' => 'pattern', 'title' => 'Lebkuchen']);
+        expect(firstChild($plan))->toMatchArray(['kind' => 'pattern', 'title' => 'Kleiner Lebkuchen', 'path' => 'Root/Lebkuchen']);
     })->with([Craft::Knitting, Craft::Crochet]);
+
+    it('keeps a folder named like a known category a category, its one PDF a pattern', function () {
+        Category::create(['craft' => Craft::Knitting, 'name_de' => 'Socken', 'sort_order' => 99]);
+        $plan = downloadPlan([
+            'Root/Jacken/Wiesental Strickjacke.pdf' => 'j',
+            'Root/Socken/Sockenwunder.pdf' => 's',
+        ]);
+
+        $children = $plan['roots'][0]['children'];
+        expect(array_column($children, 'kind'))->toBe(['category', 'category'])
+            ->and($children[0]['children'][0])->toMatchArray(['kind' => 'pattern', 'title' => 'Wiesental Strickjacke'])
+            ->and($children[1]['children'][0])->toMatchArray(['kind' => 'pattern', 'title' => 'Sockenwunder']);
+    });
+
+    it('takes the title from the PDF when a top folder holds only that PDF', function () {
+        $plan = downloadPlan(['Root/Musterwort Schal.pdf' => 'm']);
+
+        expect($plan['roots'][0])->toMatchArray(['kind' => 'pattern', 'title' => 'Musterwort Schal']);
+    });
 
     it('does not count shop supplements as the one PDF', function () {
         $plan = downloadPlan([
@@ -42,7 +62,7 @@ describe('download folders in knitting and crochet', function () {
             'Root/Poncho/gpsr-product-information.pdf' => 'g',
         ]);
 
-        expect(firstChild($plan))->toMatchArray(['kind' => 'pattern', 'title' => 'Poncho']);
+        expect(firstChild($plan))->toMatchArray(['kind' => 'pattern', 'title' => 'Poncho Erwachsene']);
     });
 
     it('makes a folder named like a download a pattern, whatever it holds', function () {
@@ -67,7 +87,7 @@ describe('download folders in knitting and crochet', function () {
         ]);
 
         expect(firstChild($one)['title'])->toBe('Wiesental Strickjacke')
-            ->and(firstChild($several)['title'])->toBe('Musterwort deutsch');
+            ->and(firstChild($several)['title'])->toBe('Musterwort');
     });
 
     it('recognises download names only as word, underscore and order number', function (string $name, bool $download) {
@@ -124,7 +144,7 @@ describe('wrapper folders in every library', function () {
             'Root/wollshop_88299/AnleitungSockenwunder/Sockenwunder.pdf' => 's',
         ]);
 
-        expect(firstChild($plan))->toMatchArray(['kind' => 'pattern', 'title' => 'AnleitungSockenwunder', 'path' => 'Root/wollshop_88299/AnleitungSockenwunder']);
+        expect(firstChild($plan))->toMatchArray(['kind' => 'pattern', 'title' => 'Sockenwunder', 'path' => 'Root/wollshop_88299/AnleitungSockenwunder']);
     });
 
     it('merges a folder around a subfolder of the same name and takes the name with spaces', function (Craft $craft) {

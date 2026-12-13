@@ -161,6 +161,7 @@ final class Importer
                 PaperFormat::from($file['paper_format']),
                 (bool) $file['has_layers'],
                 (bool) $file['guessed'],
+                ($file['language'] ?? '') !== '' ? $file['language'] : null,
             ));
             $this->counts['files']++;
         }

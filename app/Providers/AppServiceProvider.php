@@ -3,11 +3,13 @@
 namespace App\Providers;
 
 use App\Files\FilePropertySuggester;
+use App\Files\LanguageSuggester;
 use App\Files\PatternImageStore;
 use App\Files\PdfInspector;
 use App\Files\TitleSuggester;
 use App\Hints\HintChecker;
 use App\Hints\Rules;
+use App\Import\ImportTitle;
 use App\Support\SearchText;
 use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Support\Arr;
@@ -33,9 +35,19 @@ class AppServiceProvider extends ServiceProvider
             new Rules\PossibleDuplicate,
         ]));
 
+        $this->app->singleton(LanguageSuggester::class, fn () => new LanguageSuggester(config('import.languages', [])));
         $this->app->singleton(
             FilePropertySuggester::class,
-            fn () => new FilePropertySuggester(config('import.keywords'), config('import.title_stopwords'), config('import.motif_extensions')),
+            fn ($app) => new FilePropertySuggester(
+                config('import.keywords'),
+                config('import.title_stopwords'),
+                config('import.motif_extensions'),
+                $app->make(LanguageSuggester::class),
+            ),
+        );
+        $this->app->singleton(
+            ImportTitle::class,
+            fn () => new ImportTitle(config('import.keywords'), config('import.title_stopwords'), config('import.languages', [])),
         );
         $this->app->singleton(
             TitleSuggester::class,

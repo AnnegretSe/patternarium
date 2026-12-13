@@ -64,11 +64,15 @@ final class ImportPlanner
     /** @var array<string, string> file path => "image" | "file" (switchable PNGs), "file" | "skip" (shop supplements) */
     private array $kinds = [];
 
+    /** @var array<string, list<string>> normalised category names per library (known categories) */
+    private array $knownCategoryNames = [];
+
     public function __construct(
         private readonly ImportStaging $staging,
         private readonly FilePropertySuggester $suggester,
         private readonly PatternImageStore $images,
         private readonly PdfInspector $inspector,
+        private readonly ImportTitle $titles,
     ) {}
 
     /**
@@ -82,6 +86,7 @@ final class ImportPlanner
         $this->seen = [];
         $this->decisions = $decisions;
         $this->kinds = $kinds;
+        $this->knownCategoryNames = [];
         $paths = $this->staging->files($stagingId);
         $this->checksums = $this->staging->checksums($stagingId, array_values(array_filter(
             $paths,
@@ -190,8 +195,10 @@ final class ImportPlanner
                 return 'pattern';
             }
         }
-        if (in_array($craft, [Craft::Knitting, Craft::Crochet], true)
-            && (self::isDownloadName($dir['name']) || ShopSupplements::countPdfs($dir['files']) === 1)) {
+        if (self::isDownloadName($dir['name']) && in_array($craft, [Craft::Knitting, Craft::Crochet], true)) {
+            return 'pattern';
+        }
+        if ($this->isSinglePdfPattern($dir, $craft)) {
             return 'pattern';
         }
 
@@ -225,13 +232,15 @@ final class ImportPlanner
                 'paper_format' => $properties[$index]->paperFormat->value,
                 'has_layers' => $properties[$index]->hasLayers,
                 'guessed' => $properties[$index]->guessed,
+                'language' => $properties[$index]->language,
             ];
         }
 
         return [
             'kind' => 'pattern',
             'id' => self::id('n', $dir['path']),
-            'title' => $this->folderTitle($dir),
+            'title' => $this->titles->clean($original = $this->folderTitle($dir, $craft)),
+            'original' => $original,
             'path' => $dir['path'],
             'toggle' => true,
             'craft' => $craft->value,
@@ -247,11 +256,12 @@ final class ImportPlanner
 
     /**
      * The title of a pattern folder: its name, unless that is a download name
-     * ("wollshop_12345") and the folder holds a PDF, whose name (the first one) is better.
+     * ("wollshop_12345") or the folder is a pattern only because it holds a single PDF
+     * (knitting, crochet): then the name of the (first) PDF is better ("Root/", "Neu/").
      */
-    private function folderTitle(array $dir): string
+    private function folderTitle(array $dir, Craft $craft): string
     {
-        if (self::isDownloadName($dir['name'])) {
+        if (self::isDownloadName($dir['name']) || $this->isSinglePdfPattern($dir, $craft)) {
             foreach ($dir['files'] as $name) {
                 if (strtolower(pathinfo($name, PATHINFO_EXTENSION)) === 'pdf' && ! ShopSupplements::is($name)) {
                     return pathinfo($name, PATHINFO_FILENAME);
@@ -260,6 +270,46 @@ final class ImportPlanner
         }
 
         return $dir['name'];
+    }
+
+    /**
+     * Knitting and crochet: a folder without subfolders that is a pattern only because it
+     * holds exactly one PDF (shop supplements not counted): no forced decision, no image or
+     * keyword, no download name, and not named like a known category ("Socken/" stays a
+     * category, its PDF a pattern with one file).
+     */
+    private function isSinglePdfPattern(array $dir, Craft $craft): bool
+    {
+        if (! in_array($craft, [Craft::Knitting, Craft::Crochet], true) || $dir['dirs'] !== []
+            || isset($this->decisions[$dir['path']]) || self::isDownloadName($dir['name'])
+            || ShopSupplements::countPdfs($dir['files']) !== 1 || $this->isKnownCategoryName($craft, $dir['name'])) {
+            return false;
+        }
+        foreach ($dir['files'] as $name) {
+            $path = $this->join($dir['path'], $name);
+            if ($this->isImage($path, $name, $craft) || ($this->isSupported($name, $craft) && ! $this->isSkippedSupplement($path, $name) && $this->suggester->hasKeyword($name, $craft))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** A folder name that is a category of this library (any level, either language) or a category synonym. */
+    private function isKnownCategoryName(Craft $craft, string $name): bool
+    {
+        $wanted = self::normalise($name);
+        foreach (config('import.category_synonyms') as $from => $to) {
+            if (self::normalise($from) === $wanted || self::normalise($to) === $wanted) {
+                return true;
+            }
+        }
+
+        $this->knownCategoryNames[$craft->value] ??= Category::query()->where('craft', $craft)->get(['name_de', 'name_en'])
+            ->flatMap(fn (Category $category) => [self::normalise((string) $category->name_de), self::normalise((string) $category->name_en)])
+            ->filter()->unique()->values()->all();
+
+        return in_array($wanted, $this->knownCategoryNames[$craft->value], true);
     }
 
     /** A folder named like a shop download: a word, "_" and an order number. */
@@ -291,7 +341,7 @@ final class ImportPlanner
         return [
             'kind' => 'pattern',
             'id' => self::id('n', $path),
-            'title' => pathinfo($name, PATHINFO_FILENAME),
+            'title' => $this->titles->clean(pathinfo($name, PATHINFO_FILENAME)),
             'path' => $path,
             'toggle' => false,
             'craft' => $craft->value,
@@ -302,6 +352,7 @@ final class ImportPlanner
                 'paper_format' => $properties->paperFormat->value,
                 'has_layers' => $properties->hasLayers,
                 'guessed' => $properties->guessed,
+                'language' => $properties->language,
             ]],
             'images' => [],
             'cover' => null,

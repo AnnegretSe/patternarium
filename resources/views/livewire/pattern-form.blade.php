@@ -200,6 +200,7 @@
                                 <th scope="col" class="py-2 pr-3 font-semibold">{{ __('files.fields.paper_format') }}</th>
                                 <th scope="col" class="py-2 pr-3 font-semibold">{{ __('files.fields.has_layers') }}</th>
                             @endif
+                            <th scope="col" class="py-2 pr-3 font-semibold">{{ __('files.fields.language') }}</th>
                             <th scope="col" class="py-2"><span class="sr-only">{{ __('files.remove') }}</span></th>
                         </tr>
                     </thead>
@@ -213,6 +214,7 @@
                                     :paper-formats="$paperFormats"
                                     :show-paper-formats="$showPaperFormats"
                                     :show-file-format="$showFileFormats"
+                                    :languages="$languages"
                                 />
                                 <td class="relative py-2 text-right align-top" x-data="{ asking: false }" x-on:keydown.escape="asking = false">
                                     <button
@@ -254,6 +256,7 @@
                                     :paper-formats="$paperFormats"
                                     :show-paper-formats="$showPaperFormats"
                                     :show-file-format="$showFileFormats"
+                                    :languages="$languages"
                                     :to-image="($switchable['files'][$index] ?? false) ? $index : null"
                                 />
                                 <td class="py-2 text-right align-top">

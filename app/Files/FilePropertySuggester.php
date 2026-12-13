@@ -33,6 +33,7 @@ final class FilePropertySuggester
         private readonly array $keywords,
         private readonly array $titleStopwords = [],
         private readonly array $motifExtensions = ['svg', 'png'],
+        private readonly ?LanguageSuggester $languages = null,
     ) {}
 
     /** Whether the file is a motif by its extension; only plotting has motifs. */
@@ -72,7 +73,7 @@ final class FilePropertySuggester
         );
         $isOnlyFile = count($filenames) + count($existing) === 1;
 
-        return array_map(function (array $match) use ($craft, $hasInstructions, $isOnlyFile) {
+        return array_map(function (array $match, string $filename) use ($craft, $hasInstructions, $isOnlyFile) {
             $pdfFormat = $match['pdf_format'] ?? null;
             $format = $match['format'] ?? $pdfFormat ?? PaperFormat::A4;
             // Only a large format from the PDF decides the content: small pages are
@@ -82,8 +83,8 @@ final class FilePropertySuggester
             $guessed = $match['content'] === null
                 && ! ($match['format'] !== null && $hasInstructions);
 
-            return new FileProperties($content, $format, $match['layers'], $guessed);
-        }, $matches);
+            return new FileProperties($content, $format, $match['layers'], $guessed, $this->languages?->suggest($filename));
+        }, $matches, $filenames);
     }
 
     /**
@@ -203,7 +204,7 @@ final class FilePropertySuggester
         });
 
         $titleWords = function (string $filename) use ($stopwords, $phrases): array {
-            $words = preg_split('/[^\p{L}\p{N}]+/u', pathinfo($filename, PATHINFO_FILENAME), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $words = NameWords::split(pathinfo($filename, PATHINFO_FILENAME));
             $normalised = array_map($this->normalise(...), $words);
             foreach ($phrases as $phrase) {
                 foreach ($this->phrasePositions($normalised, $phrase) as $start) {
@@ -291,7 +292,7 @@ final class FilePropertySuggester
      */
     private function keywordWords(string $keyword): array
     {
-        return preg_split('/[^\p{L}\p{N}]+/u', $this->normalise($keyword), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        return array_map($this->normalise(...), NameWords::split($keyword));
     }
 
     /**
@@ -299,9 +300,8 @@ final class FilePropertySuggester
      */
     private function words(string $filename): array
     {
-        $name = pathinfo($filename, PATHINFO_FILENAME);
-
-        return preg_split('/[^\p{L}\p{N}]+/u', $this->normalise($name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        // Split before lower-casing: "AnleitungSockenwunder1" → anleitung, sockenwunder, 1.
+        return array_map($this->normalise(...), NameWords::split(pathinfo($filename, PATHINFO_FILENAME)));
     }
 
     private function normalise(string $text): string

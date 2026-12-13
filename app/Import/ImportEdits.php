@@ -5,6 +5,7 @@ namespace App\Import;
 use App\Enums\ContentType;
 use App\Enums\Craft;
 use App\Enums\PaperFormat;
+use App\Files\LanguageSuggester;
 
 /**
  * The corrections made in the import preview (SPEC: Vorschau), as plain arrays keyed by the
@@ -12,7 +13,7 @@ use App\Enums\PaperFormat;
  *
  * - every root, category, pattern, file and image: "action" (import | skip | inbox);
  * - patterns: "title" and "manufacturer";
- * - files: "content_type", "paper_format" and "has_layers".
+ * - files: "content_type", "paper_format", "has_layers" and (release 4) "language" ('' = unknown).
  *
  * Duplicates and skipped entries have no corrections; they stay out.
  */
@@ -41,6 +42,7 @@ final class ImportEdits
                                 'content_type' => $file['content_type'],
                                 'paper_format' => $file['paper_format'],
                                 'has_layers' => (bool) $file['has_layers'],
+                                'language' => (string) ($file['language'] ?? ''),
                             ];
                         }
                     }
@@ -157,9 +159,20 @@ final class ImportEdits
             'content_type' => $contentType,
             'paper_format' => $paperFormat,
             'has_layers' => (bool) ($edits['has_layers'] ?? $file['has_layers']),
+            'language' => self::language($edits['language'] ?? null, $file['language'] ?? null),
             // A content type chosen by hand is no longer a guess.
             'guessed' => $file['guessed'] && $contentType === $file['content_type'],
         ] + $file;
+    }
+
+    /** A known language code or '' (unknown) from the preview; otherwise the suggestion. */
+    private static function language(mixed $edited, ?string $suggested): string
+    {
+        if ($edited === '' || in_array($edited, app(LanguageSuggester::class)->codes(), true)) {
+            return $edited;
+        }
+
+        return (string) $suggested;
     }
 
     private static function action(mixed $value): string

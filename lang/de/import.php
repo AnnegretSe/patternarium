@@ -32,6 +32,8 @@ return [
         'properties' => 'Eigenschaften',
         'note' => 'Hinweise',
         'title_field' => 'Titel',
+        'use_original' => 'Originalnamen als Titel',
+        'use_original_named' => 'Originalnamen „:name“ als Titel übernehmen',
         'action' => 'Übernehmen?',
         'select' => 'Für den Hersteller auswählen: :name',
         'make_pattern' => 'ist ein Muster',
