@@ -156,6 +156,8 @@ final class ImportPreview
             'skipped' => self::blank($depth, 'skipped', $node['name'], $common + [
                 'note' => __('import.preview.'.$node['reason']),
                 'duplicate_of' => $node['duplicate_of'],
+                // Release 4: a skipped shop supplement can be taken over.
+                'supplement' => $node['reason'] === 'shop_supplement' ? ['id' => $node['id'], 'to' => 'take'] : null,
             ]),
         };
     }
@@ -195,6 +197,7 @@ final class ImportPreview
             'guessed' => (bool) $file['guessed'],
             'file' => $editable ? ['id' => $file['id'], 'craft' => $pattern['craft']] : null,
             'switch' => $editable && ($file['switchable'] ?? false) ? ['id' => $file['id'], 'to' => 'image'] : null,
+            'supplement' => $editable && ($file['supplement'] ?? false) ? ['id' => $file['id'], 'to' => 'skip'] : null,
         ];
     }
 
@@ -204,6 +207,6 @@ final class ImportPreview
         return array_replace(['depth' => $depth, 'kind' => $kind, 'name' => $name, 'id' => null, 'title' => null, 'original' => null, 'manufacturer' => null,
             'craft' => null, 'category' => null, 'properties' => null, 'file' => null, 'guessed' => false, 'note' => null,
             'duplicate_of' => null, 'uncertain' => false, 'existing' => false, 'action' => 'skip', 'parent_action' => 'import',
-            'toggle' => false, 'hints' => [], 'switch' => null], $fields);
+            'toggle' => false, 'hints' => [], 'switch' => null, 'supplement' => null], $fields);
     }
 }

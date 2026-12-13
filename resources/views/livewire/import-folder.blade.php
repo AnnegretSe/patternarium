@@ -285,6 +285,17 @@
                                             title="{{ $toImage ? __('files.as_image_named', ['name' => $row['name']]) : __('files.as_motif_named', ['name' => $row['name']]) }}"
                                         >⇄ {{ $toImage ? __('files.as_image') : __('files.as_motif') }}</button>
                                     @endif
+                                    @if ($row['supplement'])
+                                        {{-- Release 4: a shop supplement is skipped; it can be taken over (as instructions) or skipped again. --}}
+                                        @php($take = $row['supplement']['to'] === 'take')
+                                        <button
+                                            type="button"
+                                            wire:click="toggleSupplement('{{ $row['supplement']['id'] }}')"
+                                            data-switch-supplement="{{ $row['supplement']['to'] }}"
+                                            class="mt-1 block whitespace-nowrap rounded border-2 border-patina px-2 py-0.5 text-patina hover:bg-bg"
+                                            title="{{ $take ? __('import.supplement.take_named', ['name' => $row['name']]) : __('import.supplement.skip_named', ['name' => $row['name']]) }}"
+                                        >⇄ {{ $take ? __('import.supplement.take') : __('import.supplement.skip') }}</button>
+                                    @endif
                                 </td>
                                 <td class="py-1.5 pe-3">
                                     @if ($editable && $row['parent_action'] === 'import')

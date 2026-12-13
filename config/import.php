@@ -148,6 +148,21 @@ return [
         'mäntel' => 'jacken & mäntel',
     ],
 
+    // Release 4: sheets shops add to a download (EU product safety "GPSR", terms,
+    // cancellation policy). The folder import skips a file with one of these words in its
+    // name (whole word; several words must follow each other), switchable per file in the
+    // preview. Invoices are deliberately not listed: some keep them as proof of purchase.
+    'shop_supplements' => [
+        'gpsr',
+        'produktsicherheit',
+        'product safety',
+        'produktinformation',
+        'product information',
+        'widerrufsbelehrung',
+        'agb',
+        'terms and conditions',
+    ],
+
     // Release 4: language of a file (language code => words in the filename). Words match
     // like the keywords above (whole words, case and umlauts folded); a short code written
     // in upper case here (DE, EN) matches only in upper case in the name, because "de" and
