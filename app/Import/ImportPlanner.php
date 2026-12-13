@@ -62,6 +62,7 @@ final class ImportPlanner
         private readonly FilePropertySuggester $suggester,
         private readonly PatternImageStore $images,
         private readonly PdfInspector $inspector,
+        private readonly ImportTitle $titles,
     ) {}
 
     /**
@@ -214,13 +215,14 @@ final class ImportPlanner
                 'paper_format' => $properties[$index]->paperFormat->value,
                 'has_layers' => $properties[$index]->hasLayers,
                 'guessed' => $properties[$index]->guessed,
+                'language' => $properties[$index]->language,
             ];
         }
 
         return [
             'kind' => 'pattern',
             'id' => self::id('n', $dir['path']),
-            'title' => $dir['name'],
+            'title' => $this->titles->clean($dir['name']),
             'path' => $dir['path'],
             'toggle' => true,
             'craft' => $craft->value,
@@ -257,7 +259,7 @@ final class ImportPlanner
         return [
             'kind' => 'pattern',
             'id' => self::id('n', $path),
-            'title' => pathinfo($name, PATHINFO_FILENAME),
+            'title' => $this->titles->clean(pathinfo($name, PATHINFO_FILENAME)),
             'path' => $path,
             'toggle' => false,
             'craft' => $craft->value,
@@ -268,6 +270,7 @@ final class ImportPlanner
                 'paper_format' => $properties->paperFormat->value,
                 'has_layers' => $properties->hasLayers,
                 'guessed' => $properties->guessed,
+                'language' => $properties->language,
             ]],
             'images' => [],
             'cover' => null,
