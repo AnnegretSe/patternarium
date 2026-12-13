@@ -5,14 +5,16 @@ namespace App\Import;
 use App\Enums\ContentType;
 use App\Enums\Craft;
 use App\Enums\PaperFormat;
+use App\Files\LanguageSuggester;
 
 /**
  * The corrections made in the import preview (SPEC: Vorschau), as plain arrays keyed by the
  * node ids of the plan (ImportPlanner):
  *
  * - every root, category, pattern, file and image: "action" (import | skip | inbox);
- * - patterns: "title" and "manufacturer";
- * - files: "content_type", "paper_format" and "has_layers".
+ * - patterns: "title" and "manufacturer"; release 4: "craft" (knitting | crochet) where the
+ *   plan allows the switch ("craft_switch");
+ * - files: "content_type", "paper_format", "has_layers" and (release 4) "language" ('' = unknown).
  *
  * Duplicates and skipped entries have no corrections; they stay out.
  */
@@ -33,7 +35,8 @@ final class ImportEdits
                 if ($node['kind'] === 'root' || $node['kind'] === 'category') {
                     $defaults[$node['id']] = ['action' => 'import'];
                 } elseif ($node['kind'] === 'pattern' && ! $node['duplicate']) {
-                    $defaults[$node['id']] = ['action' => 'import', 'title' => $node['title'], 'manufacturer' => ''];
+                    $defaults[$node['id']] = ['action' => 'import', 'title' => $node['title'], 'manufacturer' => '']
+                        + (($node['craft_switch'] ?? false) ? ['craft' => $node['craft']] : []);
                     foreach ($node['files'] as $file) {
                         if ($file['duplicate_of'] === null) {
                             $defaults[$file['id']] = [
@@ -41,6 +44,7 @@ final class ImportEdits
                                 'content_type' => $file['content_type'],
                                 'paper_format' => $file['paper_format'],
                                 'has_layers' => (bool) $file['has_layers'],
+                                'language' => (string) ($file['language'] ?? ''),
                             ];
                         }
                     }
@@ -118,8 +122,9 @@ final class ImportEdits
 
     private static function pattern(array $node, array $edits, string $action): array
     {
-        $craft = Craft::from($node['craft']);
         $fields = $edits[$node['id']] ?? [];
+        $node = self::craft($node, $fields['craft'] ?? null);
+        $craft = Craft::from($node['craft']);
         $title = trim((string) ($fields['title'] ?? ''));
         $node['title'] = $title !== '' ? mb_substr($title, 0, 255) : $node['title'];
         $node['manufacturer'] = mb_substr(trim((string) ($fields['manufacturer'] ?? '')), 0, 255);
@@ -147,6 +152,24 @@ final class ImportEdits
         return $node;
     }
 
+    /**
+     * Release 4: the library chosen in the preview (knitting or crochet only). A pattern in
+     * another library than its folder tree gets none of that tree's categories.
+     */
+    private static function craft(array $node, mixed $chosen): array
+    {
+        $allowed = array_map(fn (Craft $craft) => $craft->value, ImportPlanner::YARN_CRAFTS);
+        if (($node['craft_switch'] ?? false) && in_array($chosen, $allowed, true)) {
+            $node['craft'] = $chosen;
+        }
+        $node['categories_dropped'] = $node['craft'] !== ($node['folder_craft'] ?? $node['craft']) && $node['category_path'] !== '';
+        if ($node['categories_dropped']) {
+            $node['category_path'] = '';
+        }
+
+        return $node;
+    }
+
     private static function file(array $file, array $edits, Craft $craft): array
     {
         $types = array_map(fn (ContentType $type) => $type->value, ContentType::availableFor($craft));
@@ -157,9 +180,20 @@ final class ImportEdits
             'content_type' => $contentType,
             'paper_format' => $paperFormat,
             'has_layers' => (bool) ($edits['has_layers'] ?? $file['has_layers']),
+            'language' => self::language($edits['language'] ?? null, $file['language'] ?? null),
             // A content type chosen by hand is no longer a guess.
             'guessed' => $file['guessed'] && $contentType === $file['content_type'],
         ] + $file;
+    }
+
+    /** A known language code or '' (unknown) from the preview; otherwise the suggestion. */
+    private static function language(mixed $edited, ?string $suggested): string
+    {
+        if ($edited === '' || in_array($edited, app(LanguageSuggester::class)->codes(), true)) {
+            return $edited;
+        }
+
+        return (string) $suggested;
     }
 
     private static function action(mixed $value): string

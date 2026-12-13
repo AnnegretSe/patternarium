@@ -5,12 +5,14 @@ namespace App\Livewire;
 use App\Enums\ContentType;
 use App\Enums\Craft;
 use App\Enums\PaperFormat;
+use App\Files\LanguageSuggester;
 use App\Import\ImportEdits;
 use App\Import\Importer;
 use App\Import\ImportHints;
 use App\Import\ImportPlanner;
 use App\Import\ImportPreview;
 use App\Import\ImportStaging;
+use App\Import\ImportTitle;
 use App\Models\Manufacturer;
 use App\Support\SelectedLibrary;
 use Illuminate\Contracts\View\View;
@@ -105,6 +107,19 @@ class ImportFolder extends Component
         $this->replan($planner);
     }
 
+    /** Release 4: takes a skipped shop supplement over as instructions, or skips it again. */
+    public function toggleSupplement(string $id, ImportPlanner $planner): void
+    {
+        $entry = $this->plan ? ($this->findEntry($this->plan['roots'], $id) ?? $this->find($this->plan['roots'], $id)) : null;
+        $skipped = ($entry['kind'] ?? null) === 'skipped' && ($entry['reason'] ?? null) === 'shop_supplement';
+        if ($this->staging === null || $entry === null || (! $skipped && ! ($entry['supplement'] ?? false))) {
+            return;
+        }
+        $this->kinds[$entry['path']] = $skipped ? 'file' : 'skip';
+
+        $this->replan($planner);
+    }
+
     /** Plans again after a switch, keeping what was changed by hand. */
     private function replan(ImportPlanner $planner): void
     {
@@ -138,6 +153,16 @@ class ImportFolder extends Component
             }
         }
         $this->reset('bulkManufacturer', 'selected');
+    }
+
+    /** Release 4: takes the folder or file name the title was cleaned from as the title. */
+    public function useOriginalTitle(string $id): void
+    {
+        $node = $this->plan ? $this->find($this->plan['roots'], $id) : null;
+        if ($node === null || $node['kind'] !== 'pattern' || ! isset($this->edits[$id])) {
+            return;
+        }
+        $this->edits[$id]['title'] = mb_substr(ImportTitle::original($node), 0, 255);
     }
 
     public function updatedEdits(): void
@@ -179,6 +204,7 @@ class ImportFolder extends Component
             'totals' => $effective ? ImportPreview::totals($effective) : null,
             'actions' => ImportEdits::ACTIONS,
             'paperFormats' => PaperFormat::cases(),
+            'languages' => app(LanguageSuggester::class)->codes(),
             'manufacturers' => $effective ? $this->manufacturerNames() : [],
         ])->title(__('import.title'));
     }
@@ -202,6 +228,8 @@ class ImportFolder extends Component
             'edits.*.content_type' => ['sometimes', Rule::enum(ContentType::class)],
             'edits.*.paper_format' => ['sometimes', Rule::enum(PaperFormat::class)],
             'edits.*.has_layers' => ['sometimes', 'boolean'],
+            'edits.*.language' => ['sometimes', 'nullable', Rule::in(app(LanguageSuggester::class)->codes())],
+            'edits.*.craft' => ['sometimes', Rule::in(array_map(fn (Craft $craft) => $craft->value, ImportPlanner::YARN_CRAFTS))],
         ];
     }
 

@@ -182,6 +182,14 @@
                                             <p class="mt-1 text-oxblood">{{ $message }}</p>
                                         @enderror
                                         <span class="block break-all text-ink/75">{{ $row['name'] }}</span>
+                                        @if (($edits[$row['id']]['title'] ?? $row['title']) !== $row['original'])
+                                            <button
+                                                type="button"
+                                                wire:click="useOriginalTitle('{{ $row['id'] }}')"
+                                                class="mt-0.5 text-patina underline underline-offset-4 hover:text-brass"
+                                                aria-label="{{ __('import.preview.use_original_named', ['name' => $row['original']]) }}"
+                                            >{{ __('import.preview.use_original') }}</button>
+                                        @endif
                                     @else
                                         <span @class(['break-all', 'font-semibold' => in_array($row['kind'], ['root', 'category', 'pattern'], true), 'line-through' => $row['action'] === 'skip'])>
                                             {{ $label }}
@@ -195,6 +203,18 @@
                                     <span class="whitespace-nowrap">{{ __('import.kinds.'.$row['kind']) }}</span>
                                     @if ($row['kind'] === 'category')
                                         <span class="text-ink/75">({{ $row['existing'] ? __('import.preview.existing') : __('import.preview.new') }})</span>
+                                    @endif
+                                    @if ($row['craft_switch'] && $editable)
+                                        <label for="craft-{{ $row['id'] }}" class="sr-only">{{ __('import.preview.craft_field') }}: {{ $label }}</label>
+                                        <select
+                                            id="craft-{{ $row['id'] }}"
+                                            wire:model.live="edits.{{ $row['id'] }}.craft"
+                                            class="mt-1 block rounded-md border-2 border-ink/55 bg-bg px-2 py-1"
+                                        >
+                                            @foreach (\App\Import\ImportPlanner::YARN_CRAFTS as $yarnCraft)
+                                                <option value="{{ $yarnCraft->value }}">{{ $yarnCraft->label() }}</option>
+                                            @endforeach
+                                        </select>
                                     @endif
                                     @if ($row['toggle'] && $editable)
                                         @php($toPattern = $row['kind'] !== 'pattern')
@@ -248,6 +268,14 @@
                                                     {{ __('files.fields.has_layers') }}<span class="sr-only">: {{ $row['name'] }}</span>
                                                 </label>
                                             @endif
+                                            {{-- Release 4: the language, empty = unknown. --}}
+                                            <label for="language-{{ $fileId }}" class="sr-only">{{ __('files.fields.language') }}: {{ $row['name'] }}</label>
+                                            <select id="language-{{ $fileId }}" wire:model.live="edits.{{ $fileId }}.language" data-language-select class="rounded-md border-2 border-ink/55 bg-bg px-2 py-1">
+                                                <option value="">{{ __('files.fields.language') }}: {{ __('files.language_unknown') }}</option>
+                                                @foreach ($languages as $code)
+                                                    <option value="{{ $code }}">{{ \App\Files\LanguageSuggester::label($code) }}</option>
+                                                @endforeach
+                                            </select>
                                             @if ($row['guessed'])
                                                 <span class="rounded-sm bg-amber px-1.5 text-on-amber" title="{{ __('files.guessed_hint') }}">{{ __('import.preview.guessed') }}</span>
                                             @endif
@@ -268,6 +296,17 @@
                                             class="mt-1 block whitespace-nowrap rounded border-2 border-patina px-2 py-0.5 text-patina hover:bg-bg"
                                             title="{{ $toImage ? __('files.as_image_named', ['name' => $row['name']]) : __('files.as_motif_named', ['name' => $row['name']]) }}"
                                         >⇄ {{ $toImage ? __('files.as_image') : __('files.as_motif') }}</button>
+                                    @endif
+                                    @if ($row['supplement'])
+                                        {{-- Release 4: a shop supplement is skipped; it can be taken over (as instructions) or skipped again. --}}
+                                        @php($take = $row['supplement']['to'] === 'take')
+                                        <button
+                                            type="button"
+                                            wire:click="toggleSupplement('{{ $row['supplement']['id'] }}')"
+                                            data-switch-supplement="{{ $row['supplement']['to'] }}"
+                                            class="mt-1 block whitespace-nowrap rounded border-2 border-patina px-2 py-0.5 text-patina hover:bg-bg"
+                                            title="{{ $take ? __('import.supplement.take_named', ['name' => $row['name']]) : __('import.supplement.skip_named', ['name' => $row['name']]) }}"
+                                        >⇄ {{ $take ? __('import.supplement.take') : __('import.supplement.skip') }}</button>
                                     @endif
                                 </td>
                                 <td class="py-1.5 pe-3">

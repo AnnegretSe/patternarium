@@ -257,6 +257,12 @@
                             @if ($pattern->craft->hasMotifs() && $file->formatLabel() !== '')
                                 <x-badge data-file-format>{{ $file->formatLabel() }}</x-badge>
                             @endif
+                            @if ($file->language)
+                                <x-badge data-file-language title="{{ \App\Files\LanguageSuggester::label($file->language) }}">
+                                    <span aria-hidden="true">{{ mb_strtoupper($file->language) }}</span>
+                                    <span class="sr-only">{{ __('files.fields.language') }}: {{ \App\Files\LanguageSuggester::label($file->language) }}</span>
+                                </x-badge>
+                            @endif
                             @if ($pattern->craft->hasPaperFormats())
                                 <x-badge>{{ $file->paper_format->label() }}</x-badge>
                                 @if ($file->has_layers)

@@ -2,6 +2,7 @@
 
 namespace App\Import;
 
+use App\Enums\ContentType;
 use App\Enums\Craft;
 use App\Files\FilePropertySuggester;
 use App\Files\PatternImageStore;
@@ -27,6 +28,19 @@ use Collator;
  * - plotting (release 3): SVG and PNG are taken over as motifs, a folder with a motif is
  *   one pattern (a bundle), and a PNG named like a mockup ("vorschau", "mockup" …) is an
  *   image. Such a PNG can be switched between image and motif ($kinds).
+ * - release 4: a shop supplement (ShopSupplements, e.g. a GPSR sheet) is skipped with the
+ *   reason "shop_supplement" and makes no folder a pattern; switched in the preview
+ *   ($kinds: path => "file") it is taken over as instructions.
+ * - release 4: in knitting and crochet a folder without subfolders is also one pattern
+ *   when it holds exactly one PDF (shop supplements not counted) or is named like a shop
+ *   download ("wollshop_12345", config `download_folder_pattern`). In every library a
+ *   wrapper folder (exactly one subfolder, nothing else) is merged into its subfolder when
+ *   it is named like a download or both names are the same apart from case, spaces and
+ *   "_ - ."; the nicer name stays. A download name is never the title of a pattern
+ *   folder that holds a PDF.
+ * - release 4: between knitting and crochet each pattern gets the library its folder and
+ *   file names point to (config/import.php, craft_keywords); "folder_craft" keeps the
+ *   library of the folder tree and "craft_switch" marks patterns the preview can switch.
  *
  * A folder without subfolders can be forced to be a pattern or a category ($decisions, the
  * switch in the preview); such folders carry "toggle". Folders with subfolders always
@@ -39,6 +53,9 @@ use Collator;
  */
 final class ImportPlanner
 {
+    /** Release 4: the libraries a pattern can be switched between in the preview. */
+    public const YARN_CRAFTS = [Craft::Knitting, Craft::Crochet];
+
     /** @var array<string, string> checksum => relative path, for duplicates within the import */
     private array $seen = [];
 
@@ -50,14 +67,18 @@ final class ImportPlanner
     /** @var array<string, string> folder path => "pattern" | "category" */
     private array $decisions = [];
 
-    /** @var array<string, string> file path => "image" | "file", for switchable PNGs */
+    /** @var array<string, string> file path => "image" | "file" (switchable PNGs), "file" | "skip" (shop supplements) */
     private array $kinds = [];
+
+    /** @var array<string, list<string>> normalised category names per library (known categories) */
+    private array $knownCategoryNames = [];
 
     public function __construct(
         private readonly ImportStaging $staging,
         private readonly FilePropertySuggester $suggester,
         private readonly PatternImageStore $images,
         private readonly PdfInspector $inspector,
+        private readonly ImportTitle $titles,
     ) {}
 
     /**
@@ -71,6 +92,7 @@ final class ImportPlanner
         $this->seen = [];
         $this->decisions = $decisions;
         $this->kinds = $kinds;
+        $this->knownCategoryNames = [];
         $paths = $this->staging->files($stagingId);
         $this->checksums = $this->staging->checksums($stagingId, array_values(array_filter(
             $paths,
@@ -175,9 +197,15 @@ final class ImportPlanner
         }
         foreach ($dir['files'] as $name) {
             $path = $this->join($dir['path'], $name);
-            if ($this->isImage($path, $name, $craft) || ($this->isSupported($name, $craft) && $this->suggester->hasKeyword($name, $craft))) {
+            if ($this->isImage($path, $name, $craft) || ($this->isSupported($name, $craft) && ! $this->isSkippedSupplement($path, $name) && $this->suggester->hasKeyword($name, $craft))) {
                 return 'pattern';
             }
+        }
+        if (self::isDownloadName($dir['name']) && in_array($craft, [Craft::Knitting, Craft::Crochet], true)) {
+            return 'pattern';
+        }
+        if ($this->isSinglePdfPattern($dir, $craft)) {
+            return 'pattern';
         }
 
         return 'uncertain';
@@ -194,30 +222,35 @@ final class ImportPlanner
             $switchable = $this->images->isSwitchable($name, $craft);
             if ($this->isImage($path, $name, $craft)) {
                 $images[] = ['id' => self::id('i', $path), 'path' => $path, 'name' => $name, 'size' => filesize($this->staging->path($this->stagingId, $path)), 'switchable' => $switchable];
+            } elseif ($this->isSkippedSupplement($path, $name)) {
+                $skipped[] = $this->skipped($path, $name, 'shop_supplement') + ['switchable' => true];
             } elseif ($this->isSupported($name, $craft)) {
-                $files[] = $this->file($path, $name) + ['switchable' => $switchable];
+                $files[] = $this->file($path, $name) + ['switchable' => $switchable, 'supplement' => ShopSupplements::is($name)];
             } else {
                 $skipped[] = $this->skipped($path, $name, 'unsupported');
             }
         }
 
-        $properties = $this->suggester->suggest(array_column($files, 'name'), $craft, inspect: $this->inspector(array_column($files, 'path')));
+        $own = $this->suggestCraft($craft, [$dir['name'], ...$dir['files']]);
+        $properties = $this->suggester->suggest(array_column($files, 'name'), $own, inspect: $this->inspector(array_column($files, 'path')));
         foreach ($files as $index => $file) {
             $files[$index] += [
-                'content_type' => $properties[$index]->contentType->value,
+                'content_type' => $file['supplement'] ? ContentType::Instructions->value : $properties[$index]->contentType->value,
                 'paper_format' => $properties[$index]->paperFormat->value,
                 'has_layers' => $properties[$index]->hasLayers,
                 'guessed' => $properties[$index]->guessed,
+                'language' => $properties[$index]->language,
             ];
         }
 
         return [
             'kind' => 'pattern',
             'id' => self::id('n', $dir['path']),
-            'title' => $dir['name'],
+            'title' => $this->titles->clean($original = $this->folderTitle($dir, $craft)),
+            'original' => $original,
             'path' => $dir['path'],
             'toggle' => true,
-            'craft' => $craft->value,
+            ...$this->craftFields($craft, $own),
             'category_path' => implode(' › ', $categoryNames),
             'files' => $files,
             'images' => $images,
@@ -226,6 +259,70 @@ final class ImportPlanner
             'duplicate' => $files !== [] && array_filter($files, fn (array $file) => $file['duplicate_of'] === null) === [],
             'children' => $skipped,
         ];
+    }
+
+    /**
+     * The title of a pattern folder: its name, unless that is a download name
+     * ("wollshop_12345") or the folder is a pattern only because it holds a single PDF
+     * (knitting, crochet): then the name of the (first) PDF is better ("Root/", "Neu/").
+     */
+    private function folderTitle(array $dir, Craft $craft): string
+    {
+        if (self::isDownloadName($dir['name']) || $this->isSinglePdfPattern($dir, $craft)) {
+            foreach ($dir['files'] as $name) {
+                if (strtolower(pathinfo($name, PATHINFO_EXTENSION)) === 'pdf' && ! ShopSupplements::is($name)) {
+                    return pathinfo($name, PATHINFO_FILENAME);
+                }
+            }
+        }
+
+        return $dir['name'];
+    }
+
+    /**
+     * Knitting and crochet: a folder without subfolders that is a pattern only because it
+     * holds exactly one PDF (shop supplements not counted): no forced decision, no image or
+     * keyword, no download name, and not named like a known category ("Socken/" stays a
+     * category, its PDF a pattern with one file).
+     */
+    private function isSinglePdfPattern(array $dir, Craft $craft): bool
+    {
+        if (! in_array($craft, [Craft::Knitting, Craft::Crochet], true) || $dir['dirs'] !== []
+            || isset($this->decisions[$dir['path']]) || self::isDownloadName($dir['name'])
+            || ShopSupplements::countPdfs($dir['files']) !== 1 || $this->isKnownCategoryName($craft, $dir['name'])) {
+            return false;
+        }
+        foreach ($dir['files'] as $name) {
+            $path = $this->join($dir['path'], $name);
+            if ($this->isImage($path, $name, $craft) || ($this->isSupported($name, $craft) && ! $this->isSkippedSupplement($path, $name) && $this->suggester->hasKeyword($name, $craft))) {
+                return false;
+            }
+        }
+
+        return true;
+    }
+
+    /** A folder name that is a category of this library (any level, either language) or a category synonym. */
+    private function isKnownCategoryName(Craft $craft, string $name): bool
+    {
+        $wanted = self::normalise($name);
+        foreach (config('import.category_synonyms') as $from => $to) {
+            if (self::normalise($from) === $wanted || self::normalise($to) === $wanted) {
+                return true;
+            }
+        }
+
+        $this->knownCategoryNames[$craft->value] ??= Category::query()->where('craft', $craft)->get(['name_de', 'name_en'])
+            ->flatMap(fn (Category $category) => [self::normalise((string) $category->name_de), self::normalise((string) $category->name_en)])
+            ->filter()->unique()->values()->all();
+
+        return in_array($wanted, $this->knownCategoryNames[$craft->value], true);
+    }
+
+    /** A folder named like a shop download: a word, "_" and an order number. */
+    private static function isDownloadName(string $name): bool
+    {
+        return preg_match(config('import.download_folder_pattern'), $name) === 1;
     }
 
     /** A file directly in a category or root folder. */
@@ -237,31 +334,74 @@ final class ImportPlanner
         if (! $this->isSupported($name, $craft)) {
             return $this->skipped($path, $name, 'unsupported');
         }
+        if ($this->isSkippedSupplement($path, $name)) {
+            return $this->skipped($path, $name, 'shop_supplement') + ['switchable' => true];
+        }
+        $supplement = ShopSupplements::is($name);
 
         $file = $this->file($path, $name);
         if ($file['duplicate_of'] !== null) {
             return $this->skipped($path, $name, 'duplicate', $file['duplicate_of']);
         }
-        $properties = $this->suggester->suggest([$name], $craft, inspect: $this->inspector([$path]))[0];
+        $own = $this->suggestCraft($craft, [$name]);
+        $properties = $this->suggester->suggest([$name], $own, inspect: $this->inspector([$path]))[0];
 
         return [
             'kind' => 'pattern',
             'id' => self::id('n', $path),
-            'title' => pathinfo($name, PATHINFO_FILENAME),
+            'title' => $this->titles->clean(pathinfo($name, PATHINFO_FILENAME)),
             'path' => $path,
             'toggle' => false,
-            'craft' => $craft->value,
+            ...$this->craftFields($craft, $own),
             'category_path' => implode(' › ', $categoryNames),
             'files' => [$file + [
-                'content_type' => $properties->contentType->value,
+                'supplement' => $supplement,
+                'content_type' => $supplement ? ContentType::Instructions->value : $properties->contentType->value,
                 'paper_format' => $properties->paperFormat->value,
                 'has_layers' => $properties->hasLayers,
                 'guessed' => $properties->guessed,
+                'language' => $properties->language,
             ]],
             'images' => [],
             'cover' => null,
             'duplicate' => false,
             'children' => [],
+        ];
+    }
+
+    /**
+     * Release 4: knitting or crochet, whichever the names point to (parts of words, umlauts
+     * folded); the library of the folder tree without a match, with matches for both, and
+     * for every other library.
+     *
+     * @param  list<string>  $names  folder and file names of the pattern
+     */
+    private function suggestCraft(Craft $craft, array $names): Craft
+    {
+        if (! in_array($craft, self::YARN_CRAFTS, true)) {
+            return $craft;
+        }
+        $text = self::normalise(implode(' ', $names));
+        $found = array_values(array_filter(self::YARN_CRAFTS, function (Craft $candidate) use ($text) {
+            foreach (config('import.craft_keywords.'.$candidate->value, []) as $word) {
+                if (str_contains($text, self::normalise($word))) {
+                    return true;
+                }
+            }
+
+            return false;
+        }));
+
+        return count($found) === 1 ? $found[0] : $craft;
+    }
+
+    /** The library of a pattern node, the one of its folder tree and whether the preview may switch it. */
+    private function craftFields(Craft $folder, Craft $own): array
+    {
+        return [
+            'craft' => $own->value,
+            'folder_craft' => $folder->value,
+            'craft_switch' => in_array($folder, self::YARN_CRAFTS, true),
         ];
     }
 
@@ -302,6 +442,12 @@ final class ImportPlanner
     private function skipped(string $path, string $name, string $reason, ?array $duplicateOf = null): array
     {
         return ['kind' => 'skipped', 'id' => self::id('s', $path), 'path' => $path, 'name' => $name, 'reason' => $reason, 'duplicate_of' => $duplicateOf];
+    }
+
+    /** A shop supplement that is not switched to be taken over in the preview. */
+    private function isSkippedSupplement(string $path, string $name): bool
+    {
+        return ShopSupplements::is($name) && ($this->kinds[$path] ?? 'skip') !== 'file';
     }
 
     private function isSupported(string $name, Craft $craft): bool
@@ -398,7 +544,38 @@ final class ImportPlanner
             unset($node);
         }
 
-        return $this->sorted($root);
+        $root = $this->sorted($root);
+        // The root itself (no name) is never merged; its folders may be.
+        $root['dirs'] = array_map(fn (array $sub) => $this->unwrapped($sub), $root['dirs']);
+
+        return $root;
+    }
+
+    /**
+     * Merges wrapper folders (exactly one subfolder, nothing else) into their subfolder when
+     * the wrapper is named like a download or both names are the same apart from case,
+     * spaces and "_ - .". The subfolder keeps its path (the files live there); the name is
+     * the nicer one: never a download name, otherwise preferably one with spaces.
+     */
+    private function unwrapped(array $dir): array
+    {
+        $dir['dirs'] = array_map(fn (array $sub) => $this->unwrapped($sub), $dir['dirs']);
+        if ($dir['files'] !== [] || count($dir['dirs']) !== 1) {
+            return $dir;
+        }
+        $child = $dir['dirs'][0];
+        $squash = fn (string $name) => preg_replace('/[\s_.\-]+/u', '', mb_strtolower($name));
+        if (self::isDownloadName($dir['name'])) {
+            return $child;
+        }
+        if ($squash($dir['name']) !== $squash($child['name'])) {
+            return $dir;
+        }
+        if (! str_contains($child['name'], ' ') && str_contains($dir['name'], ' ')) {
+            $child['name'] = $dir['name'];
+        }
+
+        return $child;
     }
 
     private function sorted(array $dir): array

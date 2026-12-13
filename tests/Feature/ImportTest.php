@@ -419,8 +419,8 @@ describe('switching folders', function () {
             'root: Root [sewing]',
             '  category: Kat',
             '    category: Mantel',
-            '      pattern: Mantel A0 (1 files, 0 images)',
-            '      pattern: Mantel Anleitung (1 files, 0 images)',
+            '      pattern: Mantel (1 files, 0 images)',
+            '      pattern: Mantel (1 files, 0 images)',
             '    pattern: Shirts (2 files, 0 images)',
         ]);
     });

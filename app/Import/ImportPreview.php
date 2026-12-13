@@ -5,6 +5,7 @@ namespace App\Import;
 use App\Enums\ContentType;
 use App\Enums\Craft;
 use App\Enums\PaperFormat;
+use App\Files\LanguageSuggester;
 
 /**
  * Rows and totals of an import plan for the preview table. Takes a plan with corrections
@@ -140,20 +141,26 @@ final class ImportPreview
             'pattern' => self::blank($depth, 'pattern', basename($node['path']), $common + [
                 'id' => $node['duplicate'] ? null : $node['id'],
                 'title' => $node['title'],
+                'original' => ImportTitle::original($node),
                 'manufacturer' => $node['manufacturer'] ?? null,
                 'craft' => $node['craft'],
                 'category' => $node['category_path'] !== '' ? $node['category_path'] : null,
                 'note' => match (true) {
                     $node['duplicate'] => __('import.preview.pattern_duplicate'),
                     $node['empty'] ?? false => __('import.preview.empty'),
+                    $node['categories_dropped'] ?? false => __('import.preview.craft_switched', ['library' => __('crafts.'.$node['craft'])]),
                     default => null,
                 },
+                // Release 4: the knitting/crochet choice of this pattern.
+                'craft_switch' => ! $node['duplicate'] && ($node['craft_switch'] ?? false),
                 'duplicate_of' => $node['duplicate'] ? $node['files'][0]['duplicate_of'] : null,
                 'hints' => $hints[$node['id']] ?? [],
             ] + (self::singleFile($node) ? self::properties($node['files'][0], $node) : [])),
             'skipped' => self::blank($depth, 'skipped', $node['name'], $common + [
                 'note' => __('import.preview.'.$node['reason']),
                 'duplicate_of' => $node['duplicate_of'],
+                // Release 4: a skipped shop supplement can be taken over.
+                'supplement' => $node['reason'] === 'shop_supplement' ? ['id' => $node['id'], 'to' => 'take'] : null,
             ]),
         };
     }
@@ -183,6 +190,9 @@ final class ImportPreview
             // Release 3: the file format from the extension (SVG, PNG, PDF).
             $parts[] = strtoupper(pathinfo($file['name'], PATHINFO_EXTENSION));
         }
+        if (($file['language'] ?? '') !== '') {
+            $parts[] = LanguageSuggester::label($file['language']);
+        }
         $editable = $file['duplicate_of'] === null && ! $pattern['duplicate'];
 
         return [
@@ -190,15 +200,16 @@ final class ImportPreview
             'guessed' => (bool) $file['guessed'],
             'file' => $editable ? ['id' => $file['id'], 'craft' => $pattern['craft']] : null,
             'switch' => $editable && ($file['switchable'] ?? false) ? ['id' => $file['id'], 'to' => 'image'] : null,
+            'supplement' => $editable && ($file['supplement'] ?? false) ? ['id' => $file['id'], 'to' => 'skip'] : null,
         ];
     }
 
     /** A row with every key, overridden by $fields. */
     private static function blank(int $depth, string $kind, string $name, array $fields = []): array
     {
-        return array_replace(['depth' => $depth, 'kind' => $kind, 'name' => $name, 'id' => null, 'title' => null, 'manufacturer' => null,
+        return array_replace(['depth' => $depth, 'kind' => $kind, 'name' => $name, 'id' => null, 'title' => null, 'original' => null, 'manufacturer' => null,
             'craft' => null, 'category' => null, 'properties' => null, 'file' => null, 'guessed' => false, 'note' => null,
             'duplicate_of' => null, 'uncertain' => false, 'existing' => false, 'action' => 'skip', 'parent_action' => 'import',
-            'toggle' => false, 'hints' => [], 'switch' => null], $fields);
+            'toggle' => false, 'hints' => [], 'switch' => null, 'supplement' => null, 'craft_switch' => false], $fields);
     }
 }

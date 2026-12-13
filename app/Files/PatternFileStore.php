@@ -31,6 +31,7 @@ final class PatternFileStore
             'size_bytes' => $upload->getSize(),
             'checksum_sha256' => hash_file('sha256', $upload->getRealPath()),
             'guessed' => $properties->guessed,
+            'language' => $properties->language,
         ]);
     }
 
