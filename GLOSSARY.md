@@ -9,7 +9,7 @@ One entry in the collection: a single design with its files, images and descript
 _Avoid_: Schnittmuster (as the generic term — only correct for sewing patterns), item, entry
 
 **Library** (Bibliothek):
-The craft a pattern belongs to — sewing, knitting or crochet. Every pattern is in exactly one library; each library has its own category tree.
+The craft a pattern belongs to — sewing, knitting, crochet or (from release 3) plotting. Every pattern is in exactly one library; each library has its own category tree.
 _Avoid_: craft (only as the code field name), type, section
 
 **Category** (Kategorie):
@@ -46,6 +46,24 @@ _Avoid_: metadata (that also covers status and difficulty), details, specs
 **Notions** (Zubehör):
 Haberdashery and other materials a pattern needs besides fabric or yarn, e.g. zipper, buttons, elastic, interfacing, stitch markers.
 _Avoid_: accessories (Accessoires is a category)
+
+**Motif** (Motiv):
+In the plotting library, one cut design inside a pattern. Files with the same name and different extensions (`star.svg`, `star.png`) are one motif in several formats; a purchased bundle is one pattern with many motifs.
+_Avoid_: design file, cut file (as separate entities), pattern (for a single motif)
+
+**Mockup**:
+A picture showing the finished piece, shipped with plotter files. It is an image (cover candidate), not a motif; recognised by keywords in its filename.
+_Avoid_: preview (that word is also used for thumbnails)
+
+**Usage licence** (Nutzung / Lizenz):
+Fact sheet field stating what the purchased pattern may be used for, e.g. private only or commercial up to a number of pieces. Plotting and sewing.
+
+**Export** (Datenexport):
+One ZIP holding the whole collection — database, files, images and an info file — for moving to another installation or as a backup. Imported only into an empty installation.
+_Avoid_: dump, sync
+
+**Backup** (Sicherung):
+An export the app creates on a schedule into storage/app/backups, keeping the last N.
 
 **Inbox** (Eingang):
 Holding area for files not yet assigned to any pattern. A file leaves the inbox once it is assigned.

@@ -2,10 +2,12 @@
 
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\ChunkedUploadController;
+use App\Http\Controllers\CollectionDataController;
 use App\Http\Controllers\InboxFileController;
 use App\Http\Controllers\PatternFileController;
 use App\Http\Controllers\PatternImageController;
 use App\Http\Controllers\ThumbnailController;
+use App\Livewire\CollectionData;
 use App\Livewire\CreateCategory;
 use App\Livewire\CreatePattern;
 use App\Livewire\CreateTag;
@@ -34,6 +36,7 @@ Route::get('/images/{image}/{size}', PatternImageController::class)->name('image
 Route::get('/files/{patternFile}/download', [PatternFileController::class, 'download'])->name('pattern-files.download');
 Route::get('/files/{patternFile}/inline', [PatternFileController::class, 'inline'])->name('pattern-files.inline');
 Route::get('/files/{patternFile}/preview', PreviewPatternFile::class)->name('pattern-files.preview');
+Route::get('/files/{patternFile}/motif/{size}', [PatternFileController::class, 'motifPreview'])->name('pattern-files.motif');
 
 Route::get('/inbox', Inbox::class)->name('inbox');
 Route::get('/import', ImportFolder::class)->name('import');
@@ -51,6 +54,12 @@ Route::get('/settings', Settings::class)->name('settings');
 Route::get('/settings/people', People::class)->name('settings.people');
 Route::get('/settings/categories', ManageCategories::class)->name('categories.index');
 Route::get('/settings/merge', MergeEntries::class)->name('settings.merge');
+// Release 3, ticket 01: export and import the whole collection.
+Route::get('/settings/data', CollectionData::class)->name('settings.data');
+Route::get('/settings/data/exports/{file}', [CollectionDataController::class, 'download'])->name('settings.data.download');
+// Release 3, ticket 05: download an automatic backup.
+Route::get('/settings/data/backups/{file}', [CollectionDataController::class, 'downloadBackup'])->name('settings.data.backups.download');
+Route::get('/settings/data/import-status', [CollectionDataController::class, 'importStatus'])->name('settings.data.import-status');
 Route::get('/categories/create', CreateCategory::class)->name('categories.create');
 Route::get('/tags/create', CreateTag::class)->name('tags.create');
 

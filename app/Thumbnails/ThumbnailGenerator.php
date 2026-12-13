@@ -4,6 +4,7 @@ namespace App\Thumbnails;
 
 use App\Enums\ContentType;
 use App\Enums\ThumbnailStatus;
+use App\Files\Motifs;
 use App\Http\Controllers\PatternFileController;
 use App\Jobs\GenerateThumbnail;
 use App\Models\Pattern;
@@ -17,7 +18,9 @@ use Throwable;
 
 /**
  * The automatically generated tile image (SPEC: Kachelbild): the product photo from
- * the relevant PDF if there is one, otherwise its rendered first page.
+ * the relevant PDF if there is one, otherwise its rendered first page. In plotting
+ * (release 3) the tile comes from the first motif instead, and the same job renders
+ * the previews of every motif for the grid on the detail page.
  */
 final class ThumbnailGenerator
 {
@@ -30,10 +33,15 @@ final class ThumbnailGenerator
     public function __construct(
         private readonly PdfPhotoExtractor $photos,
         private readonly PdfPageRenderer $pages,
+        private readonly MotifRenderer $motifs,
     ) {}
 
-    /** Marks the thumbnail as pending and queues it, or removes it when there is no PDF. */
-    public function queue(Pattern $pattern): void
+    /**
+     * Marks the thumbnail as pending and queues it, or removes it when there is no source.
+     *
+     * @param  bool  $fresh  also render motif previews that exist already (patterns:thumbnails)
+     */
+    public function queue(Pattern $pattern, bool $fresh = false): void
     {
         if ($this->sourceFor($pattern) === null) {
             $this->clear($pattern);
@@ -42,7 +50,7 @@ final class ThumbnailGenerator
         }
 
         $pattern->update(['thumbnail_status' => ThumbnailStatus::Pending]);
-        GenerateThumbnail::dispatch($pattern)->afterCommit();
+        GenerateThumbnail::dispatch($pattern, $fresh)->afterCommit();
     }
 
     /**
@@ -54,14 +62,14 @@ final class ThumbnailGenerator
         $unchanged = $this->sourceFor($pattern)?->id === $previousSourceId;
         $usable = in_array($pattern->thumbnail_status, [ThumbnailStatus::Ready, ThumbnailStatus::Pending], true);
 
-        if ($unchanged && ($usable || $previousSourceId === null)) {
+        if ($unchanged && ($usable || $previousSourceId === null) && ! $this->motifPreviewMissing($pattern)) {
             return;
         }
 
         $this->queue($pattern);
     }
 
-    public function generate(Pattern $pattern): void
+    public function generate(Pattern $pattern, bool $fresh = false): void
     {
         $source = $this->sourceFor($pattern);
         if ($source === null) {
@@ -70,8 +78,12 @@ final class ThumbnailGenerator
             return;
         }
 
+        $this->renderMotifPreviews($pattern, $fresh);
+
         try {
-            $image = $this->imageFrom($this->disk()->path($source->storage_path));
+            $image = $source->content_type === ContentType::Motif && MotifRenderer::supports($source->original_name)
+                ? $this->motifs->render($this->disk()->get($source->storage_path), $source->original_name, self::LONG_SIDE)
+                : $this->imageFrom($this->disk()->path($source->storage_path));
             $this->disk()->put($pattern->thumbnailPath(), $this->toJpeg($image));
             $pattern->update(['thumbnail_status' => ThumbnailStatus::Ready, 'thumbnail_updated_at' => now()]);
         } catch (Throwable $e) {
@@ -81,8 +93,18 @@ final class ThumbnailGenerator
         }
     }
 
+    /**
+     * The file the tile image is made from: in plotting the first motif that has a
+     * previewable format; otherwise (and in plotting without one) the relevant PDF.
+     */
     public function sourceFor(Pattern $pattern): ?PatternFile
     {
+        foreach (Motifs::of($pattern) as $motif) {
+            if ($motif['preview'] !== null && $this->disk()->exists($motif['preview']->storage_path)) {
+                return $motif['preview'];
+            }
+        }
+
         $pdfs = $pattern->files()->orderBy('id')->get()
             ->filter(fn (PatternFile $file) => $file->isPdf()
                 && $this->disk()->exists($file->storage_path)
@@ -96,6 +118,70 @@ final class ThumbnailGenerator
         }
 
         return $pdfs->first();
+    }
+
+    /**
+     * Renders the grid and large preview of every motif; a motif that cannot be rendered
+     * keeps no preview (the grid shows a placeholder) and does not stop the others.
+     * Previews of files that are no longer motifs of the pattern are removed.
+     */
+    private function renderMotifPreviews(Pattern $pattern, bool $fresh): void
+    {
+        $keep = [];
+        foreach (Motifs::of($pattern) as $motif) {
+            $file = $motif['preview'];
+            if ($file === null || ! $this->disk()->exists($file->storage_path)) {
+                continue;
+            }
+            $paths = array_map($file->motifPreviewPath(...), array_keys(PatternFile::MOTIF_PREVIEW_SIZES));
+            if (! $fresh && collect($paths)->every(fn (string $path) => $this->disk()->exists($path))) {
+                array_push($keep, ...$paths);
+
+                continue;
+            }
+
+            try {
+                $large = $this->motifs->render($this->disk()->get($file->storage_path), $file->original_name, PatternFile::MOTIF_PREVIEW_SIZES['large']);
+                foreach (PatternFile::MOTIF_PREVIEW_SIZES as $size => $longSide) {
+                    $copy = clone $large;
+                    if (max($copy->getImageWidth(), $copy->getImageHeight()) > $longSide) {
+                        $copy->thumbnailImage($longSide, $longSide, true);
+                    }
+                    $this->disk()->put($file->motifPreviewPath($size), $this->toPng($copy));
+                    $keep[] = $file->motifPreviewPath($size);
+                }
+            } catch (Throwable $e) {
+                report($e);
+                $this->disk()->delete($paths);
+            }
+        }
+
+        $stale = array_diff($this->disk()->files(PatternFile::motifPreviewDirectory($pattern->id)), $keep);
+        $this->disk()->delete(array_values($stale));
+    }
+
+    /** Whether a motif that could have a preview has none yet. */
+    private function motifPreviewMissing(Pattern $pattern): bool
+    {
+        foreach (Motifs::of($pattern) as $motif) {
+            if ($motif['preview'] !== null && ! $this->disk()->exists($motif['preview']->motifPreviewPath('grid'))) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    private function toPng(Imagick $image): string
+    {
+        if ($image->getImageColorspace() === Imagick::COLORSPACE_CMYK) {
+            $image->transformImageColorspace(Imagick::COLORSPACE_SRGB);
+        }
+        $image->stripImage();
+        $image->setFormat('png');
+        $image->setImageFormat('png');
+
+        return $image->getImageBlob();
     }
 
     private function imageFrom(string $pdfPath): Imagick
@@ -143,6 +229,7 @@ final class ThumbnailGenerator
     private function clear(Pattern $pattern): void
     {
         $this->disk()->delete($pattern->thumbnailPath());
+        $this->disk()->deleteDirectory(PatternFile::motifPreviewDirectory($pattern->id));
         $pattern->update(['thumbnail_status' => null, 'thumbnail_updated_at' => null]);
     }
 

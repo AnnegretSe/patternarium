@@ -3,6 +3,7 @@
 namespace App\Import;
 
 use App\Enums\ContentType;
+use App\Enums\Craft;
 use App\Enums\PaperFormat;
 
 /**
@@ -35,6 +36,7 @@ final class ImportPreview
                             'action' => $image['action'] ?? 'skip',
                             'parent_action' => $node['action'],
                             'note' => $index === $node['cover'] && $image['action'] === 'import' ? __('import.preview.cover') : null,
+                            'switch' => ! $node['duplicate'] && ($image['switchable'] ?? false) ? ['id' => $image['id'], 'to' => 'motif'] : null,
                         ]);
                     }
                 }
@@ -170,9 +172,16 @@ final class ImportPreview
     /** Text for read-only rows; "file" (id, craft) for the editable cells. */
     private static function properties(array $file, array $pattern): array
     {
-        $parts = [ContentType::from($file['content_type'])->label(), PaperFormat::from($file['paper_format'])->label()];
-        if ($file['has_layers']) {
-            $parts[] = __('import.preview.layers');
+        $craft = Craft::from($pattern['craft']);
+        $parts = [ContentType::from($file['content_type'])->label()];
+        if ($craft->hasPaperFormats()) {
+            $parts[] = PaperFormat::from($file['paper_format'])->label();
+            if ($file['has_layers']) {
+                $parts[] = __('import.preview.layers');
+            }
+        } elseif ($craft->hasMotifs()) {
+            // Release 3: the file format from the extension (SVG, PNG, PDF).
+            $parts[] = strtoupper(pathinfo($file['name'], PATHINFO_EXTENSION));
         }
         $editable = $file['duplicate_of'] === null && ! $pattern['duplicate'];
 
@@ -180,6 +189,7 @@ final class ImportPreview
             'properties' => implode(' · ', $parts),
             'guessed' => (bool) $file['guessed'],
             'file' => $editable ? ['id' => $file['id'], 'craft' => $pattern['craft']] : null,
+            'switch' => $editable && ($file['switchable'] ?? false) ? ['id' => $file['id'], 'to' => 'image'] : null,
         ];
     }
 
@@ -189,6 +199,6 @@ final class ImportPreview
         return array_replace(['depth' => $depth, 'kind' => $kind, 'name' => $name, 'id' => null, 'title' => null, 'manufacturer' => null,
             'craft' => null, 'category' => null, 'properties' => null, 'file' => null, 'guessed' => false, 'note' => null,
             'duplicate_of' => null, 'uncertain' => false, 'existing' => false, 'action' => 'skip', 'parent_action' => 'import',
-            'toggle' => false, 'hints' => []], $fields);
+            'toggle' => false, 'hints' => [], 'switch' => null], $fields);
     }
 }

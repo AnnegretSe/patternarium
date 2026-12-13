@@ -30,7 +30,7 @@ it('shows only patterns of the remembered library', function () {
 });
 
 it('falls back to all for an unknown remembered value', function () {
-    $this->withUnencryptedCookie(SelectedLibrary::COOKIE, 'plotting')
+    $this->withUnencryptedCookie(SelectedLibrary::COOKIE, 'embroidery')
         ->get(route('library'))
         ->assertSee('Wrap Dress')
         ->assertSee('Cable Hat');
@@ -46,11 +46,11 @@ it('shows the library icon on tiles only when all libraries are shown', function
     expect($sewing)->not->toContain('data-craft-icon');
 });
 
-it('offers all four choices in the header and marks the current one', function () {
+it('offers every library and "all" in the header and marks the current one', function () {
     $html = $this->withUnencryptedCookie(SelectedLibrary::COOKIE, 'crochet')
         ->get(route('settings'))
         ->assertSeeLivewire(LibrarySwitcher::class)
-        ->assertSeeInOrder([__('crafts.sewing'), __('crafts.knitting'), __('crafts.crochet'), __('library.all')])
+        ->assertSeeInOrder([__('crafts.sewing'), __('crafts.knitting'), __('crafts.crochet'), __('crafts.plotting'), __('library.all')])
         ->getContent();
 
     expect(substr_count($html, 'aria-pressed="true"'))->toBe(1)
@@ -64,11 +64,24 @@ it('remembers the selection and returns to the library', function (string $choic
         ->assertRedirect(route('library'));
 
     expect(Cookie::queued(SelectedLibrary::COOKIE)?->getValue())->toBe($choice);
-})->with(['sewing', 'knitting', 'crochet', 'all']);
+})->with(['sewing', 'knitting', 'crochet', 'plotting', 'all']);
+
+it('shows the plotting library with its cutting blade icon (release 3)', function () {
+    Pattern::factory()->create(['title' => 'Star Bundle', 'craft' => Craft::Plotting]);
+
+    $html = $this->withUnencryptedCookie(SelectedLibrary::COOKIE, 'plotting')
+        ->get(route('library'))
+        ->assertSee('Star Bundle')
+        ->assertDontSee('Wrap Dress')
+        ->getContent();
+
+    expect($html)->toMatch('/aria-pressed="true"[^>]*>\s*<svg[^>]*data-library-switch-icon[^>]*>.*?rotate\(35 12 12\).*?<\/svg>\s*'.preg_quote(e(__('crafts.plotting')), '/').'/s')
+        ->and($html)->toContain('Anlässe')->toContain('Weihnachten');
+});
 
 it('ignores an unknown selection', function () {
     Livewire::test(LibrarySwitcher::class)
-        ->call('select', 'plotting')
+        ->call('select', 'embroidery')
         ->assertHasErrors(['selection'])
         ->assertNoRedirect();
 

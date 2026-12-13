@@ -1,14 +1,28 @@
-@props(['key', 'row', 'contentTypes', 'paperFormats', 'showPaperFormats'])
-{{-- Editable property cells of one file row; $key is the Livewire path, e.g. "rows.0" or "existing.2". --}}
+@props(['key', 'row', 'contentTypes', 'paperFormats', 'showPaperFormats', 'showFileFormat' => false, 'toImage' => null])
+{{-- Editable property cells of one file row; $key is the Livewire path, e.g. "rows.0" or "existing.2".
+     Release 3 (plotting): the file format badge, and $toImage, the index of a new PNG that can become an image. --}}
 @php($id = str_replace('.', '-', $key))
+@php($extension = strtoupper(pathinfo($row['name'], PATHINFO_EXTENSION)))
 <td class="py-2 pr-3 align-top">
     <span class="break-all">{{ $row['name'] }}</span>
+    @if ($showFileFormat && $extension !== '')
+        <x-badge data-file-format>{{ $extension }}</x-badge>
+    @endif
     <span class="block font-mono text-sm">{{ \Illuminate\Support\Number::fileSize($row['size'], precision: 1) }}</span>
     @if ($row['guessed'])
         <span
             class="mt-1 inline-block rounded-sm bg-amber px-1.5 text-sm text-on-amber"
             title="{{ __('files.guessed_hint') }}"
         >{{ __('files.guessed') }}</span>
+    @endif
+    @if ($toImage !== null)
+        <button
+            type="button"
+            wire:click="fileToImage({{ $toImage }})"
+            data-switch-kind="image"
+            class="mt-1 block whitespace-nowrap rounded border-2 border-patina px-2 py-0.5 text-sm text-patina hover:bg-bg"
+            title="{{ __('files.as_image_named', ['name' => $row['name']]) }}"
+        >⇄ {{ __('files.as_image') }}</button>
     @endif
 </td>
 <td class="py-2 pr-3 align-top">

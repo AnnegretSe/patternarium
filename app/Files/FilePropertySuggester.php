@@ -17,17 +17,30 @@ use Closure;
  * passed in as $inspect): its page size gives the format, layers named like sizes give
  * "has layers". The name always wins. A large format read from the PDF (A0, projector)
  * makes an unnamed file a pattern sheet, like the same word in its name.
+ *
+ * Plotting (release 3) knows motifs and instructions only: a file with a motif extension
+ * (SVG, PNG) is a motif, sure by its extension; other files go by the keywords and are
+ * otherwise guessed to be instructions.
  */
 final class FilePropertySuggester
 {
     /**
      * @param  array<string, mixed>  $keywords  config('import.keywords')
      * @param  list<string>  $titleStopwords  config('import.title_stopwords')
+     * @param  list<string>  $motifExtensions  config('import.motif_extensions')
      */
     public function __construct(
         private readonly array $keywords,
         private readonly array $titleStopwords = [],
+        private readonly array $motifExtensions = ['svg', 'png'],
     ) {}
+
+    /** Whether the file is a motif by its extension; only plotting has motifs. */
+    public function isMotif(string $filename, Craft $craft): bool
+    {
+        return $craft->hasMotifs()
+            && in_array(strtolower(pathinfo($filename, PATHINFO_EXTENSION)), $this->motifExtensions, true);
+    }
 
     /**
      * @param  list<string>  $filenames  original names, in upload order
@@ -38,7 +51,9 @@ final class FilePropertySuggester
      */
     public function suggest(array $filenames, Craft $craft, array $existing = [], ?Closure $inspect = null): array
     {
-        $matches = array_map(fn (string $name) => $this->match($name, $craft), $filenames);
+        $matches = array_map(fn (string $name) => $this->isMotif($name, $craft)
+            ? ['content' => ContentType::Motif, 'format' => null, 'layers' => false]
+            : $this->match($name, $craft), $filenames);
         if ($inspect !== null && $craft->hasPaperFormats()) {
             foreach ($matches as $index => $match) {
                 if ($match['format'] !== null && $match['layers']) {
@@ -71,9 +86,15 @@ final class FilePropertySuggester
         }, $matches);
     }
 
-    /** Whether the name contains any keyword (content, format or layers) for this library. */
+    /**
+     * Whether the name contains any keyword (content, format or layers) for this library.
+     * In plotting a motif file counts as well: a folder of motifs is a bundle.
+     */
     public function hasKeyword(string $filename, Craft $craft): bool
     {
+        if ($this->isMotif($filename, $craft)) {
+            return true;
+        }
         $match = $this->match($filename, $craft);
 
         return $match['content'] !== null || $match['format'] !== null || $match['layers'];
@@ -119,7 +140,7 @@ final class FilePropertySuggester
         if (in_array(ContentType::Instructions, $hits, true) && in_array(ContentType::PatternSheet, $hits, true)) {
             return ContentType::Combined;
         }
-        // Instructions win over a chart mentioned in the same name.
+        // Instructions win over a chart or motif mentioned in the same name.
         if (in_array(ContentType::Instructions, $hits, true)) {
             return ContentType::Instructions;
         }
@@ -148,8 +169,10 @@ final class FilePropertySuggester
         foreach ($this->keywords['craft_content_type'][$craft->value] ?? [] as $type => $extra) {
             $keywords[$type] = [...$keywords[$type] ?? [], ...$extra];
         }
+        // Only what the library offers: no pattern sheets in plotting.
+        $available = array_map(fn (ContentType $type) => $type->value, ContentType::availableFor($craft));
 
-        return $keywords;
+        return array_intersect_key($keywords, array_flip($available));
     }
 
     /**

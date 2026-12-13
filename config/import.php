@@ -31,6 +31,12 @@ return [
                 'instructions' => ['strickanleitung', 'häkelanleitung'],
                 'chart' => ['strickschrift', 'häkelschrift', 'chart', 'diagramm'],
             ],
+            // Release 3. A file with a motif extension (see "motif_extensions") is a motif
+            // anyway; these words decide for the others, e.g. a PDF to print and cut.
+            'plotting' => [
+                'instructions' => ['plotteranleitung', 'plotanleitung', 'bastelanleitung', 'anwendung', 'howto', 'how to'],
+                'motif' => ['motiv', 'motive', 'motif', 'motifs', 'plotterdatei', 'plotterdateien', 'plotdatei', 'schneidedatei', 'cut file', 'cutfile', 'print then cut', 'print and cut'],
+            ],
         ],
 
         // Only used for libraries with paper formats (sewing). The first format that
@@ -49,13 +55,19 @@ return [
         // otherwise the first image becomes the cover.
         'cover' => ['cover', 'titel', 'title'],
 
+        // Release 3, plotting: a PNG is a motif unless its name contains one of these
+        // words; then it is an image (cover candidate), e.g. "stern_mockup.png". JPG and
+        // WebP are always images. The choice can be switched in the preview and the form.
+        'image' => ['mockup', 'mock up', 'preview', 'vorschau', 'cover', 'titel', 'title', 'beispiel', 'example', 'foto', 'photo', 'produktbild'],
+
     ],
 
     // Words the title suggestion leaves out besides all keywords above, numbers and
     // single letters: generic words, the crafts and shop labels.
     'title_stopwords' => [
         'schnittmuster', 'pattern',
-        'nähen', 'stricken', 'häkeln', 'sewing', 'knitting', 'crochet',
+        'nähen', 'stricken', 'häkeln', 'plotten', 'sewing', 'knitting', 'crochet', 'plotting',
+        'svg', 'png', 'dxf',
         'ebook', 'freebook',
     ],
 
@@ -93,9 +105,19 @@ return [
     // Files with these extensions are images of a pattern, not pattern files.
     'image_extensions' => ['jpg', 'jpeg', 'png', 'webp'],
 
-    // Folder import: pattern files with these extensions are taken over; anything else
-    // (zip, svg, dxf …) is listed as skipped. Extend when the app can show more formats.
-    'supported_extensions' => ['pdf'],
+    // Folder import: pattern files with these extensions are taken over, per library;
+    // anything else (zip, dxf …) is listed as skipped. Extend when the app can show more
+    // formats. Upload and inbox take any file anyway. A PNG outside plotting is an image.
+    'supported_extensions' => [
+        'sewing' => ['pdf'],
+        'knitting' => ['pdf'],
+        'crochet' => ['pdf'],
+        'plotting' => ['pdf', 'svg', 'png'],
+    ],
+
+    // Release 3, plotting: files with these extensions are motifs (content type "motif").
+    // Files of one name with several of them ("stern.svg", "stern.png") are one motif.
+    'motif_extensions' => ['svg', 'png'],
 
     // Folder import: these files are left out silently (lower case).
     'ignored_files' => ['.ds_store', 'thumbs.db', 'desktop.ini'],

@@ -7,9 +7,11 @@ use App\Models\Category;
 use Illuminate\Database\Seeder;
 
 /**
- * The predefined category tree (SPEC: Vordefinierte Kategorien), the same for every
- * library. Run once by the migration seed_predefined_categories. Idempotent: existing
- * categories are found by key and left as they are (renamed or moved ones stay so).
+ * The predefined category tree (SPEC: Vordefinierte Kategorien): the same for sewing,
+ * knitting and crochet, an own one for plotting (release 3: occasions and motifs). Run
+ * once by the migrations seed_predefined_categories and seed_plotting_categories.
+ * Idempotent: existing categories are found by key and left as they are (renamed or
+ * moved ones stay so).
  */
 class CategorySeeder extends Seeder
 {
@@ -29,8 +31,12 @@ class CategorySeeder extends Seeder
     /**
      * @return array<string, array{names: array{string, string}, children: array<string, array{string, string}>}>
      */
-    public static function tree(): array
+    public static function tree(Craft $craft = Craft::Sewing): array
     {
+        if ($craft === Craft::Plotting) {
+            return self::plottingTree();
+        }
+
         $clothing = self::CLOTHING;
 
         return [
@@ -55,17 +61,56 @@ class CategorySeeder extends Seeder
         ];
     }
 
+    /**
+     * Release 3: occasions and motifs; the material comes as predefined tags.
+     *
+     * @return array<string, array{names: array{string, string}, children: array<string, array{string, string}>}>
+     */
+    private static function plottingTree(): array
+    {
+        return [
+            'occasions' => [
+                'names' => ['Anlässe', 'Occasions'],
+                'children' => [
+                    'christmas' => ['Weihnachten', 'Christmas'],
+                    'easter' => ['Ostern', 'Easter'],
+                    'birthday' => ['Geburtstag', 'Birthday'],
+                    'wedding' => ['Hochzeit', 'Wedding'],
+                    'halloween' => ['Halloween', 'Halloween'],
+                    'baptism_birth' => ['Taufe & Geburt', 'Baptism & Birth'],
+                    'back_to_school' => ['Schulanfang', 'Back to School'],
+                ],
+            ],
+            'motifs' => [
+                'names' => ['Motive', 'Motifs'],
+                'children' => [
+                    'animals' => ['Tiere', 'Animals'],
+                    'plants_flowers' => ['Pflanzen & Blumen', 'Plants & Flowers'],
+                    'quotes_lettering' => ['Sprüche & Schriftzüge', 'Quotes & Lettering'],
+                    'patterns_ornaments' => ['Muster & Ornamente', 'Patterns & Ornaments'],
+                    'kids' => ['Kinder', 'Kids'],
+                ],
+            ],
+        ];
+    }
+
     public function run(): void
     {
         foreach (Craft::cases() as $craft) {
-            $rootOrder = 0;
-            foreach (self::tree() as $rootKey => $root) {
-                $parent = $this->ensure($craft, $rootKey, null, $root['names'], $rootOrder++);
+            $this->seed($craft);
+        }
+    }
 
-                $childOrder = 0;
-                foreach ($root['children'] as $childKey => $names) {
-                    $this->ensure($craft, "{$rootKey}.{$childKey}", $parent->id, $names, $childOrder++);
-                }
+    /** The predefined tree of one library. */
+    public function seed(Craft $craft): void
+    {
+        $rootOrder = 0;
+        foreach (self::tree($craft) as $rootKey => $root) {
+            $parent = $this->ensure($craft, $rootKey, null, $root['names'], $rootOrder++);
+
+            $childOrder = 0;
+            foreach ($root['children'] as $childKey => $names) {
+                $this->ensure($craft, "{$rootKey}.{$childKey}", $parent->id, $names, $childOrder++);
             }
         }
     }

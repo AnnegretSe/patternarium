@@ -212,6 +212,7 @@
                                     :content-types="$existingContentTypes[$index]"
                                     :paper-formats="$paperFormats"
                                     :show-paper-formats="$showPaperFormats"
+                                    :show-file-format="$showFileFormats"
                                 />
                                 <td class="relative py-2 text-right align-top" x-data="{ asking: false }" x-on:keydown.escape="asking = false">
                                     <button
@@ -252,6 +253,8 @@
                                     :content-types="$contentTypes"
                                     :paper-formats="$paperFormats"
                                     :show-paper-formats="$showPaperFormats"
+                                    :show-file-format="$showFileFormats"
+                                    :to-image="($switchable['files'][$index] ?? false) ? $index : null"
                                 />
                                 <td class="py-2 text-right align-top">
                                     <button
@@ -305,6 +308,15 @@
                                     class="aspect-square w-full rounded-md bg-bg object-cover ring-1 ring-ink/10"
                                 >
                                 <span class="truncate text-sm" title="{{ $image['name'] }}">{{ $image['name'] }}</span>
+                                @if ($switchable['images'][$index] ?? false)
+                                    <button
+                                        type="button"
+                                        wire:click="imageToFile({{ $index }})"
+                                        data-switch-kind="motif"
+                                        class="self-start whitespace-nowrap rounded border-2 border-patina px-2 py-0.5 text-sm text-patina hover:bg-bg"
+                                        title="{{ __('files.as_motif_named', ['name' => $image['name']]) }}"
+                                    >⇄ {{ __('files.as_motif') }}</button>
+                                @endif
                                 <div class="flex items-center justify-between gap-2 text-sm">
                                     <label class="flex items-center gap-1.5">
                                         <input type="radio" name="cover" value="{{ $index }}" wire:model.live.number="coverIndex" class="accent-patina">

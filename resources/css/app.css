@@ -8,6 +8,8 @@
 @import '@fontsource/source-sans-3/latin-700.css';
 @import '@fontsource/ibm-plex-mono/latin-400.css';
 @import '@fontsource/ibm-plex-mono/latin-500.css';
+@import '@fontsource/nunito/latin-700.css';
+@import '@fontsource/nunito/latin-800.css';
 
 @source '../../storage/framework/views/*.php';
 
@@ -125,6 +127,73 @@
     }
 }
 
+/*
+ * Theme "Garnkorb" (release 3, ticket 02; SPEC: Gestaltung, "Drittes Theme Garnkorb"):
+ * soft and cosy, lavender & mint. Same token roles as Atelier: brass = accent fill
+ * (lavender, always with dark text, in dark mode too), copper = accent line, patina = accent
+ * text. Light-mode accent text is a shade darker than the accent line (#6B56A5 instead of
+ * #7B66B5), because #7B66B5 only reaches 4.4:1 on the background. No sheen.
+ * Garnkorb-only values: --theme-wool (mint, the second wool colour) and --theme-knit
+ * (the knit texture, faint dark stitches in light mode and faint light ones in dark mode).
+ */
+:root[data-style='garnkorb'] {
+    --theme-bg: #f7f5fb;
+    --theme-surface: #ffffff;
+    --theme-ink: #2f2b3a;
+    --theme-brass: #b8a6e0;
+    --theme-brass-hi: #b8a6e0;
+    --theme-brass-lo: #b8a6e0;
+    --theme-on-brass: #231c3a;
+    --theme-copper: #7b66b5;
+    --theme-patina: #6b56a5;
+    --theme-amber: #9a6400;
+    --theme-on-amber: #ffffff;
+    --theme-oxblood: #b3261e;
+    --theme-wool: #a8dcc8;
+    --theme-wool-tint: 45%;
+    --theme-knit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12'%3E%3Cpath d='M1 1l6 9 6-9' fill='none' stroke='%23000' stroke-opacity='.035' stroke-width='1.6'/%3E%3C/svg%3E");
+}
+
+:root[data-style='garnkorb'][data-theme='dark'] {
+    color-scheme: dark;
+    --theme-bg: #24222b;
+    --theme-surface: #2f2c38;
+    --theme-ink: #eeebf6;
+    --theme-brass: #b8a6e0;
+    --theme-brass-hi: #b8a6e0;
+    --theme-brass-lo: #b8a6e0;
+    --theme-on-brass: #231c3a;
+    --theme-copper: #b8a6e0;
+    --theme-patina: #b8a6e0;
+    --theme-amber: #e0a84a;
+    --theme-on-amber: #24222b;
+    --theme-oxblood: #f2867c;
+    --theme-wool: #a8dcc8;
+    --theme-wool-tint: 20%;
+    --theme-knit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12'%3E%3Cpath d='M1 1l6 9 6-9' fill='none' stroke='%23fff' stroke-opacity='.04' stroke-width='1.6'/%3E%3C/svg%3E");
+}
+
+@media (prefers-color-scheme: dark) {
+    :root[data-style='garnkorb'][data-theme='system'] {
+        color-scheme: dark;
+        --theme-bg: #24222b;
+        --theme-surface: #2f2c38;
+        --theme-ink: #eeebf6;
+        --theme-brass: #b8a6e0;
+        --theme-brass-hi: #b8a6e0;
+        --theme-brass-lo: #b8a6e0;
+        --theme-on-brass: #231c3a;
+        --theme-copper: #b8a6e0;
+        --theme-patina: #b8a6e0;
+        --theme-amber: #e0a84a;
+        --theme-on-amber: #24222b;
+        --theme-oxblood: #f2867c;
+        --theme-wool: #a8dcc8;
+        --theme-wool-tint: 20%;
+        --theme-knit: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12'%3E%3Cpath d='M1 1l6 9 6-9' fill='none' stroke='%23fff' stroke-opacity='.04' stroke-width='1.6'/%3E%3C/svg%3E");
+    }
+}
+
 @theme inline {
     --color-*: initial;
     --color-bg: var(--theme-bg);
@@ -178,6 +247,16 @@
         letter-spacing: -0.01em;
     }
 
+    /* Garnkorb: the round Nunito for headings, logo and tile titles (release 3, ticket 02). */
+    [data-style='garnkorb'] .font-serif,
+    [data-style='garnkorb'] h1,
+    [data-style='garnkorb'] h2,
+    [data-style='garnkorb'] h3 {
+        font-family: 'Nunito', var(--font-sans);
+        font-weight: 800 !important;
+        letter-spacing: 0;
+    }
+
     :focus-visible {
         @apply outline-2 outline-offset-2 outline-patina;
     }
@@ -206,6 +285,12 @@
     /* Atelier has no paper texture (ticket 03). */
     html[data-style='atelier'] {
         background-image: none;
+    }
+
+    /* Garnkorb: a light knit texture instead of the linen (release 3, ticket 02), switched off
+       by the same setting. */
+    html[data-style='garnkorb']:not([data-texture='off']) {
+        background-image: var(--theme-knit);
     }
 }
 
@@ -385,10 +470,114 @@
     [data-style='steampunk'] .logo-machine {
         display: block;
     }
+
+    /*
+     * Garnkorb (release 3, ticket 02): soft lines, strongly rounded corners, pill buttons and
+     * a soft shadow under tiles and panels; a row of knit stitches as divider; no brass.
+     */
+    :root[data-style='garnkorb'] {
+        --radius-sm: 0.6rem;
+        --radius-md: 1rem;
+    }
+
+    /* Buttons and button-like links become pills. */
+    [data-style='garnkorb'] :is(button, a).rounded-md {
+        --radius-md: 999px;
+    }
+
+    [data-style='garnkorb'] .seam {
+        border-style: solid;
+        border-color: color-mix(in srgb, var(--theme-ink) 12%, transparent);
+    }
+
+    [data-style='garnkorb'] .brass-rail {
+        border: 0;
+        border-radius: 0 0 1.2rem 1.2rem;
+        box-shadow:
+            0 2px 10px rgb(0 0 0 / 0.05),
+            0 1px 0 color-mix(in srgb, var(--theme-ink) 12%, transparent);
+    }
+
+    [data-style='garnkorb'] .rivets,
+    [data-style='garnkorb'] .frame-double {
+        border-radius: 1.2rem;
+        box-shadow:
+            0 3px 10px rgb(0 0 0 / 0.06),
+            0 0 0 1px color-mix(in srgb, var(--theme-ink) 12%, transparent);
+    }
+
+    [data-style='garnkorb'] .frame-double {
+        border: 0;
+    }
+
+    [data-style='garnkorb'] .tile-corner {
+        display: none;
+    }
+
+    /* Divider: a row of knit stitches (small "V"s) in a muted ink colour instead of the gear. */
+    [data-style='garnkorb'] .ornament-divider {
+        display: block;
+        height: 12px;
+        background-color: color-mix(in srgb, var(--theme-ink) 45%, transparent);
+        mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='12'%3E%3Cpath d='M1 1l6 9 6-9' fill='none' stroke='%23000' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") repeat-x center;
+    }
+
+    [data-style='garnkorb'] .ornament-divider > * {
+        display: none;
+    }
+
+    /* The ball of yarn next to the logo; only in the garnkorb style. */
+    .logo-yarn {
+        display: none;
+    }
+
+    [data-style='garnkorb'] .logo-yarn {
+        display: block;
+    }
+}
+
+/*
+ * Garnkorb overrides of Tailwind utilities. Unlayered, so they win over the utilities layer.
+ * Lavender as a line or icon colour stays below 3:1 on light grounds, so lines and icons drawn
+ * in "brass" use the accent line colour instead; fills keep the lavender.
+ */
+[data-style='garnkorb'] .border-brass {
+    border-color: var(--theme-copper);
+}
+
+[data-style='garnkorb'] .text-brass {
+    color: var(--theme-copper);
+}
+
+/* Tiles: a soft shadow; the line ring and the hover ring stay. */
+[data-style='garnkorb'] [data-pattern-tile] {
+    --tw-shadow: 0 3px 10px var(--tw-shadow-color, rgb(0 0 0 / 0.07));
+}
+
+/* Placeholder covers in the second wool colour; format badges as mint pills with dark text. */
+[data-style='garnkorb'] :is([data-tile-placeholder], [data-tile-pending]) {
+    background-color: color-mix(in srgb, var(--theme-wool) var(--theme-wool-tint), var(--theme-surface));
+}
+
+[data-style='garnkorb'] [data-badge] {
+    border-radius: 999px;
+    padding-inline: 0.5rem;
+    background-color: var(--theme-wool);
+    color: var(--theme-on-brass);
 }
 
 [x-cloak] {
     display: none !important;
+}
+
+/* Release 3, ticket 04: light checkerboard behind plotter motifs, so transparent motifs stay
+   visible. Mixed mostly with white, so it stays light in dark mode too; the theme tints it. */
+.motif-checker {
+    --checker-light: color-mix(in srgb, var(--theme-surface) 12%, white);
+    --checker-dark: color-mix(in srgb, var(--theme-brass) 16%, var(--checker-light));
+    background-color: var(--checker-light);
+    background-image: conic-gradient(var(--checker-dark) 25%, transparent 0 50%, var(--checker-dark) 0 75%, transparent 0);
+    background-size: 16px 16px;
 }
 
 /* Upload progress as a tape measure: brass tape, ink ticks every 4 px, longer ones every 40 px. */

@@ -5,15 +5,18 @@ namespace App\Livewire;
 use App\Categories\CategoryTree;
 use App\Enums\ContentType;
 use App\Enums\PatternStatus;
+use App\Files\Motifs;
 use App\Files\PatternImageStore;
 use App\Hints\HintChecker;
 use App\Models\Category;
 use App\Models\Pattern;
+use App\Models\PatternFile;
 use App\Models\Tag;
 use App\Patterns\DeletePattern;
 use App\Support\CurrentUser;
 use App\Support\Login;
 use Illuminate\Contracts\View\View;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Component;
 use Livewire\WithFileUploads;
 
@@ -160,6 +163,30 @@ class ShowPattern extends Component
             ->all();
     }
 
+    /**
+     * Release 3: the motif grid (ticket 04). Each motif with its preview URLs, or none
+     * while the preview is missing (being made, or the format has none).
+     *
+     * @return list<array{name: string, files: list<PatternFile>, grid: ?string, large: ?string}>
+     */
+    private function motifGrid(): array
+    {
+        $disk = Storage::disk(PatternFile::DISK);
+        $version = $this->pattern->thumbnail_updated_at?->timestamp;
+
+        return array_map(function (array $motif) use ($disk, $version) {
+            $preview = $motif['preview'];
+            $ready = $preview !== null && $disk->exists($preview->motifPreviewPath('grid'));
+
+            return [
+                'name' => $motif['name'],
+                'files' => $motif['files'],
+                'grid' => $ready ? route('pattern-files.motif', [$preview, 'grid', 'v' => $version]) : null,
+                'large' => $ready ? route('pattern-files.motif', [$preview, 'large', 'v' => $version]) : null,
+            ];
+        }, Motifs::of($this->pattern));
+    }
+
     public function render(): View
     {
         $files = $this->pattern->files()->get();
@@ -175,11 +202,15 @@ class ShowPattern extends Component
                     ->values(),
             ])
             ->filter(fn (array $group) => $group['files']->isNotEmpty())
+            ->map(fn (array $group) => $group + [
+                'motifs' => $group['type'] === ContentType::Motif ? Motifs::group($group['files']) : null,
+            ])
             ->values();
 
         return view('livewire.show-pattern', [
             'groups' => $groups,
             'images' => $this->pattern->images()->orderBy('id')->get(),
+            'motifGrid' => $this->motifGrid(),
             'categoryPaths' => $this->categoryPaths(),
             'hints' => $this->pattern->hints()->open()->with('relatedPattern')->orderBy('id')->get(),
             'comments' => $this->pattern->comments()->with('author')->get(),

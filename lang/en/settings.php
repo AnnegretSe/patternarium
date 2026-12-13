@@ -13,8 +13,9 @@ return [
         'styles' => [
             'steampunk' => 'Steampunk',
             'atelier' => 'Atelier',
+            'garnkorb' => 'Garnkorb',
         ],
-        'style_hint' => 'Steampunk: brass, paper and wood. Atelier: calm and plain. Both come in light and dark.',
+        'style_hint' => 'Steampunk: brass, paper and wood. Atelier: calm and plain. Garnkorb: soft and cosy, lavender and mint. All come in light and dark.',
         'theme' => 'Colour mode',
         'themes' => [
             'system' => 'Follow system',
@@ -25,7 +26,16 @@ return [
         'language' => 'Language',
         // Each language under its own name, so it can be found in any interface language.
         'languages' => ['de' => 'Deutsch', 'en' => 'English'],
-        'texture' => 'Paper texture in the background',
-        'texture_hint' => 'A fine linen texture behind the page. Switch it off if it distracts.',
+        // The background texture switch is named after the texture of the chosen design.
+        'textures' => [
+            'steampunk' => [
+                'label' => 'Paper texture in the background',
+                'hint' => 'A fine linen texture behind the page. Switch it off if it distracts.',
+            ],
+            'garnkorb' => [
+                'label' => 'Knit texture in the background',
+                'hint' => 'Fine stitches behind the page. Switch them off if they distract.',
+            ],
+        ],
     ],
 ];

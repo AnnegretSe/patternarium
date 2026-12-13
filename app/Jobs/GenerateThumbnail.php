@@ -9,7 +9,8 @@ use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 
 /**
- * Builds the tile image outside the request: parsing and rendering PDFs takes a while.
+ * Builds the tile image (and in plotting the motif previews) outside the request:
+ * parsing and rendering PDFs and SVGs takes a while.
  */
 class GenerateThumbnail implements ShouldBeUnique, ShouldQueue
 {
@@ -21,7 +22,7 @@ class GenerateThumbnail implements ShouldBeUnique, ShouldQueue
 
     public bool $deleteWhenMissingModels = true;
 
-    public function __construct(public Pattern $pattern) {}
+    public function __construct(public Pattern $pattern, public bool $fresh = false) {}
 
     public function uniqueId(): string
     {
@@ -30,6 +31,6 @@ class GenerateThumbnail implements ShouldBeUnique, ShouldQueue
 
     public function handle(ThumbnailGenerator $generator): void
     {
-        $generator->generate($this->pattern);
+        $generator->generate($this->pattern, $this->fresh);
     }
 }

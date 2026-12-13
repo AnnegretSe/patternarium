@@ -39,6 +39,10 @@ class ImportFolder extends Component
     #[Locked]
     public array $decisions = [];
 
+    /** @var array<string, string> file path => "image" | "file", set by the switch of a PNG in plotting */
+    #[Locked]
+    public array $kinds = [];
+
     /** @var array<string, array<string, mixed>> node id => corrections (ImportEdits) */
     public array $edits = [];
 
@@ -86,8 +90,26 @@ class ImportFolder extends Component
         }
         $this->decisions[$node['path']] = $node['kind'] === 'pattern' ? 'category' : 'pattern';
 
+        $this->replan($planner);
+    }
+
+    /** Release 3: switches a PNG of a plotting pattern between image and motif. */
+    public function toggleKind(string $id, ImportPlanner $planner): void
+    {
+        $entry = $this->plan ? $this->findEntry($this->plan['roots'], $id) : null;
+        if ($this->staging === null || $entry === null || ! ($entry['switchable'] ?? false)) {
+            return;
+        }
+        $this->kinds[$entry['path']] = str_starts_with($id, 'i') ? 'file' : 'image';
+
+        $this->replan($planner);
+    }
+
+    /** Plans again after a switch, keeping what was changed by hand. */
+    private function replan(ImportPlanner $planner): void
+    {
         $oldDefaults = ImportEdits::defaults($this->plan);
-        $this->plan = $planner->plan($this->staging, Craft::from($this->craft), $this->decisions);
+        $this->plan = $planner->plan($this->staging, Craft::from($this->craft), $this->decisions, $this->kinds);
         $this->edits = ImportEdits::rebase($this->edits, $oldDefaults, ImportEdits::defaults($this->plan));
     }
 
@@ -195,9 +217,29 @@ class ImportFolder extends Component
     {
         $this->plan = null;
         $this->decisions = [];
+        $this->kinds = [];
         $this->edits = [];
         $this->selected = [];
         $this->bulkManufacturer = '';
+    }
+
+    /** A file or image of a pattern in the plan. */
+    private function findEntry(array $nodes, string $id): ?array
+    {
+        foreach ($nodes as $node) {
+            if ($node['kind'] === 'pattern') {
+                foreach ([...$node['files'], ...$node['images']] as $entry) {
+                    if ($entry['id'] === $id) {
+                        return $entry;
+                    }
+                }
+            }
+            if ($found = $this->findEntry($node['children'] ?? [], $id)) {
+                return $found;
+            }
+        }
+
+        return null;
     }
 
     private function find(array $nodes, string $id): ?array

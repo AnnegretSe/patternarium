@@ -96,7 +96,19 @@ On first start a seeder creates a base structure (three audiences plus Bags & Ho
 
 Fields that do not fit the library are hidden in the UI; their content stays stored when the library changes (like format and layers). Only status and difficulty are filterable; sizes are deliberately free text (too many size systems). Metadata suggestions from the PDF text are not part of release 2 (`.scratch/later/`).
 
-**Release 3: plotting.** One more library (`plotting`). Plotter files are mostly not PDFs but vector or image files: SVG, DXF, PNG or Silhouette files (`.studio3`), often several formats of the same design. For that `pattern_files` gets a field for the file format; thumbnails come from SVG and PNG directly.
+**Release 3: plotting** (decided 2026-12-12). One more library (`plotting`, icon cutting blade) for plotter files, designed for Cricut:
+
+- **Formats:** SVG and PNG as motifs, PDF as instructions. Further formats (DXF, Silhouette) only when needed; storage and upload stay open anyway.
+- **A bundle is one pattern:** a purchased set (e.g. twelve Christmas motifs) is one pattern with many files. Files with the same name and a different extension (`star.svg`, `star.png`) form **one motif** with several formats. In plotting the full-text search also covers the motif filenames.
+- **File properties:** `content_type` gets the value `motif`, only in plotting; there it only has motif and instructions. The **file format** (SVG, PNG, PDF) comes from the extension and shows as a badge, no field of its own. Paper format and layers are hidden.
+- **PNG or image:** in the "Files" area a PNG is a motif. In folder import and inbox a PNG becomes an image or cover if its filename contains an image keyword (e.g. mockup, preview, vorschau, cover, beispiel; list in config/import.php), otherwise a motif; switchable in the preview. JPG is always an image. A pattern can have several images.
+- **Tile image:** cover, else a mockup image, else a thumbnail of the first motif. Thumbnails from SVG and PNG via the queue (Imagick); SVG is rendered without fetching external references and served so that no scripts run.
+- **Detail page:** motifs as a grid of thumbnails above the file list, on a light checkerboard (transparent motifs stay visible in dark mode); click enlarges, download SVG and PNG individually there.
+- **Filter:** "has SVG" / "has PNG" in the plotting library.
+- **Fact sheet plotting:** dimensions (column `sizes`, labelled "Maße" in plotting), notions (`notions`) and new **usage / licence** (`usage_license`, also for sewing).
+- **Predefined plotting categories:** Anlässe · Occasions (Weihnachten · Christmas, Ostern · Easter, Geburtstag · Birthday, Hochzeit · Wedding, Halloween · Halloween, Taufe & Geburt · Baptism & Birth, Schulanfang · Back to School) and Motive · Motifs (Tiere · Animals, Pflanzen & Blumen · Plants & Flowers, Sprüche & Schriftzüge · Quotes & Lettering, Muster & Ornamente · Patterns & Ornaments, Kinder · Kids). Material as **predefined tags** (across libraries): Flex & Flock · HTV, Vinyl & Aufkleber · Vinyl & Stickers, Papier & Karten · Paper & Cards, Holz · Wood.
+- **Implementation (ticket 03, 2026-12-12):** Fixed keys of the categories `occasions.*` and `motifs.*` (e.g. `occasions.christmas`, `motifs.quotes_lettering`) and of the material tags `htv`, `vinyl`, `paper`, `wood`; a custom tag of the same name becomes the predefined one on update instead of a twin. Switching a PNG between motif and image is possible in the import preview and in the "Create"/"Edit" form (for new files, so also from the inbox); when the library changes there, new PNGs are sorted again by the rule (outside plotting a PNG is always an image). The full-text search looks only into files with content motif, not into the instructions. The filter is `filetype=svg|png` in the URL and matches any file with that extension. Every file download (also from the inbox) is an attachment with `Content-Security-Policy: sandbox` and `X-Content-Type-Options: nosniff`; SVG is never served inline. Until ticket 04 the motifs appear in the file list (one row per motif, formats as download badges), and the tile image comes from the cover, a PDF thumbnail or the placeholder.
+- **Implementation (ticket 04, 2026-12-12):** Tile image in plotting: the cover, else the first image with an image keyword in its name (`keywords.image`, e.g. mockup), else the preview of the first motif (order as in the grid: by name), else the PDF thumbnail as before (plotting without motifs), else the placeholder; sewing, knitting and crochet are unchanged. If a motif has both formats, its preview is made from the PNG (the designer's own rendering, no vector parsing), otherwise from the SVG. The same queue job as the tile image renders a grid (400 px) and a large (1600 px) preview per motif as PNG with transparency; existing previews are kept, `patterns:thumbnails` renders all of them again, previews of removed motifs are deleted. A motif that cannot be rendered shows "No preview" in the grid and does not hold up the others. **Rendering SVG safely:** only a sanitised copy is rendered (`App\Thumbnails\SvgSanitizer`): no DOCTYPE/entities and processing instructions, no `script`, `foreignObject`, animations or event handlers; `href`/`xlink:href`/`src` stay only as a local fragment (`#id`) or an embedded PNG/JPEG/GIF/WebP (`data:`, bytes checked), CSS `url()` only as a fragment, `@import` is removed. A PNG must start with the PNG signature. In addition the Docker image blocks the URL, HTTP(S), FTP, MSL, TEXT and EPHEMERAL coders in the ImageMagick policy. A controller serves the previews as PNG (`nosniff`, `sandbox`), never the SVG itself. The grid sits above the file list on a light checkerboard (from `surface` and `brass`, mixed mostly with white, so it stays light in dark mode); a click enlarges it in the gallery view, which offers one download per format.
 
 **Release 4: embroidery.** A library of its own (`embroidery`) as a release of its own, because embroidery files have more peculiarities: many machine formats (e.g. PES, DST, JEF, VP3, EXP, HUS) and often several hoop sizes per design. For that `pattern_files` will get a field for the size variant (e.g. 10×10 cm, 13×18 cm). Thumbnails for embroidery formats need their own converters; until then a bundled image serves as cover. Planned separately before implementing.
 
@@ -109,6 +121,7 @@ So already now: keep `craft` extensible and don't restrict storage and upload to
 | Files of a pattern | `storage/app/patterns/{pattern_id}/files/` |
 | Images of a pattern | `storage/app/patterns/{pattern_id}/images/` |
 | Thumbnail | `storage/app/patterns/{pattern_id}/thumbnail.jpg` |
+| Motif previews (plotting) | `storage/app/patterns/{pattern_id}/motifs/{file_id}-{grid\|large}.png` |
 | Import staging | `storage/app/staging/{upload_id}/` (deleted on apply or cancel) |
 | Inbox | `storage/app/inbox/` |
 
@@ -134,7 +147,7 @@ Next to the "+" the header has a **magnifier** (also the "/" key). It expands th
 
 **Deleting:** a pattern is deleted from the detail page after confirmation. Option "Move files to inbox" (default: off): off = pattern, files, images, comments and hints are deleted permanently, including the storage folder; on = files move to the inbox, the rest is deleted. Single files can be deleted the same way in the edit form (with the same option). No trash — the original folders are the backup.
 
-At the very top a switch selects the library (Sewing · Knitting · Crochet · All). **"All"**: mixed grid, every tile with its library icon; the sidebar shows the three category trees one below the other under a library heading each (categories with the same name are not merged); filters only tags, manufacturer, search. Starts with "All", afterwards the app remembers the last selection. Sidebar, filters and forms then show only what fits, e.g. projector, A0 and layers only for sewing.
+At the very top a switch selects the library (Sewing · Knitting · Crochet · Plotting from release 3 · All). **"All"**: mixed grid, every tile with its library icon; the sidebar shows the three category trees one below the other under a library heading each (categories with the same name are not merged); filters only tags, manufacturer, search. Starts with "All", afterwards the app remembers the last selection. Sidebar, filters and forms then show only what fits, e.g. projector, A0 and layers only for sewing.
 
 ## Import
 
@@ -171,7 +184,7 @@ Only a folder without subfolders and without keywords is ambiguous; it is marked
 | Folder without subfolders, filenames contain keywords or an image is present | one pattern; folder name = title |
 | Folder without subfolders, no keywords | category with single PDFs (uncertain, switchable in the preview) |
 | Same file already exists (SHA-256) | marked as duplicate, skipped by default |
-| Unsupported files (zip, svg, dxf …) | listed as "skipped" in the preview |
+| Unsupported files (zip, dxf …; svg except for plotting) | listed as "skipped" in the preview; the list per library lives in config/import.php (`supported_extensions`) |
 
 ### Filename rules
 
@@ -206,6 +219,8 @@ The **title suggestion** from the filenames leaves out all keywords, plus "schni
 **From the PDF itself** (sewing only, only where the name says nothing; the name always wins, the result stays changeable): the format comes from the size of the first page – a page about 84.1 cm wide is A0 or a plotter roll, an even larger page is for the projector, small pages are A4 or US Letter by their aspect ratio (trimmed ones too). "Has layers" when at least two layers are named like sizes (34, 36 …, XS–XL, 98/104); "Layer1", "Ebene 1" or "019" do not count. An A0 or projector format found this way makes a file without a content keyword a pattern sheet, like the word in the name. Settings in config/import.php.
 
 For knitting and crochet, strickschrift, häkelschrift, chart and diagramm (content: chart) as well as strickanleitung and häkelanleitung (content: instructions) are added; format rules don't apply there. The keywords live in a configuration file so they can be extended without code changes.
+
+For **plotting** (release 3) a file with a motif extension (SVG, PNG; `motif_extensions`) is always a motif, never "guessed". Other files go by plotteranleitung, plotanleitung, bastelanleitung, anwendung, how to (content: instructions) and motiv, motif, plotterdatei, schneidedatei, cut file, print then cut (content: motif); the general instructions words apply too, the pattern sheet words don't. Without a keyword a PDF is guessed to be instructions. In plotting a folder with a motif is one pattern (a bundle); a single motif directly in a category folder is a pattern with one file.
 
 **Parts:** Some patterns have files for several parts, e.g. trousers and top of pyjamas, or outer fabric and lining of a coat, often each in several formats. For now there is no field for this: the original name of every file is shown, and files within a group are sorted by it.
 
@@ -261,6 +276,16 @@ Decided 2026-12-12. The login is **optional**: without setup the app runs as bef
 - **Settings per person** while the login is on: language, theme, paper texture, last selected library, view and tile size. Without login they stay per browser (cookies) as before.
 - **Switching the login off** (managing person only, with confirmation and a note that anyone on the network can then open the app without a password): the app then runs as the managing person. The other people are kept with password, status and settings and are back as soon as the login is switched on again.
 - Roles with restricted rights (e.g. view only) and separate collections are not planned.
+
+## Exporting, importing and backing up data (release 3)
+
+Decided 2026-12-12. Purpose: moving (e.g. from a test system to the real Docker installation) and backup. Always the **whole collection**; import only into an **empty** installation (merging two collections is not planned).
+
+- **Format:** one ZIP file with the database (patterns, categories, tags, manufacturers, comments, hints, people, settings), all files and images and an info file (app version, date). An export from an older version can be imported into a newer one; the app migrates it.
+- **Use:** Settings → "Data": "Export" runs in the background and then shows a download link; "Import" only in an empty installation (upload the ZIP in chunks, confirmation, import in the background). Plus `php artisan collection:export` and `collection:import` for very large collections and Docker volumes. While the login is on, only for the managing person.
+- **Implemented (ticket 01, 2026-12-12):** the ZIP holds `manifest.json`, `database.sqlite` (consistent copy via `VACUUM INTO`), `files/patterns/…` and `files/inbox/…` (the inbox files too). Sessions, cache and queue belong to the running installation and are left out. "Empty" means: no patterns, no files in the inbox, no own categories, tags or manufacturers. After the import the people and passwords of the export apply; everyone signs in again (with the login on). An export made in the browser stays available for up to 24 hours; only the newest is kept.
+- **Automatic backup** (optional, off by default): daily or weekly, the last N are kept (suggestion weekly, 2), stored in `storage/app/backups` (its own volume in Docker if wanted); the app deletes older ones itself. A scheduler runs in the container for this. Note in the UI: a backup on the same disk does not protect against a disk failure.
+- **Implemented (ticket 05, 2026-12-12):** the setting "off · daily · weekly" and "keep the last N" (default off and 2, 1 to 99) applies to the whole installation (table `app_settings`). The scheduler checks **every hour** whether the newest backup is a day or a week old (no fixed time): a computer that is off at night catches up, and a failed backup is retried the next hour. A backup is an ordinary export (`patternarium-backup-YYYY-MM-DD-HHMMSS.zip`, time in the app's time zone); only complete backups count, and the oldest beyond N are deleted only after a new one has succeeded. Export, import and backup never run at the same time. `php artisan collection:backup` backs up right away. In Docker the scheduler runs as its own service `scheduler` (`php artisan schedule:work`); another folder for the backups can be mounted in `compose.yaml`.
 
 ## Design
 
@@ -326,6 +351,26 @@ Atelier is the calm, modern counterpart: lots of white or anthracite, one accent
 
 In dark mode the plum of fills deliberately stays as dark as in light mode (the user's wish); only lines are lightened enough to reach 3:1. All combinations WCAG AA. Text on amber (the "guessed" badge) has its own token `on-amber` (Atelier: white in light mode, anthracite in dark mode). Atelier hides the "paper texture" option in the settings, because it has none.
 
+### Third theme "Garnkorb" (release 3)
+
+Decided 2026-12-12. Soft and cosy, with its own subtle motifs: colours **lavender & mint** (accent fill lavender #B8A6E0 with dark text #231C3A, second wool colour mint #A8DCC8; accent line in light mode #7B66B5), headings, logo and tile titles in **Nunito**, text in Source Sans 3. Logo a **ball of yarn**, divider a **row of stitches** (small "V"s) instead of the stitch line, strongly rounded corners and buttons, soft shadow, light **knit texture** in the background (switchable like the paper texture). In dark mode the pastel fills keep their light colour with dark text (as wished for Atelier). All combinations WCAG AA.
+
+Implemented (release 3, ticket 02) with these values:
+
+| Role | Light | Dark |
+| --- | --- | --- |
+| Background | #F7F5FB | #24222B |
+| Surface | #FFFFFF | #2F2C38 |
+| Text | #2F2B3A | #EEEBF6 |
+| Accent fill (buttons, active selection) | lavender #B8A6E0, text #231C3A | lavender #B8A6E0, text #231C3A |
+| Accent text (links, labels in accent colour) | #6B56A5 | #B8A6E0 |
+| Accent line (borders, spools, logo) | #7B66B5 | #B8A6E0 |
+| Second wool colour (format badges, placeholder tiles) | mint #A8DCC8 | mint #A8DCC8 |
+| Hints | #9A6400, white text | #E0A84A, text #24222B |
+| Errors, delete | #B3261E | #F2867C |
+
+Deviation: accent text in light mode is #6B56A5 instead of #7B66B5, because #7B66B5 only reaches 4.4:1 on the background; as a line (3:1) #7B66B5 stays. Lavender does not reach 3:1 as a line on light grounds, so borders and icons that are brass elsewhere are drawn in the accent line colour in Garnkorb; fills stay lavender. Format badges are mint pills with dark text. The background texture setting is named after the design: "Paper texture in the background" (steampunk) or "Knit texture in the background" (Garnkorb); Atelier keeps it hidden.
+
 ### Usability comes first
 
 - Adjustable tile size, plus a compact list view for large collections
@@ -363,9 +408,9 @@ Release 1 consists of phases 1–5; every phase ends with a running app and gree
    - Design update: a bit more steampunk (details settled when implementing)
    - An alternative theme "Atelier" (calm and modern, one accent colour), selectable in the settings (light and dark)
 7. **Release 3: plotting**
-   - Plotting library with plotter files (SVG, DXF, PNG, Silhouette), file format as a property and thumbnails (see data model, "Release 3: plotting")
-   - Data export and import of the whole collection, e.g. to move from a test installation to the real one
-   - Another theme "Garnkorb" (soft, pastel and wool colours)
+   - Plotting library for Cricut files (SVG, PNG), bundles with motifs, thumbnails (see data model, "Release 3: plotting")
+   - Data export and import of the whole collection, automatic backup (see "Exporting, importing and backing up data")
+   - Another theme "Garnkorb" (lavender & mint, see Design)
 8. **Release 4: embroidery**
    - Embroidery library with machine formats, hoop sizes and its own thumbnails (see data model, "Release 4: embroidery"); planned separately before implementing
 9. **Maybe later**

@@ -1,27 +1,32 @@
-<div class="mx-auto max-w-5xl" @if ($pattern->thumbnail_status === \App\Enums\ThumbnailStatus::Pending && $pattern->coverImage === null) wire:poll.3s @endif x-data="{ enlarged: null }" x-on:keydown.escape.window="enlarged = null">
+@php
+    // Tile priority (SPEC: Kachelbild): cover, in plotting a mockup image, then the generated thumbnail.
+    $tileImage = $pattern->tileImage();
+    $thumbnailPending = $pattern->thumbnail_status === \App\Enums\ThumbnailStatus::Pending;
+@endphp
+<div class="mx-auto max-w-5xl" @if ($thumbnailPending && ($tileImage === null || $motifGrid !== [])) wire:poll.3s @endif x-data="{ enlarged: null }" x-on:keydown.escape.window="enlarged = null">
     {{-- Ticket 28: cover on the left (about a third), next to it library and categories,
          title, manufacturer, edit, tags and the collapsed hints. Below: files, comments,
          images; delete sits at the very bottom. --}}
     @php
         $coverSrc = match (true) {
-            $pattern->coverImage !== null => route('images.show', [$pattern->coverImage, 'large']),
+            $tileImage !== null => route('images.show', [$tileImage, 'large']),
             $pattern->thumbnail_status === \App\Enums\ThumbnailStatus::Ready => route('patterns.thumbnail', ['pattern' => $pattern, 'v' => $pattern->thumbnail_updated_at?->timestamp]),
             default => null,
         };
-        $coverName = $pattern->coverImage?->original_name ?? $pattern->title;
+        $coverName = $tileImage?->original_name ?? $pattern->title;
     @endphp
     <div @class(['grid items-start gap-8', 'sm:grid-cols-[minmax(0,1fr)_minmax(0,2fr)]' => $coverSrc])>
         @if ($coverSrc)
             <button
                 type="button"
                 class="frame-brass block overflow-hidden rounded-md bg-surface shadow-sm ring-1 ring-ink/10 hover:ring-copper"
-                x-on:click="enlarged = @js(['src' => $coverSrc, 'name' => $coverName, 'original' => $pattern->coverImage ? route('images.show', [$pattern->coverImage, 'original']) : $coverSrc])"
+                x-on:click="enlarged = @js(['src' => $coverSrc, 'name' => $coverName, 'original' => $tileImage ? route('images.show', [$tileImage, 'original']) : $coverSrc])"
                 title="{{ __('images.open_named', ['name' => $coverName]) }}"
             >
                 <img
                     data-pattern-cover
                     src="{{ $coverSrc }}"
-                    alt="{{ $pattern->coverImage?->original_name ?? '' }}"
+                    alt="{{ $tileImage?->original_name ?? '' }}"
                     class="w-full"
                 >
             </button>
@@ -171,8 +176,76 @@
     <section aria-labelledby="files-heading" class="frame-double mt-8 rounded-md bg-surface p-6">
         <h2 id="files-heading" class="text-xl">{{ __('files.title') }}</h2>
 
+        @if ($motifGrid !== [])
+            {{-- Release 3, ticket 04: the motifs as a grid of rendered previews (never the SVG itself),
+                 on a light checkerboard so that transparent motifs stay visible in dark mode. --}}
+            <ul class="mt-3 grid grid-cols-[repeat(auto-fill,minmax(8rem,1fr))] gap-4" data-motif-grid aria-label="{{ __('files.motifs') }}">
+                @foreach ($motifGrid as $motif)
+                    @php
+                        $downloads = array_map(fn ($file) => [
+                            'href' => route('pattern-files.download', $file),
+                            'label' => __('files.download_as', ['format' => $file->formatLabel()]),
+                        ], $motif['files']);
+                    @endphp
+                    <li wire:key="motif-tile-{{ $motif['files'][0]->id }}" class="flex flex-col gap-1" data-motif-tile="{{ $motif['name'] }}">
+                        @if ($motif['grid'])
+                            <button
+                                type="button"
+                                class="motif-checker block overflow-hidden rounded-md ring-1 ring-ink/10 hover:ring-copper"
+                                x-on:click="enlarged = @js(['src' => $motif['large'], 'name' => $motif['name'], 'checker' => true, 'downloads' => $downloads])"
+                                title="{{ __('files.motif_open', ['name' => $motif['name']]) }}"
+                            >
+                                <img
+                                    src="{{ $motif['grid'] }}"
+                                    alt="{{ $motif['name'] }}"
+                                    loading="lazy"
+                                    class="aspect-square w-full object-contain p-2"
+                                >
+                            </button>
+                        @elseif ($thumbnailPending)
+                            <div data-motif-pending class="flex aspect-square flex-col items-center justify-center gap-1 rounded-md bg-bg/60 ring-1 ring-ink/10">
+                                <x-icons.gear class="size-8 animate-[spin_4s_linear_infinite] text-brass" />
+                                <span class="text-center text-sm text-ink/75">{{ __('files.motif_pending') }}</span>
+                            </div>
+                        @else
+                            <div data-motif-placeholder class="flex aspect-square items-center justify-center rounded-md bg-bg/60 p-2 ring-1 ring-ink/10">
+                                <span class="text-center text-sm text-ink/75">{{ __('files.motif_no_preview') }}</span>
+                            </div>
+                        @endif
+                        <span class="truncate text-sm" title="{{ $motif['name'] }}">{{ $motif['name'] }}</span>
+                    </li>
+                @endforeach
+            </ul>
+        @endif
+
         @forelse ($groups as $group)
             <div class="mt-5 first-of-type:mt-3">
+                @if ($group['motifs'] !== null)
+                    {{-- Release 3: one row per motif, its formats as download badges (the grid sits above). --}}
+                    <h3 class="font-sans text-sm font-semibold uppercase tracking-wider">
+                        {{ __('files.motifs') }}
+                        <span class="font-mono font-normal">({{ count($group['motifs']) }})</span>
+                    </h3>
+                    <ul class="mt-1" data-motifs>
+                        @foreach ($group['motifs'] as $motif)
+                            <li class="seam flex flex-wrap items-center gap-x-3 gap-y-1 border-b py-2 last:border-b-0" wire:key="motif-{{ $motif['files'][0]->id }}" data-motif="{{ $motif['name'] }}">
+                                <span class="min-w-0 grow break-all">{{ $motif['name'] }}</span>
+                                <span class="sr-only">{{ __('files.formats') }}:</span>
+                                @foreach ($motif['files'] as $file)
+                                    <a
+                                        href="{{ route('pattern-files.download', $file) }}"
+                                        class="inline-flex items-center gap-1.5 text-patina underline-offset-4 hover:underline"
+                                        title="{{ __('files.download_format', ['name' => $file->original_name, 'format' => $file->formatLabel()]) }}"
+                                    >
+                                        <x-badge data-file-format>{{ $file->formatLabel() }}</x-badge>
+                                        <span class="font-mono text-sm">{{ \Illuminate\Support\Number::fileSize($file->size_bytes, precision: 1) }}</span>
+                                        <span class="sr-only">{{ __('files.download_format', ['name' => $file->original_name, 'format' => $file->formatLabel()]) }}</span>
+                                    </a>
+                                @endforeach
+                            </li>
+                        @endforeach
+                    </ul>
+                @else
                 <h3 class="font-sans text-sm font-semibold uppercase tracking-wider">
                     {{ $group['type']->label() }}
                     <span class="font-mono font-normal">({{ $group['files']->count() }})</span>
@@ -181,6 +254,9 @@
                     @foreach ($group['files'] as $file)
                         <li class="seam flex flex-wrap items-center gap-x-3 gap-y-1 border-b py-2 last:border-b-0" wire:key="file-{{ $file->id }}">
                             <span class="min-w-0 grow break-all">{{ $file->original_name }}</span>
+                            @if ($pattern->craft->hasMotifs() && $file->formatLabel() !== '')
+                                <x-badge data-file-format>{{ $file->formatLabel() }}</x-badge>
+                            @endif
                             @if ($pattern->craft->hasPaperFormats())
                                 <x-badge>{{ $file->paper_format->label() }}</x-badge>
                                 @if ($file->has_layers)
@@ -208,6 +284,7 @@
                         </li>
                     @endforeach
                 </ul>
+                @endif
             </div>
         @empty
             <p class="mt-2">{{ __('files.none') }}</p>
@@ -382,10 +459,14 @@
         x-on:click.self="enlarged = null"
     >
         <template x-if="enlarged">
-            <img x-bind:src="enlarged.src" x-bind:alt="enlarged.name" class="max-h-[85vh] max-w-full rounded-md shadow-lg">
+            <img x-bind:src="enlarged.src" x-bind:alt="enlarged.name" class="max-h-[80vh] max-w-full rounded-md shadow-lg" x-bind:class="enlarged.checker && 'motif-checker p-4'">
         </template>
-        <div class="flex gap-4">
-            <a x-bind:href="enlarged?.original" class="rounded-md bg-surface px-3 py-1">{{ __('images.original') }}</a>
+        <div class="flex flex-wrap justify-center gap-4">
+            {{-- Motifs: each format on its own; images: the original. --}}
+            <template x-for="download in (enlarged?.downloads ?? [])" x-bind:key="download.href">
+                <a x-bind:href="download.href" class="rounded-md bg-surface px-3 py-1" x-text="download.label" data-motif-download></a>
+            </template>
+            <a x-show="enlarged?.original" x-bind:href="enlarged?.original" class="rounded-md bg-surface px-3 py-1">{{ __('images.original') }}</a>
             <button type="button" x-on:click="enlarged = null" class="rounded-md bg-brass px-3 py-1 font-semibold text-on-brass">{{ __('images.close') }}</button>
         </div>
     </div>

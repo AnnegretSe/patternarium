@@ -21,6 +21,7 @@
             <a href="{{ route('library') }}" class="flex items-center gap-2 font-serif text-2xl" wire:navigate>
                 <x-icons.sewing-machine-classic class="logo-machine h-8 w-auto text-brass" />
                 <x-icons.spool-logo class="logo-spool h-7 w-auto text-copper" />
+                <x-icons.yarn-ball-logo class="logo-yarn h-8 w-auto text-copper" />
                 {{ __('layout.app_name') }}
             </a>
 

@@ -44,6 +44,7 @@ return [
         'pattern_sheet' => 'Pattern sheet',
         'combined' => 'Instructions + pattern sheet',
         'chart' => 'Chart',
+        'motif' => 'Motif',
     ],
     'paper_formats' => [
         'a4' => 'A4',
@@ -52,4 +53,18 @@ return [
         'projector' => 'Projector',
     ],
     'layers' => 'Layers',
+    // Release 3: plotter motifs and the file format from the extension.
+    'motifs' => 'Motifs',
+    'formats' => 'Formats',
+    'format_badge' => 'Format :format',
+    'download_format' => 'Download :name as :format',
+    'as_image' => 'Use as image',
+    'as_image_named' => 'Use :name as image',
+    'as_motif' => 'Use as motif',
+    'as_motif_named' => 'Use :name as motif',
+    // Release 3, ticket 04: the motif grid.
+    'motif_open' => 'Enlarge motif :name',
+    'motif_pending' => 'Preview is being made …',
+    'motif_no_preview' => 'No preview',
+    'download_as' => 'Download :format',
 ];

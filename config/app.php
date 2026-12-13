@@ -15,6 +15,9 @@ return [
 
     'name' => env('APP_NAME', 'Laravel'),
 
+    // Version of Patternarium, written into every collection export (manifest.json).
+    'version' => '3.0-dev',
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

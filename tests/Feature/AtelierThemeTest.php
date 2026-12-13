@@ -86,11 +86,12 @@ it('shows a thread spool as logo in the atelier style', function () {
 it('hides the paper texture option in the atelier style, which has no texture', function () {
     $this->withUnencryptedCookie('style', 'atelier')
         ->get(route('settings'))
-        ->assertDontSee(__('settings.appearance.texture'));
+        ->assertDontSee(__('settings.appearance.textures.steampunk.label'))
+        ->assertDontSee(__('settings.appearance.textures.garnkorb.label'));
 
     $this->withUnencryptedCookie('style', 'steampunk')
         ->get(route('settings'))
-        ->assertSee(__('settings.appearance.texture'));
+        ->assertSee(__('settings.appearance.textures.steampunk.label'));
 });
 
 it('defines plain fonts, flat lines and no texture for atelier in the stylesheet', function () {

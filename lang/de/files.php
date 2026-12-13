@@ -44,6 +44,7 @@ return [
         'pattern_sheet' => 'Schnittbogen',
         'combined' => 'Anleitung + Schnittbogen',
         'chart' => 'Strick-/Häkelschrift',
+        'motif' => 'Motiv',
     ],
     'paper_formats' => [
         'a4' => 'A4',
@@ -52,4 +53,18 @@ return [
         'projector' => 'Beamer',
     ],
     'layers' => 'Ebenen',
+    // Release 3: plotter motifs and the file format from the extension.
+    'motifs' => 'Motive',
+    'formats' => 'Formate',
+    'format_badge' => 'Format :format',
+    'download_format' => ':name als :format herunterladen',
+    'as_image' => 'Als Bild verwenden',
+    'as_image_named' => ':name als Bild verwenden',
+    'as_motif' => 'Als Motiv verwenden',
+    'as_motif_named' => ':name als Motiv verwenden',
+    // Release 3, Ticket 04: das Motiv-Raster.
+    'motif_open' => 'Motiv :name vergrößern',
+    'motif_pending' => 'Vorschau wird erstellt …',
+    'motif_no_preview' => 'Keine Vorschau',
+    'download_as' => ':format herunterladen',
 ];

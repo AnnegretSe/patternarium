@@ -13,5 +13,8 @@ return [
         'hook_size' => 'Häkelnadel',
         'gauge' => 'Maschenprobe',
         'notions' => 'Zubehör',
+        // Release 3: "sizes" in the plotting library, and the usage licence.
+        'dimensions' => 'Maße',
+        'usage_license' => 'Nutzung / Lizenz',
     ],
 ];

@@ -9,14 +9,14 @@ use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 
 #[Signature('patterns:thumbnails')]
-#[Description('Queue the tile image of every pattern again (e.g. after an update of the rules)')]
+#[Description('Queue the tile image and motif previews of every pattern again (e.g. after an update of the rules)')]
 class RefreshThumbnails extends Command
 {
     public function handle(ThumbnailGenerator $thumbnails): int
     {
         $count = 0;
         Pattern::query()->lazyById()->each(function (Pattern $pattern) use ($thumbnails, &$count) {
-            $thumbnails->queue($pattern);
+            $thumbnails->queue($pattern, fresh: true);
             $count++;
         });
 
