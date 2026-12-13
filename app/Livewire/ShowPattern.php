@@ -191,14 +191,17 @@ class ShowPattern extends Component
     {
         $files = $this->pattern->files()->get();
 
-        // Fixed group order; within a group by name so that parts (outer fabric / lining,
-        // trousers / top) line up. Natural order: "Teil 9" before "Teil 10".
+        // Fixed group order; within a group files in the UI language first (release 4), then
+        // by name so that parts (outer fabric / lining, trousers / top) line up. Natural
+        // order: "Teil 9" before "Teil 10".
+        $locale = app()->getLocale();
         $groups = collect(ContentType::cases())
             ->map(fn (ContentType $type) => [
                 'type' => $type,
                 'files' => $files
                     ->filter(fn ($file) => $file->content_type === $type)
                     ->sortBy('original_name', SORT_NATURAL | SORT_FLAG_CASE)
+                    ->sortBy(fn ($file) => $file->language === $locale ? 0 : 1)
                     ->values(),
             ])
             ->filter(fn (array $group) => $group['files']->isNotEmpty())

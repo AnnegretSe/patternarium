@@ -79,7 +79,7 @@ describe('suggesting the library per pattern', function () {
 
         expect($patterns['Strickjacke Wiesental']['craft'])->toBe('knitting')
             ->and($patterns['Haekelkorb']['craft'])->toBe('crochet')
-            ->and($patterns['Crochet Owl']['craft'])->toBe('crochet')
+            ->and($patterns['Owl']['craft'])->toBe('crochet')
             ->and($patterns['Ringelsocken']['craft'])->toBe('knitting');
     });
 

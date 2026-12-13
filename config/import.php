@@ -63,12 +63,16 @@ return [
     ],
 
     // Words the title suggestion leaves out besides all keywords above, numbers and
-    // single letters: generic words, the crafts and shop labels.
+    // single letters: generic words, the crafts and shop labels. The import title
+    // (release 4, App\Import\ImportTitle) leaves out the same words and the language
+    // words (languages, below), but keeps numbers and single letters.
     'title_stopwords' => [
         'schnittmuster', 'pattern',
         'nähen', 'stricken', 'häkeln', 'plotten', 'sewing', 'knitting', 'crochet', 'plotting',
         'svg', 'png', 'dxf',
         'ebook', 'freebook',
+        // Release 4: version and compression labels of shop downloads ("-min", "last-version").
+        'min', 'final', 'last version', 'v2',
     ],
 
     // Title suggestions read from the instructions PDF (release 2, ticket 01). Filler
@@ -142,6 +146,40 @@ return [
         'coats' => 'jacken & mäntel',
         'jacken' => 'jacken & mäntel',
         'mäntel' => 'jacken & mäntel',
+    ],
+
+    // Release 4: sheets shops add to a download (EU product safety "GPSR", terms,
+    // cancellation policy). The folder import skips a file with one of these words in its
+    // name (whole word; several words must follow each other), switchable per file in the
+    // preview. Invoices are deliberately not listed: some keep them as proof of purchase.
+    'shop_supplements' => [
+        'gpsr',
+        'produktsicherheit',
+        'product safety',
+        'produktinformation',
+        'product information',
+        'widerrufsbelehrung',
+        'agb',
+        'terms and conditions',
+    ],
+
+    // Release 4: a folder named like a shop download (a word, an underscore and an order
+    // number of at least four digits, e.g. "wollshop_12345"). In knitting and crochet such
+    // a folder is one pattern; in every library it is merged into its only subfolder (a
+    // wrapper folder) and never gives the title when a better name exists.
+    'download_folder_pattern' => '/^\p{L}[\p{L}\p{N}.\-]*_\d{4,}$/u',
+
+    // Release 4: language of a file (language code => words in the filename). Words match
+    // like the keywords above (whole words, case and umlauts folded); a short code written
+    // in upper case here (DE, EN) matches only in upper case in the name, because "de" and
+    // "en" are ordinary words in many languages. A name with words of two languages gets
+    // no suggestion. Extend freely; the codes are what the form offers.
+    'languages' => [
+        'de' => ['deutsch', 'german', 'DE'],
+        'en' => ['english', 'englisch', 'EN'],
+        'fi' => ['suomeksi', 'suomi', 'finnish', 'finnisch', 'FI'],
+        'fr' => ['français', 'francais', 'french', 'französisch', 'FR'],
+        'nl' => ['nederlands', 'dutch', 'niederländisch', 'NL'],
     ],
 
     // Release 4: between knitting and crochet the folder import suggests the library per

@@ -32,6 +32,8 @@ return [
         'properties' => 'Properties',
         'note' => 'Notes',
         'title_field' => 'Title',
+        'use_original' => 'Use original name',
+        'use_original_named' => 'Use the original name “:name” as the title',
         'action' => 'Take over?',
         'select' => 'Choose for the manufacturer: :name',
         'make_pattern' => 'is a pattern',
@@ -54,6 +56,7 @@ return [
         'pattern_duplicate' => 'all files exist already, skipped – in',
         'unsupported' => 'format is not taken over',
         'image_outside_pattern' => 'image outside a pattern folder',
+        'shop_supplement' => 'skipped (shop supplement)',
     ],
     'actions' => [
         'import' => 'take over',
@@ -74,5 +77,12 @@ return [
         'skipped' => ':count skipped|:count skipped',
         'inbox' => ':count to the inbox|:count to the inbox',
         'uncertain' => 'For :count folder it is unclear whether it is a pattern; it is taken over as a category of single PDFs. If it is a pattern after all, switch it in the table.|For :count folders it is unclear whether they are patterns; they are taken over as categories of single PDFs. If they are patterns after all, switch them in the table.',
+    ],
+    // Release 4: shop supplements (GPSR sheet, terms …) are skipped unless taken over.
+    'supplement' => [
+        'take' => 'Take over anyway',
+        'take_named' => 'Take over :name as instructions anyway',
+        'skip' => 'Skip again',
+        'skip_named' => 'Skip :name again (shop supplement)',
     ],
 ];
