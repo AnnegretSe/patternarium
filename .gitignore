@@ -29,3 +29,6 @@ Thumbs.db
 # Real patterns for local exploration only; never commit them (see CLAUDE.md)
 /examples
 /public/vendor/pdfjs
+
+# Claude Code agent worktrees (full repo copies; keep them out of searches)
+/.claude/worktrees/
