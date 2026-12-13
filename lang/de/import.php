@@ -52,6 +52,7 @@ return [
         'pattern_duplicate' => 'alle Dateien gibt es schon, wird übersprungen – in',
         'unsupported' => 'Format wird nicht übernommen',
         'image_outside_pattern' => 'Bild außerhalb eines Muster-Ordners',
+        'shop_supplement' => 'übersprungen (Shop-Beiblatt)',
     ],
     'actions' => [
         'import' => 'übernehmen',
@@ -72,5 +73,12 @@ return [
         'skipped' => ':count übersprungen|:count übersprungen',
         'inbox' => ':count in den Eingang|:count in den Eingang',
         'uncertain' => 'Bei :count Ordner ist unklar, ob er ein Muster ist; er wird als Kategorie mit Einzel-PDFs übernommen. Ist er doch ein Muster, schalte ihn in der Tabelle um.|Bei :count Ordnern ist unklar, ob sie Muster sind; sie werden als Kategorien mit Einzel-PDFs übernommen. Sind sie doch Muster, schalte sie in der Tabelle um.',
+    ],
+    // Release 4: shop supplements (GPSR sheet, terms …) are skipped unless taken over.
+    'supplement' => [
+        'take' => 'Doch übernehmen',
+        'take_named' => ':name doch als Anleitung übernehmen',
+        'skip' => 'Wieder überspringen',
+        'skip_named' => ':name wieder überspringen (Shop-Beiblatt)',
     ],
 ];

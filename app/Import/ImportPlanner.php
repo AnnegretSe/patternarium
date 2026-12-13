@@ -2,6 +2,7 @@
 
 namespace App\Import;
 
+use App\Enums\ContentType;
 use App\Enums\Craft;
 use App\Files\FilePropertySuggester;
 use App\Files\PatternImageStore;
@@ -27,6 +28,9 @@ use Collator;
  * - plotting (release 3): SVG and PNG are taken over as motifs, a folder with a motif is
  *   one pattern (a bundle), and a PNG named like a mockup ("vorschau", "mockup" …) is an
  *   image. Such a PNG can be switched between image and motif ($kinds).
+ * - release 4: a shop supplement (ShopSupplements, e.g. a GPSR sheet) is skipped with the
+ *   reason "shop_supplement" and makes no folder a pattern; switched in the preview
+ *   ($kinds: path => "file") it is taken over as instructions.
  *
  * A folder without subfolders can be forced to be a pattern or a category ($decisions, the
  * switch in the preview); such folders carry "toggle". Folders with subfolders always
@@ -50,7 +54,7 @@ final class ImportPlanner
     /** @var array<string, string> folder path => "pattern" | "category" */
     private array $decisions = [];
 
-    /** @var array<string, string> file path => "image" | "file", for switchable PNGs */
+    /** @var array<string, string> file path => "image" | "file" (switchable PNGs), "file" | "skip" (shop supplements) */
     private array $kinds = [];
 
     public function __construct(
@@ -175,7 +179,7 @@ final class ImportPlanner
         }
         foreach ($dir['files'] as $name) {
             $path = $this->join($dir['path'], $name);
-            if ($this->isImage($path, $name, $craft) || ($this->isSupported($name, $craft) && $this->suggester->hasKeyword($name, $craft))) {
+            if ($this->isImage($path, $name, $craft) || ($this->isSupported($name, $craft) && ! $this->isSkippedSupplement($path, $name) && $this->suggester->hasKeyword($name, $craft))) {
                 return 'pattern';
             }
         }
@@ -194,8 +198,10 @@ final class ImportPlanner
             $switchable = $this->images->isSwitchable($name, $craft);
             if ($this->isImage($path, $name, $craft)) {
                 $images[] = ['id' => self::id('i', $path), 'path' => $path, 'name' => $name, 'size' => filesize($this->staging->path($this->stagingId, $path)), 'switchable' => $switchable];
+            } elseif ($this->isSkippedSupplement($path, $name)) {
+                $skipped[] = $this->skipped($path, $name, 'shop_supplement') + ['switchable' => true];
             } elseif ($this->isSupported($name, $craft)) {
-                $files[] = $this->file($path, $name) + ['switchable' => $switchable];
+                $files[] = $this->file($path, $name) + ['switchable' => $switchable, 'supplement' => ShopSupplements::is($name)];
             } else {
                 $skipped[] = $this->skipped($path, $name, 'unsupported');
             }
@@ -204,7 +210,7 @@ final class ImportPlanner
         $properties = $this->suggester->suggest(array_column($files, 'name'), $craft, inspect: $this->inspector(array_column($files, 'path')));
         foreach ($files as $index => $file) {
             $files[$index] += [
-                'content_type' => $properties[$index]->contentType->value,
+                'content_type' => $file['supplement'] ? ContentType::Instructions->value : $properties[$index]->contentType->value,
                 'paper_format' => $properties[$index]->paperFormat->value,
                 'has_layers' => $properties[$index]->hasLayers,
                 'guessed' => $properties[$index]->guessed,
@@ -237,6 +243,10 @@ final class ImportPlanner
         if (! $this->isSupported($name, $craft)) {
             return $this->skipped($path, $name, 'unsupported');
         }
+        if ($this->isSkippedSupplement($path, $name)) {
+            return $this->skipped($path, $name, 'shop_supplement') + ['switchable' => true];
+        }
+        $supplement = ShopSupplements::is($name);
 
         $file = $this->file($path, $name);
         if ($file['duplicate_of'] !== null) {
@@ -253,7 +263,8 @@ final class ImportPlanner
             'craft' => $craft->value,
             'category_path' => implode(' › ', $categoryNames),
             'files' => [$file + [
-                'content_type' => $properties->contentType->value,
+                'supplement' => $supplement,
+                'content_type' => $supplement ? ContentType::Instructions->value : $properties->contentType->value,
                 'paper_format' => $properties->paperFormat->value,
                 'has_layers' => $properties->hasLayers,
                 'guessed' => $properties->guessed,
@@ -302,6 +313,12 @@ final class ImportPlanner
     private function skipped(string $path, string $name, string $reason, ?array $duplicateOf = null): array
     {
         return ['kind' => 'skipped', 'id' => self::id('s', $path), 'path' => $path, 'name' => $name, 'reason' => $reason, 'duplicate_of' => $duplicateOf];
+    }
+
+    /** A shop supplement that is not switched to be taken over in the preview. */
+    private function isSkippedSupplement(string $path, string $name): bool
+    {
+        return ShopSupplements::is($name) && ($this->kinds[$path] ?? 'skip') !== 'file';
     }
 
     private function isSupported(string $name, Craft $craft): bool

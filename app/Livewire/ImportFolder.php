@@ -105,6 +105,19 @@ class ImportFolder extends Component
         $this->replan($planner);
     }
 
+    /** Release 4: takes a skipped shop supplement over as instructions, or skips it again. */
+    public function toggleSupplement(string $id, ImportPlanner $planner): void
+    {
+        $entry = $this->plan ? ($this->findEntry($this->plan['roots'], $id) ?? $this->find($this->plan['roots'], $id)) : null;
+        $skipped = ($entry['kind'] ?? null) === 'skipped' && ($entry['reason'] ?? null) === 'shop_supplement';
+        if ($this->staging === null || $entry === null || (! $skipped && ! ($entry['supplement'] ?? false))) {
+            return;
+        }
+        $this->kinds[$entry['path']] = $skipped ? 'file' : 'skip';
+
+        $this->replan($planner);
+    }
+
     /** Plans again after a switch, keeping what was changed by hand. */
     private function replan(ImportPlanner $planner): void
     {
