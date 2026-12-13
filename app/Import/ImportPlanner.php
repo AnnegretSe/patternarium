@@ -26,7 +26,10 @@ use Collator;
  * - files that were dropped without a folder go to the inbox;
  * - plotting (release 3): SVG and PNG are taken over as motifs, a folder with a motif is
  *   one pattern (a bundle), and a PNG named like a mockup ("vorschau", "mockup" …) is an
- *   image. Such a PNG can be switched between image and motif ($kinds).
+ *   image. Such a PNG can be switched between image and motif ($kinds);
+ * - release 4: between knitting and crochet each pattern gets the library its folder and
+ *   file names point to (config/import.php, craft_keywords); "folder_craft" keeps the
+ *   library of the folder tree and "craft_switch" marks patterns the preview can switch.
  *
  * A folder without subfolders can be forced to be a pattern or a category ($decisions, the
  * switch in the preview); such folders carry "toggle". Folders with subfolders always
@@ -39,6 +42,9 @@ use Collator;
  */
 final class ImportPlanner
 {
+    /** Release 4: the libraries a pattern can be switched between in the preview. */
+    public const YARN_CRAFTS = [Craft::Knitting, Craft::Crochet];
+
     /** @var array<string, string> checksum => relative path, for duplicates within the import */
     private array $seen = [];
 
@@ -201,7 +207,8 @@ final class ImportPlanner
             }
         }
 
-        $properties = $this->suggester->suggest(array_column($files, 'name'), $craft, inspect: $this->inspector(array_column($files, 'path')));
+        $own = $this->suggestCraft($craft, [$dir['name'], ...$dir['files']]);
+        $properties = $this->suggester->suggest(array_column($files, 'name'), $own, inspect: $this->inspector(array_column($files, 'path')));
         foreach ($files as $index => $file) {
             $files[$index] += [
                 'content_type' => $properties[$index]->contentType->value,
@@ -217,7 +224,7 @@ final class ImportPlanner
             'title' => $dir['name'],
             'path' => $dir['path'],
             'toggle' => true,
-            'craft' => $craft->value,
+            ...$this->craftFields($craft, $own),
             'category_path' => implode(' › ', $categoryNames),
             'files' => $files,
             'images' => $images,
@@ -242,7 +249,8 @@ final class ImportPlanner
         if ($file['duplicate_of'] !== null) {
             return $this->skipped($path, $name, 'duplicate', $file['duplicate_of']);
         }
-        $properties = $this->suggester->suggest([$name], $craft, inspect: $this->inspector([$path]))[0];
+        $own = $this->suggestCraft($craft, [$name]);
+        $properties = $this->suggester->suggest([$name], $own, inspect: $this->inspector([$path]))[0];
 
         return [
             'kind' => 'pattern',
@@ -250,7 +258,7 @@ final class ImportPlanner
             'title' => pathinfo($name, PATHINFO_FILENAME),
             'path' => $path,
             'toggle' => false,
-            'craft' => $craft->value,
+            ...$this->craftFields($craft, $own),
             'category_path' => implode(' › ', $categoryNames),
             'files' => [$file + [
                 'content_type' => $properties->contentType->value,
@@ -262,6 +270,42 @@ final class ImportPlanner
             'cover' => null,
             'duplicate' => false,
             'children' => [],
+        ];
+    }
+
+    /**
+     * Release 4: knitting or crochet, whichever the names point to (parts of words, umlauts
+     * folded); the library of the folder tree without a match, with matches for both, and
+     * for every other library.
+     *
+     * @param  list<string>  $names  folder and file names of the pattern
+     */
+    private function suggestCraft(Craft $craft, array $names): Craft
+    {
+        if (! in_array($craft, self::YARN_CRAFTS, true)) {
+            return $craft;
+        }
+        $text = self::normalise(implode(' ', $names));
+        $found = array_values(array_filter(self::YARN_CRAFTS, function (Craft $candidate) use ($text) {
+            foreach (config('import.craft_keywords.'.$candidate->value, []) as $word) {
+                if (str_contains($text, self::normalise($word))) {
+                    return true;
+                }
+            }
+
+            return false;
+        }));
+
+        return count($found) === 1 ? $found[0] : $craft;
+    }
+
+    /** The library of a pattern node, the one of its folder tree and whether the preview may switch it. */
+    private function craftFields(Craft $folder, Craft $own): array
+    {
+        return [
+            'craft' => $own->value,
+            'folder_craft' => $folder->value,
+            'craft_switch' => in_array($folder, self::YARN_CRAFTS, true),
         ];
     }
 

@@ -146,8 +146,11 @@ final class ImportPreview
                 'note' => match (true) {
                     $node['duplicate'] => __('import.preview.pattern_duplicate'),
                     $node['empty'] ?? false => __('import.preview.empty'),
+                    $node['categories_dropped'] ?? false => __('import.preview.craft_switched', ['library' => __('crafts.'.$node['craft'])]),
                     default => null,
                 },
+                // Release 4: the knitting/crochet choice of this pattern.
+                'craft_switch' => ! $node['duplicate'] && ($node['craft_switch'] ?? false),
                 'duplicate_of' => $node['duplicate'] ? $node['files'][0]['duplicate_of'] : null,
                 'hints' => $hints[$node['id']] ?? [],
             ] + (self::singleFile($node) ? self::properties($node['files'][0], $node) : [])),
@@ -199,6 +202,6 @@ final class ImportPreview
         return array_replace(['depth' => $depth, 'kind' => $kind, 'name' => $name, 'id' => null, 'title' => null, 'manufacturer' => null,
             'craft' => null, 'category' => null, 'properties' => null, 'file' => null, 'guessed' => false, 'note' => null,
             'duplicate_of' => null, 'uncertain' => false, 'existing' => false, 'action' => 'skip', 'parent_action' => 'import',
-            'toggle' => false, 'hints' => [], 'switch' => null], $fields);
+            'toggle' => false, 'hints' => [], 'switch' => null, 'craft_switch' => false], $fields);
     }
 }

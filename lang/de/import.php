@@ -39,6 +39,8 @@ return [
         'make_pattern_hint' => 'Den Ordner als ein Muster mit allen Dateien übernehmen',
         'make_category_hint' => 'Den Ordner als Kategorie übernehmen, jede PDF darin wird ein eigenes Muster',
         'empty' => 'nichts mehr zu übernehmen, wird ausgelassen',
+        'craft_field' => 'Bibliothek',
+        'craft_switched' => 'kommt nach :library, ohne die Kategorien dieses Ordners',
         'follows_parent' => 'wie der Ordner darüber',
         'existing' => 'vorhanden',
         'new' => 'neu',

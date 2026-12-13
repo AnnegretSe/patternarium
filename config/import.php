@@ -144,4 +144,13 @@ return [
         'mäntel' => 'jacken & mäntel',
     ],
 
+    // Release 4: between knitting and crochet the folder import suggests the library per
+    // pattern from parts of words in the pattern's folder and file names (umlauts folded,
+    // so "häkel" also finds "Haekel"). Without a match, or with matches for both, the
+    // library chosen before the import applies. Sewing and plotting are never detected.
+    'craft_keywords' => [
+        'knitting' => ['strick', 'knit', 'socke', 'sock'],
+        'crochet' => ['häkel', 'haekel', 'crochet', 'amigurumi'],
+    ],
+
 ];

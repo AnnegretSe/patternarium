@@ -11,7 +11,8 @@ use App\Enums\PaperFormat;
  * node ids of the plan (ImportPlanner):
  *
  * - every root, category, pattern, file and image: "action" (import | skip | inbox);
- * - patterns: "title" and "manufacturer";
+ * - patterns: "title" and "manufacturer"; release 4: "craft" (knitting | crochet) where the
+ *   plan allows the switch ("craft_switch");
  * - files: "content_type", "paper_format" and "has_layers".
  *
  * Duplicates and skipped entries have no corrections; they stay out.
@@ -33,7 +34,8 @@ final class ImportEdits
                 if ($node['kind'] === 'root' || $node['kind'] === 'category') {
                     $defaults[$node['id']] = ['action' => 'import'];
                 } elseif ($node['kind'] === 'pattern' && ! $node['duplicate']) {
-                    $defaults[$node['id']] = ['action' => 'import', 'title' => $node['title'], 'manufacturer' => ''];
+                    $defaults[$node['id']] = ['action' => 'import', 'title' => $node['title'], 'manufacturer' => '']
+                        + (($node['craft_switch'] ?? false) ? ['craft' => $node['craft']] : []);
                     foreach ($node['files'] as $file) {
                         if ($file['duplicate_of'] === null) {
                             $defaults[$file['id']] = [
@@ -118,8 +120,9 @@ final class ImportEdits
 
     private static function pattern(array $node, array $edits, string $action): array
     {
-        $craft = Craft::from($node['craft']);
         $fields = $edits[$node['id']] ?? [];
+        $node = self::craft($node, $fields['craft'] ?? null);
+        $craft = Craft::from($node['craft']);
         $title = trim((string) ($fields['title'] ?? ''));
         $node['title'] = $title !== '' ? mb_substr($title, 0, 255) : $node['title'];
         $node['manufacturer'] = mb_substr(trim((string) ($fields['manufacturer'] ?? '')), 0, 255);
@@ -143,6 +146,24 @@ final class ImportEdits
 
         $node['empty'] = $taken === [] && array_filter($node['files'], fn (array $file) => $file['action'] === 'import') === [];
         $node['action'] = $action === 'import' && $node['empty'] ? 'skip' : $action;
+
+        return $node;
+    }
+
+    /**
+     * Release 4: the library chosen in the preview (knitting or crochet only). A pattern in
+     * another library than its folder tree gets none of that tree's categories.
+     */
+    private static function craft(array $node, mixed $chosen): array
+    {
+        $allowed = array_map(fn (Craft $craft) => $craft->value, ImportPlanner::YARN_CRAFTS);
+        if (($node['craft_switch'] ?? false) && in_array($chosen, $allowed, true)) {
+            $node['craft'] = $chosen;
+        }
+        $node['categories_dropped'] = $node['craft'] !== ($node['folder_craft'] ?? $node['craft']) && $node['category_path'] !== '';
+        if ($node['categories_dropped']) {
+            $node['category_path'] = '';
+        }
 
         return $node;
     }

@@ -142,7 +142,8 @@ final class Importer
                 'manufacturer_id' => Manufacturer::findOrCreateByName($node['manufacturer'] ?? '')?->id,
             ]);
             $this->created[] = $pattern;
-            if ($categoryId !== null) {
+            // Release 4: a pattern switched to the other library leaves this tree's category out.
+            if ($categoryId !== null && ! ($node['categories_dropped'] ?? false)) {
                 $pattern->categories()->attach($categoryId);
             }
         }

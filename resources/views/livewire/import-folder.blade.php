@@ -196,6 +196,18 @@
                                     @if ($row['kind'] === 'category')
                                         <span class="text-ink/75">({{ $row['existing'] ? __('import.preview.existing') : __('import.preview.new') }})</span>
                                     @endif
+                                    @if ($row['craft_switch'] && $editable)
+                                        <label for="craft-{{ $row['id'] }}" class="sr-only">{{ __('import.preview.craft_field') }}: {{ $label }}</label>
+                                        <select
+                                            id="craft-{{ $row['id'] }}"
+                                            wire:model.live="edits.{{ $row['id'] }}.craft"
+                                            class="mt-1 block rounded-md border-2 border-ink/55 bg-bg px-2 py-1"
+                                        >
+                                            @foreach (\App\Import\ImportPlanner::YARN_CRAFTS as $yarnCraft)
+                                                <option value="{{ $yarnCraft->value }}">{{ $yarnCraft->label() }}</option>
+                                            @endforeach
+                                        </select>
+                                    @endif
                                     @if ($row['toggle'] && $editable)
                                         @php($toPattern = $row['kind'] !== 'pattern')
                                         <button
