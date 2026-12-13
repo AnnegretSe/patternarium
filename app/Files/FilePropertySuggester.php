@@ -204,7 +204,7 @@ final class FilePropertySuggester
         });
 
         $titleWords = function (string $filename) use ($stopwords, $phrases): array {
-            $words = preg_split('/[^\p{L}\p{N}]+/u', pathinfo($filename, PATHINFO_FILENAME), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+            $words = NameWords::split(pathinfo($filename, PATHINFO_FILENAME));
             $normalised = array_map($this->normalise(...), $words);
             foreach ($phrases as $phrase) {
                 foreach ($this->phrasePositions($normalised, $phrase) as $start) {
@@ -292,7 +292,7 @@ final class FilePropertySuggester
      */
     private function keywordWords(string $keyword): array
     {
-        return preg_split('/[^\p{L}\p{N}]+/u', $this->normalise($keyword), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        return array_map($this->normalise(...), NameWords::split($keyword));
     }
 
     /**
@@ -300,9 +300,8 @@ final class FilePropertySuggester
      */
     private function words(string $filename): array
     {
-        $name = pathinfo($filename, PATHINFO_FILENAME);
-
-        return preg_split('/[^\p{L}\p{N}]+/u', $this->normalise($name), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        // Split before lower-casing: "AnleitungSockenwunder1" → anleitung, sockenwunder, 1.
+        return array_map($this->normalise(...), NameWords::split(pathinfo($filename, PATHINFO_FILENAME)));
     }
 
     private function normalise(string $text): string

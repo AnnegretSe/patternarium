@@ -9,6 +9,7 @@ use App\Files\PdfInspector;
 use App\Files\TitleSuggester;
 use App\Hints\HintChecker;
 use App\Hints\Rules;
+use App\Import\ImportTitle;
 use App\Support\SearchText;
 use Illuminate\Database\Events\ConnectionEstablished;
 use Illuminate\Support\Arr;
@@ -43,6 +44,10 @@ class AppServiceProvider extends ServiceProvider
                 config('import.motif_extensions'),
                 $app->make(LanguageSuggester::class),
             ),
+        );
+        $this->app->singleton(
+            ImportTitle::class,
+            fn () => new ImportTitle(config('import.keywords'), config('import.title_stopwords'), config('import.languages', [])),
         );
         $this->app->singleton(
             TitleSuggester::class,

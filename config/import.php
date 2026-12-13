@@ -63,12 +63,16 @@ return [
     ],
 
     // Words the title suggestion leaves out besides all keywords above, numbers and
-    // single letters: generic words, the crafts and shop labels.
+    // single letters: generic words, the crafts and shop labels. The import title
+    // (release 4, App\Import\ImportTitle) leaves out the same words and the language
+    // words (languages, below), but keeps numbers and single letters.
     'title_stopwords' => [
         'schnittmuster', 'pattern',
         'nähen', 'stricken', 'häkeln', 'plotten', 'sewing', 'knitting', 'crochet', 'plotting',
         'svg', 'png', 'dxf',
         'ebook', 'freebook',
+        // Release 4: version and compression labels of shop downloads ("-min", "last-version").
+        'min', 'final', 'last version', 'v2',
     ],
 
     // Title suggestions read from the instructions PDF (release 2, ticket 01). Filler

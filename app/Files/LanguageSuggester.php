@@ -7,7 +7,7 @@ namespace App\Files;
  * "Release 4: Import Stricken und Häkeln", Sprache): "Wolkenschal deutsch.pdf" is German.
  * Words are compared like the filename keywords (case and umlauts folded); a short code
  * configured in upper case (DE, EN) matches only in upper case. Letters and digits are
- * split ("suomeksi1"). Nothing is suggested without a match or when the name names two
+ * split ("suomeksi1"), joined words too ("KleidDeutsch"; NameWords). Nothing is suggested without a match or when the name names two
  * languages.
  */
 final class LanguageSuggester
@@ -27,7 +27,7 @@ final class LanguageSuggester
 
     public function suggest(string $filename): ?string
     {
-        $raw = preg_split('/[^\p{L}\p{N}]+|(?<=\p{L})(?=\p{N})|(?<=\p{N})(?=\p{L})/u', pathinfo($filename, PATHINFO_FILENAME), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+        $raw = NameWords::split(pathinfo($filename, PATHINFO_FILENAME));
         $folded = array_map($this->fold(...), $raw);
 
         $found = [];

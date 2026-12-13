@@ -12,6 +12,7 @@ use App\Import\ImportHints;
 use App\Import\ImportPlanner;
 use App\Import\ImportPreview;
 use App\Import\ImportStaging;
+use App\Import\ImportTitle;
 use App\Models\Manufacturer;
 use App\Support\SelectedLibrary;
 use Illuminate\Contracts\View\View;
@@ -139,6 +140,16 @@ class ImportFolder extends Component
             }
         }
         $this->reset('bulkManufacturer', 'selected');
+    }
+
+    /** Release 4: takes the folder or file name the title was cleaned from as the title. */
+    public function useOriginalTitle(string $id): void
+    {
+        $node = $this->plan ? $this->find($this->plan['roots'], $id) : null;
+        if ($node === null || $node['kind'] !== 'pattern' || ! isset($this->edits[$id])) {
+            return;
+        }
+        $this->edits[$id]['title'] = mb_substr(ImportTitle::original($node), 0, 255);
     }
 
     public function updatedEdits(): void
