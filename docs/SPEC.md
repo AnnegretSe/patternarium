@@ -200,9 +200,11 @@ Nur ein Ordner ohne Unterordner und ohne Schlüsselwörter ist unklar; er wird m
 
 | Fall | Ergebnis |
 | --- | --- |
+| Hüllordner: genau ein Unterordner, sonst nichts, und Name wie ein Download (`wollshop_12345`) oder gleich wie der Unterordner (ohne Groß-/Kleinschreibung, Leerzeichen, `_ - .`) | mit dem Unterordner zusammengelegt (alle Bibliotheken, ab Release 4); Name: nie der Download-Name, sonst lieber der mit Leerzeichen |
 | Ordner hat Unterordner | Kategorie (verschachtelt, bestehende Kategorien mit gleichem Pfad werden wiederverwendet, auch über Synonyme wie Damen/Ladies/Women's → Frauen, Herren/Men's → Männer, Children → Kinder, Pants → Hosen, Jackets/Coats → Jacken & Mäntel; Apostrophe zählen nicht; Liste in config/import.php) |
 | PDF direkt in einem Kategorie-Ordner | Schnittmuster mit einer Datei; Dateiname ohne Endung = Titel |
 | Ordner ohne Unterordner, Dateinamen enthalten Schlüsselwörter oder ein Bild liegt dabei | ein Schnittmuster; Ordnername = Titel |
+| Ordner ohne Unterordner beim Stricken und Häkeln mit genau einer PDF (Shop-Beiblätter nicht gezählt) oder mit Download-Namen (`download_folder_pattern`) | ein Muster (ab Release 4); bei Download-Namen ist der Name der ersten PDF der Titel |
 | Ordner ohne Unterordner, keine Schlüsselwörter | Kategorie mit Einzel-PDFs (unsicher, in der Vorschau umschaltbar) |
 | Gleiche Datei existiert schon (SHA-256) | als Dublette markiert, standardmäßig übersprungen |
 | Nicht unterstützte Dateien (zip, dxf …; svg außer beim Plotten) | in der Vorschau als „übersprungen“ gelistet; die Liste je Bibliothek steht in config/import.php (`supported_extensions`) |
@@ -249,7 +251,7 @@ Beim **Plotten** (Release 3) ist eine Datei mit Motiv-Endung (SVG, PNG; `motif_e
 
 Entschieden 2026-12-13 an echten Downloads (Shop-Ordner mit Bestellnummer, Sprachfassungen, Beiblätter). Ergänzt die Regeln oben:
 
-- **Download-Ordner (Stricken, Häkeln):** Ein Ordner ohne Unterordner ist ein Muster, wenn genau eine PDF darin liegt (Shop-Beiblätter nicht mitgezählt) oder sein Name wie ein Download aussieht (Wort + Bestellnummer, z. B. `wollshop_12345`; `download_folder_pattern` in config/import.php). Sonst bleibt es bei „Kategorie mit Einzel-PDFs (unsicher)“. Ein gemeinsamer Namensanfang reicht nicht (zwei Muster „Nordlicht - Cardigan“ und „Nordlicht - Sweater“). Nähen bleibt unverändert.
+- **Download-Ordner (Stricken, Häkeln):** Ein Ordner ohne Unterordner ist ein Muster, wenn genau eine PDF darin liegt (Shop-Beiblätter nicht mitgezählt) oder sein Name wie ein Download aussieht (Wort + Bestellnummer, z. B. `wollshop_12345`; `download_folder_pattern` in config/import.php). Sonst bleibt es bei „Kategorie mit Einzel-PDFs (unsicher)“. Der Download-Name wird nie Titel: Titel ist dann der Name der (ersten) PDF. Ein gemeinsamer Namensanfang reicht nicht (zwei Muster „Nordlicht - Cardigan“ und „Nordlicht - Sweater“). Nähen bleibt unverändert.
 - **Hüllordner (alle Bibliotheken):** Ein Ordner mit genau einem Unterordner und sonst nichts wird mit diesem zusammengelegt, wenn sein Name wie ein Download aussieht oder beide Namen ohne Groß-/Kleinschreibung, Leerzeichen und `_ - .` gleich sind. Titel vom schöneren Namen (nicht der Download-Name, lieber mit Leerzeichen). Bekannte Kategorien wie `Damen/` bleiben.
 - **Shop-Beiblätter (alle Bibliotheken):** Dateien mit gpsr, produktsicherheit, product safety, produktinformation, product information, widerrufsbelehrung, agb, terms and conditions im Namen (`shop_supplements`) werden übersprungen („übersprungen (Shop-Beiblatt)“), pro Datei doch übernehmbar (als Anleitung). Rechnungen bleiben.
 - **Sprache:** neue optionale Datei-Eigenschaft `language` (Sprachcode) in allen Bibliotheken, aus Dateinamen vorgeschlagen (`languages`: deutsch/german/DE → de, english/englisch/EN → en, suomeksi/finnish → fi, français/french → fr, nederlands/dutch → nl …), änderbar; Badge auf der Detailseite, Dateien in der Oberflächensprache zuerst. Kein Filter.

@@ -31,6 +31,13 @@ use Collator;
  * - release 4: a shop supplement (ShopSupplements, e.g. a GPSR sheet) is skipped with the
  *   reason "shop_supplement" and makes no folder a pattern; switched in the preview
  *   ($kinds: path => "file") it is taken over as instructions.
+ * - release 4: in knitting and crochet a folder without subfolders is also one pattern
+ *   when it holds exactly one PDF (shop supplements not counted) or is named like a shop
+ *   download ("wollshop_12345", config `download_folder_pattern`). In every library a
+ *   wrapper folder (exactly one subfolder, nothing else) is merged into its subfolder when
+ *   it is named like a download or both names are the same apart from case, spaces and
+ *   "_ - ."; the nicer name stays. A download name is never the title of a pattern
+ *   folder that holds a PDF.
  *
  * A folder without subfolders can be forced to be a pattern or a category ($decisions, the
  * switch in the preview); such folders carry "toggle". Folders with subfolders always
@@ -183,6 +190,10 @@ final class ImportPlanner
                 return 'pattern';
             }
         }
+        if (in_array($craft, [Craft::Knitting, Craft::Crochet], true)
+            && (self::isDownloadName($dir['name']) || ShopSupplements::countPdfs($dir['files']) === 1)) {
+            return 'pattern';
+        }
 
         return 'uncertain';
     }
@@ -220,7 +231,7 @@ final class ImportPlanner
         return [
             'kind' => 'pattern',
             'id' => self::id('n', $dir['path']),
-            'title' => $dir['name'],
+            'title' => $this->folderTitle($dir),
             'path' => $dir['path'],
             'toggle' => true,
             'craft' => $craft->value,
@@ -232,6 +243,29 @@ final class ImportPlanner
             'duplicate' => $files !== [] && array_filter($files, fn (array $file) => $file['duplicate_of'] === null) === [],
             'children' => $skipped,
         ];
+    }
+
+    /**
+     * The title of a pattern folder: its name, unless that is a download name
+     * ("wollshop_12345") and the folder holds a PDF, whose name (the first one) is better.
+     */
+    private function folderTitle(array $dir): string
+    {
+        if (self::isDownloadName($dir['name'])) {
+            foreach ($dir['files'] as $name) {
+                if (strtolower(pathinfo($name, PATHINFO_EXTENSION)) === 'pdf' && ! ShopSupplements::is($name)) {
+                    return pathinfo($name, PATHINFO_FILENAME);
+                }
+            }
+        }
+
+        return $dir['name'];
+    }
+
+    /** A folder named like a shop download: a word, "_" and an order number. */
+    private static function isDownloadName(string $name): bool
+    {
+        return preg_match(config('import.download_folder_pattern'), $name) === 1;
     }
 
     /** A file directly in a category or root folder. */
@@ -415,7 +449,38 @@ final class ImportPlanner
             unset($node);
         }
 
-        return $this->sorted($root);
+        $root = $this->sorted($root);
+        // The root itself (no name) is never merged; its folders may be.
+        $root['dirs'] = array_map(fn (array $sub) => $this->unwrapped($sub), $root['dirs']);
+
+        return $root;
+    }
+
+    /**
+     * Merges wrapper folders (exactly one subfolder, nothing else) into their subfolder when
+     * the wrapper is named like a download or both names are the same apart from case,
+     * spaces and "_ - .". The subfolder keeps its path (the files live there); the name is
+     * the nicer one: never a download name, otherwise preferably one with spaces.
+     */
+    private function unwrapped(array $dir): array
+    {
+        $dir['dirs'] = array_map(fn (array $sub) => $this->unwrapped($sub), $dir['dirs']);
+        if ($dir['files'] !== [] || count($dir['dirs']) !== 1) {
+            return $dir;
+        }
+        $child = $dir['dirs'][0];
+        $squash = fn (string $name) => preg_replace('/[\s_.\-]+/u', '', mb_strtolower($name));
+        if (self::isDownloadName($dir['name'])) {
+            return $child;
+        }
+        if ($squash($dir['name']) !== $squash($child['name'])) {
+            return $dir;
+        }
+        if (! str_contains($child['name'], ' ') && str_contains($dir['name'], ' ')) {
+            $child['name'] = $dir['name'];
+        }
+
+        return $child;
     }
 
     private function sorted(array $dir): array
