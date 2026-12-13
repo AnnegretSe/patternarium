@@ -229,6 +229,7 @@ class ImportFolder extends Component
             'edits.*.paper_format' => ['sometimes', Rule::enum(PaperFormat::class)],
             'edits.*.has_layers' => ['sometimes', 'boolean'],
             'edits.*.language' => ['sometimes', 'nullable', Rule::in(app(LanguageSuggester::class)->codes())],
+            'edits.*.craft' => ['sometimes', Rule::in(array_map(fn (Craft $craft) => $craft->value, ImportPlanner::YARN_CRAFTS))],
         ];
     }
 

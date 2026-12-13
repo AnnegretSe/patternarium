@@ -41,6 +41,8 @@ return [
         'make_pattern_hint' => 'Take the folder over as one pattern with all its files',
         'make_category_hint' => 'Take the folder over as a category; every PDF in it becomes a pattern of its own',
         'empty' => 'nothing left to take over, left out',
+        'craft_field' => 'Library',
+        'craft_switched' => 'goes to :library, without the categories of this folder',
         'follows_parent' => 'like the folder above',
         'existing' => 'existing',
         'new' => 'new',
