@@ -76,6 +76,9 @@ final class ImportTitle
      */
     public static function original(array $node): string
     {
+        if (isset($node['original'])) {
+            return $node['original'];
+        }
         $name = basename($node['path']);
         $isFile = array_filter($node['files'] ?? [], fn (array $file) => $file['path'] === $node['path']) !== [];
 

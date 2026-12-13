@@ -62,7 +62,7 @@ it('shows the original name in the preview and can take it as the title', functi
     $patternId = collect($edits)->filter(fn (array $fields) => isset($fields['title']))->keys()->sole();
 
     expect($edits[$patternId]['title'])->toBe('Musterwort');
-    $component->assertSee('MUSTERWORT-in-english-last-version(1).pdf')
+    $component->assertSee('MUSTERWORT-in-english-last-version(1)')
         ->assertSee(__('import.preview.use_original'));
 
     $component->call('useOriginalTitle', $patternId);

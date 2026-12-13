@@ -163,6 +163,12 @@ return [
         'terms and conditions',
     ],
 
+    // Release 4: a folder named like a shop download (a word, an underscore and an order
+    // number of at least four digits, e.g. "wollshop_12345"). In knitting and crochet such
+    // a folder is one pattern; in every library it is merged into its only subfolder (a
+    // wrapper folder) and never gives the title when a better name exists.
+    'download_folder_pattern' => '/^\p{L}[\p{L}\p{N}.\-]*_\d{4,}$/u',
+
     // Release 4: language of a file (language code => words in the filename). Words match
     // like the keywords above (whole words, case and umlauts folded); a short code written
     // in upper case here (DE, EN) matches only in upper case in the name, because "de" and
