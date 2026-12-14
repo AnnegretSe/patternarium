@@ -347,7 +347,8 @@ Messing nie als Textfarbe auf hellem Grund (zu wenig Kontrast); Text auf Messing
 
 ### Schrift
 
-- Überschriften, Logo und Kacheltitel: IM Fell English SC (viktorianisch, ab Release 2; vorher Libre Baskerville)
+- Logo, Seitenüberschriften und Abschnittsschilder: IM Fell English SC (viktorianisch, ab Release 2; vorher Libre Baskerville)
+- Kacheltitel und kleine Zwischenüberschriften: die Text-Schrift, halbfett (ab Release 4.1.1; die viktorianische Schrift ist nur groß gut lesbar)
 - Text und Bedienelemente: eine gut lesbare Sans, z. B. Source Sans 3
 - Maße, Größen, Dateiformate: eine Mono-Schrift, z. B. IBM Plex Mono, wie die Beschriftung eines Maßbands
 - Alle Schriften mit freier Lizenz (OFL) und lokal über @fontsource eingebunden, nie über ein CDN

@@ -178,7 +178,7 @@
         <x-pattern-form.fact-sheet :fields="$factSheetFields" :craft="$factSheetCraft" />
 
         <section aria-labelledby="files-heading">
-            <h2 id="files-heading" class="label-plate text-lg">{{ __('files.title') }}</h2>
+            <h2 id="files-heading" class="label-plate heading-plain text-lg">{{ __('files.title') }}</h2>
 
             <x-drop-zone
                 model="newFiles"

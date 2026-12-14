@@ -257,6 +257,14 @@
         letter-spacing: 0;
     }
 
+    /* Small headings (tile titles, sub-headings) in the readable sans: IM Fell English SC is only
+       easy to read when it is large (release 4.1.1). Atelier and Garnkorb are readable already. */
+    [data-style='steampunk'] .heading-plain {
+        font-family: var(--font-sans);
+        font-weight: 600 !important;
+        letter-spacing: 0;
+    }
+
     :focus-visible {
         @apply outline-2 outline-offset-2 outline-patina;
     }

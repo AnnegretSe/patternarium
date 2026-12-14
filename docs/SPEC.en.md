@@ -347,7 +347,8 @@ Never use brass as a text colour on a light background (too little contrast); te
 
 ### Typography
 
-- Headings, logo and tile titles: IM Fell English SC (Victorian, from release 2; Libre Baskerville before)
+- Logo, page headings and section plates: IM Fell English SC (Victorian, from release 2; Libre Baskerville before)
+- Tile titles and small sub-headings: the body font, semibold (from release 4.1.1; the Victorian font is only easy to read when large)
 - Body text and controls: a readable sans, e.g. Source Sans 3
 - Measurements, sizes, file formats: a monospace font, e.g. IBM Plex Mono, like the print on a tape measure
 - All fonts under a free licence (OFL) and bundled locally via @fontsource, never via a CDN
