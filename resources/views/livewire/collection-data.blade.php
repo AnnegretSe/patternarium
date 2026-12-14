@@ -231,7 +231,7 @@
             </p>
         @endif
 
-        <h3 class="mt-6 font-semibold">{{ __('data.backup.list') }}</h3>
+        <h3 class="heading-plain mt-6">{{ __('data.backup.list') }}</h3>
         @if ($backups === [])
             <p class="mt-2 text-sm text-ink/75" data-backups-empty>{{ __('data.backup.none') }}</p>
         @else

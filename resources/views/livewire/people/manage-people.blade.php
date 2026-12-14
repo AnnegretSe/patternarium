@@ -99,7 +99,7 @@
     </ul>
 
     <form wire:submit="add" class="seam mt-6 space-y-4 border-t-2 pt-4" data-add-person>
-        <h3 class="font-semibold">{{ __('people.manage.add_title') }}</h3>
+        <h3 class="heading-plain">{{ __('people.manage.add_title') }}</h3>
         <div>
             <label for="new-person-name" class="block font-semibold">{{ __('people.fields.name') }}</label>
             <input id="new-person-name" type="text" wire:model="newName" autocomplete="off" class="seam mt-1 w-full rounded-md border-2 bg-bg px-3 py-2">

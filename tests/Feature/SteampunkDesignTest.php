@@ -62,3 +62,19 @@ it('keeps the decoration switchable per theme', function () {
         expect($css)->toContain("[data-style='steampunk'] {$selector}");
     }
 });
+
+/*
+ * Release 4.1.1: the Victorian font was reported as hard to read. It stays where it is
+ * large (logo, page titles); tile titles and small headings use the readable sans.
+ */
+it('sets tile titles and small headings in the readable sans', function () {
+    $css = file_get_contents(resource_path('css/app.css'));
+    expect($css)->toMatch("/\\[data-style='steampunk'\\] \\.heading-plain \\{\\s*font-family: var\\(--font-sans\\);/");
+
+    Pattern::factory()->create(['title' => 'Bluse Kaffeeklatsch']);
+
+    $this->get(route('library'))
+        ->assertSee('data-tile-title class="heading-plain', false);
+    $this->get(route('patterns.create'))
+        ->assertSee('label-plate heading-plain text-lg', false);
+});

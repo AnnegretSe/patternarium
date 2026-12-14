@@ -18,7 +18,7 @@
     </form>
 
     <form wire:submit="savePassword" class="seam mt-6 space-y-4 border-t-2 pt-4">
-        <h3 class="font-semibold">{{ __('people.own.password_title') }}</h3>
+        <h3 class="heading-plain">{{ __('people.own.password_title') }}</h3>
         <div>
             <label for="own-current-password" class="block font-semibold">{{ __('people.own.current_password') }}</label>
             <input id="own-current-password" type="password" wire:model="currentPassword" autocomplete="current-password" class="seam mt-1 w-full rounded-md border-2 bg-bg px-3 py-2">
