@@ -32,3 +32,6 @@ Thumbs.db
 
 # Claude Code agent worktrees (full repo copies; keep them out of searches)
 /.claude/worktrees/
+
+# Demo collection for the screenshots (npm run screenshots)
+/storage/demo
