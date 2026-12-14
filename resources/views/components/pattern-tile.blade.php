@@ -66,7 +66,7 @@
     @endif
 
     <div class="seam border-t-2 px-3 py-2">
-        <h2 class="line-clamp-2 text-[1.05rem] leading-snug">
+        <h2 data-tile-title class="heading-plain line-clamp-2 text-[1.05rem] leading-snug">
             {{-- The stretched link makes the whole tile clickable. --}}
             <a href="{{ route('patterns.show', $pattern) }}" data-nav-item class="after:absolute after:inset-0" wire:navigate>
                 {{ $pattern->title }}
