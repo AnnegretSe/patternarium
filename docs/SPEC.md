@@ -6,7 +6,7 @@ Dec 1, 2026 · @Anni
 
 ## Ziel und Rahmenbedingungen
 
-Eine selbst gehostete Webanwendung für den Browser am PC (ausgelegt auf Maus, Tastatur und großen Bildschirm, keine Handy-App), die eine private Schnittmuster-Sammlung verwaltet, so wie Jellyfin eine Mediensammlung: Kachelraster, Filter, Detailseite, Import bestehender Ordner.
+Eine selbst gehostete Webanwendung für den Browser am PC (ausgelegt auf Maus, Tastatur und großen Bildschirm, keine Handy-App), die eine private Schnittmuster-Sammlung verwaltet, so wie Jellyfin eine Mediensammlung: Kachelraster, Filter, Detailseite, Import bestehender Ordner
 
 **Drei Bibliotheken:** Nähen, Stricken und Häkeln, so wie Filme und Serien bei Jellyfin. Alle nutzen dieselbe Oberfläche, unterscheiden sich aber in den Datei-Eigenschaften und (ab Release 2) in den Metadaten. Jedes Muster gehört zu genau einer Bibliothek.
 
@@ -455,11 +455,14 @@ Release 1 besteht aus den Phasen 1–5; jede Phase endet mit lauffähiger App un
    - Bibliothek Sticken für Maschinenstickerei: alle Maschinenformate, Größe, Stichzahl und Farben aus der Datei, Varianten, Formatfilter, „Meine Stickformate“ und „Meine Stickrahmen“, Vorschau aus Stichdaten, Download als ZIP (siehe Datenmodell, „Release 5: Sticken“)
    - Keine Schwierigkeit beim Sticken und Plotten
    - Zwischenrelease 5.1: Benutzer-Doku, READMEs und Screenshots auf den Stand von Release 5
-10. **Später vielleicht**
+10. **Release 6 (Idee, noch nicht festgelegt)**
+   - Bibliotheken ausblenden: Jede Person blendet in ihren Einstellungen Bibliotheken aus, die sie nicht nutzt, und wieder ein (Ticket .scratch/release-6/issues/01)
+11. **Release 7: 3D-Druck**
+   - Bibliothek 3D-Druck für Druckvorlagen (z. B. STL, 3MF, OBJ), Details noch offen (Ticket .scratch/release-7/issues/01)
+12. **Später vielleicht**
    - „Muster zusammenführen“ (Kategorien, Tags, Bilder, Kommentare, eindeutige Dateien in ein Muster übernehmen)
    - ZIP-Import, Handy-Ansicht oder App
    - Handstickerei (eigene Bibliothek oder Teil von Sticken)
-   - 3D-Druck-Dateien
    - Beamer- und A0-Dateien mit Pattern Projector öffnen (Link auf der Detailseite; abwarten, wie die neue Version von Pattern Projector aussieht)
 
 ## CLAUDE.md

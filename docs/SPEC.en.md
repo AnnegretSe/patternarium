@@ -455,11 +455,14 @@ Release 1 consists of phases 1–5; every phase ends with a running app and gree
    - Embroidery library for machine embroidery: all machine formats, size, stitch count and colours from the file, variants, format filter, "My embroidery formats" and "My hoops", preview from stitch data, download as ZIP (see data model, "Release 5: embroidery")
    - No difficulty in embroidery and plotting
    - Interim release 5.1: user guide, READMEs and screenshots brought up to date with release 5
-10. **Maybe later**
+10. **Release 6 (idea, not settled yet)**
+   - Hide libraries: each person hides the libraries they do not use in their settings, and shows them again (ticket .scratch/release-6/issues/01)
+11. **Release 7: 3D printing**
+   - 3D printing library for print models (e.g. STL, 3MF, OBJ), details still open (ticket .scratch/release-7/issues/01)
+12. **Maybe later**
    - "Merge patterns" (move categories, tags, images, comments, unique files into one pattern)
    - ZIP import, phone view or app
    - Hand embroidery (own library or part of embroidery)
-   - 3D printing files
    - Open projector and A0 files with Pattern Projector (link on the detail page; wait for the new version of Pattern Projector)
 
 ## CLAUDE.md
