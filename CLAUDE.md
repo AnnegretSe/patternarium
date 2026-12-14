@@ -49,6 +49,7 @@ Domain vocabulary: GLOSSARY.md.
 - php artisan patterns:hints (check every pattern against the "Nacharbeiten" rules again)
 - php artisan collection:export [path] / collection:import <zip> / collection:backup (whole collection as ZIP)
 - php artisan user:reset-password <name> (optional login)
+- npm run screenshots (README/user-guide screenshots from a demo collection in storage/demo; never the real one; run npm run build first)
 - To view from the VM host: npm run build, then PHP_INI_SCAN_DIR=":$PWD/docker/php" php artisan serve --host=0.0.0.0 --port=8123
 
 ## Operation (Docker Compose, deployment only)
