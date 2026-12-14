@@ -17,7 +17,8 @@ Domain vocabulary: GLOSSARY.md.
 - The repo is public: only invented manufacturer, shop and pattern names in code, tests, tickets and docs.
 - examples/ holds the user's real, bought patterns (git-ignored, no backup). Never modify or move them; experiments with app code (e.g. import dry runs) only on copies in a scratch folder. `ImportStaging::accept()` moves its input file.
 - Code, database, comments and commit messages in English.
-- All UI strings via language files (lang/de, lang/en); no hard-coded strings in views.
+- All UI strings via language files (lang/de, lang/en); no hard-coded strings in views. Exception: the user guide docs/user-guide.md + docs/user-guide.de.md, which the help page renders as it is.
+- Keep the user guide (both languages), the READMEs and the screenshots (npm run screenshots) up to date together with the SPEC when a feature changes.
 - Uploaded files live in storage/app/patterns/{pattern_id}/, never in the public folder; served only through controllers.
 - Filename keywords for import live in config/import.php.
 - Colours, fonts and spacing only via theme tokens (see docs/SPEC.md, section Gestaltung). Fonts locally via @fontsource. Light and dark mode, WCAG AA.

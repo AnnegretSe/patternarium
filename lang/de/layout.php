@@ -3,6 +3,7 @@
 return [
     'app_name' => 'Patternarium',
     'skip_to_content' => 'Zum Inhalt springen',
+    'help' => 'Hilfe',
     'settings' => 'Einstellungen',
     'search' => [
         'open' => 'Suchen',

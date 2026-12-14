@@ -160,7 +160,8 @@ Docker bindet nur `storage/app` und die Datenbank als Volumes ein; beides zusamm
 | Import | Ordner hochladen, Vorschau-Tabelle prüfen, übernehmen (siehe Import) |
 | Eingang | lose Dateien; mehrere auswählen und zu neuem oder bestehendem Muster zusammenfassen |
 | Nacharbeiten | alle Muster mit offenen Hinweisen, direkt bearbeitbar |
-| Einstellungen | Kategorien verwalten (verschieben, umbenennen), Tags und Hersteller zusammenführen; ab Release 2 „Personen“ (Login ein- und ausschalten, Personen verwalten, eigenes Passwort) |
+| Einstellungen | Kategorien verwalten (verschieben, umbenennen), Tags und Hersteller zusammenführen; ab Release 2 „Personen“ (Login ein- und ausschalten, Personen verwalten, eigenes Passwort); ab Release 4.1 ein Link zur Hilfe |
+| Hilfe | ab Release 4.1: die Benutzer-Doku in der Oberflächensprache, über ein Fragezeichen in der Kopfleiste. Eine Quelle für GitHub und App: `docs/user-guide.md` (englisch) und `docs/user-guide.de.md` (deutsch) mit Screenshots aus `docs/screenshots/`, von der App gerendert und ausgeliefert |
 
 Die Kopfleiste hat einen immer sichtbaren „+“-Knopf. Er öffnet ein Menü: **Muster** (Maske „Anlegen“), **Ordner importieren** (Upload mit Vorschau), **Dateien in den Eingang**, **Kategorie**, **Tag**. Die gerade gewählte Bibliothek ist dabei jeweils vorbelegt.
 
@@ -448,9 +449,11 @@ Release 1 besteht aus den Phasen 1–5; jede Phase endet mit lauffähiger App un
    - Weiteres Theme „Garnkorb“ (Lavendel & Mint, siehe Gestaltung)
 8. **Release 4: Import Stricken und Häkeln**
    - Download-Ordner und Hüllordner, Shop-Beiblätter, Sprache als Datei-Eigenschaft, bereinigte Import-Titel, Bibliothek pro Muster (siehe Import, „Release 4: Import Stricken und Häkeln“)
+   - Zwischenrelease 4.1: Screenshots in den READMEs (aus einer Demo-Sammlung, `npm run screenshots`), Benutzer-Doku auf Deutsch und Englisch mit Hilfe-Seite in der App
 9. **Release 5: Sticken**
    - Bibliothek Sticken für Maschinenstickerei: alle Maschinenformate, Größe, Stichzahl und Farben aus der Datei, Varianten, Formatfilter, „Meine Stickformate“ und „Meine Stickrahmen“, Vorschau aus Stichdaten, Download als ZIP (siehe Datenmodell, „Release 5: Sticken“)
    - Keine Schwierigkeit beim Sticken und Plotten
+   - Zwischenrelease 5.1: Benutzer-Doku, READMEs und Screenshots auf den Stand von Release 5
 10. **Später vielleicht**
    - „Muster zusammenführen“ (Kategorien, Tags, Bilder, Kommentare, eindeutige Dateien in ein Muster übernehmen)
    - ZIP-Import, Handy-Ansicht oder App

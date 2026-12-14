@@ -124,4 +124,15 @@
             <p class="text-sm text-ink/75">{{ __('data.settings_hint') }}</p>
         </section>
     @endif
+
+    {{-- Release 4.1, ticket 02: the user guide, also behind the question mark in the header --}}
+    <section class="rivets seam mt-6 rounded-md border-2 bg-surface p-6" data-settings-help>
+        <h2 class="label-plate text-xl">{{ __('help.title') }}</h2>
+        <p class="mt-4">
+            <a href="{{ route('help') }}" class="text-patina underline-offset-4 hover:underline" wire:navigate>
+                {{ __('help.open') }}
+            </a>
+        </p>
+        <p class="text-sm text-ink/75">{{ __('help.settings_hint') }}</p>
+    </section>
 </div>
