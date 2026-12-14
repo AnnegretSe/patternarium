@@ -34,6 +34,16 @@
                 <x-plus-menu />
 
                 <a
+                    href="{{ route('help') }}"
+                    class="rounded-full p-2 hover:bg-bg"
+                    title="{{ __('layout.help') }}"
+                    wire:navigate
+                >
+                    <x-icons.question class="size-6" />
+                    <span class="sr-only">{{ __('layout.help') }}</span>
+                </a>
+
+                <a
                     href="{{ route('settings') }}"
                     class="rounded-full p-2 hover:bg-bg"
                     title="{{ __('layout.settings') }}"

@@ -59,6 +59,8 @@ All names in the screenshots are made up.
 - **User interface languages:** German (default) and English, switchable in the settings.
 - **Export and import** of the whole collection as one ZIP file (for moving or as a backup), and an optional **automatic backup**, daily or weekly.
 
+How to use the app is explained in the [user guide](docs/user-guide.md), also inside the app behind the question mark in the header.
+
 The full specification is in [docs/SPEC.en.md](docs/SPEC.en.md) (the German [docs/SPEC.md](docs/SPEC.md) is authoritative).
 
 ## Running with Docker Compose

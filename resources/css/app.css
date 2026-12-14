@@ -614,3 +614,75 @@
         opacity: 0.8;
     }
 }
+
+/*
+ * The user guide on the help page (release 4.1, ticket 02): plain Markdown from docs/,
+ * styled with the theme tokens only.
+ */
+@layer components {
+    .user-guide {
+        @apply leading-relaxed;
+    }
+
+    .user-guide h1 {
+        @apply text-3xl;
+    }
+
+    .user-guide h2 {
+        @apply mt-12 scroll-mt-6 border-b pb-1 text-2xl;
+        border-bottom-style: dashed;
+        border-color: color-mix(in srgb, var(--theme-ink) 30%, transparent);
+    }
+
+    .user-guide h3 {
+        @apply mt-8 scroll-mt-6 text-xl;
+    }
+
+    .user-guide p,
+    .user-guide ul,
+    .user-guide ol,
+    .user-guide table {
+        @apply mt-3;
+    }
+
+    .user-guide ul {
+        @apply list-disc ps-6;
+    }
+
+    .user-guide ol {
+        @apply list-decimal ps-6;
+    }
+
+    .user-guide li + li {
+        @apply mt-1;
+    }
+
+    .user-guide a {
+        @apply text-patina underline underline-offset-4;
+    }
+
+    .user-guide strong {
+        @apply font-semibold;
+    }
+
+    .user-guide code {
+        @apply rounded bg-surface px-1 font-mono text-[0.9em];
+    }
+
+    .user-guide img {
+        @apply mt-4 w-full rounded-md border border-ink/20 shadow-sm;
+    }
+
+    .user-guide table {
+        @apply w-full border-collapse text-sm;
+    }
+
+    .user-guide th,
+    .user-guide td {
+        @apply border-b border-ink/20 px-2 py-1.5 text-start align-top;
+    }
+
+    .user-guide th {
+        @apply font-semibold;
+    }
+}

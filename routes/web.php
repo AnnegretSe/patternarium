@@ -3,6 +3,7 @@
 use App\Http\Controllers\Auth\LoginController;
 use App\Http\Controllers\ChunkedUploadController;
 use App\Http\Controllers\CollectionDataController;
+use App\Http\Controllers\HelpScreenshotController;
 use App\Http\Controllers\InboxFileController;
 use App\Http\Controllers\PatternFileController;
 use App\Http\Controllers\PatternImageController;
@@ -12,6 +13,7 @@ use App\Livewire\CreateCategory;
 use App\Livewire\CreatePattern;
 use App\Livewire\CreateTag;
 use App\Livewire\EditPattern;
+use App\Livewire\Help;
 use App\Livewire\Hints;
 use App\Livewire\ImportFolder;
 use App\Livewire\Inbox;
@@ -49,6 +51,10 @@ Route::get('/inbox/{inboxFile}/preview', PreviewInboxFile::class)->name('inbox-f
 Route::get('/login', [LoginController::class, 'show'])->name('login');
 Route::post('/login', [LoginController::class, 'store'])->name('login.store');
 Route::post('/logout', [LoginController::class, 'destroy'])->name('logout');
+
+// Release 4.1, ticket 02: the user guide from docs/, with its screenshots.
+Route::get('/help', Help::class)->name('help');
+Route::get('/help/screenshots/{language}/{file}', HelpScreenshotController::class)->name('help.screenshot');
 
 Route::get('/settings', Settings::class)->name('settings');
 Route::get('/settings/people', People::class)->name('settings.people');

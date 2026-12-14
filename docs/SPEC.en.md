@@ -160,7 +160,8 @@ Docker mounts only `storage/app` and the database as volumes; together they are 
 | Import | upload a folder, check the preview table, apply (see Import) |
 | Inbox | loose files; select several and combine them into a new or existing pattern |
 | Nacharbeiten | all patterns with open hints, directly editable |
-| Settings | manage categories (move, rename), merge tags and manufacturers; from release 2 "People" (switch login on and off, manage people, own password) |
+| Settings | manage categories (move, rename), merge tags and manufacturers; from release 2 "People" (switch login on and off, manage people, own password); from release 4.1 a link to the help |
+| Help | from release 4.1: the user guide in the interface language, behind a question mark in the header. One source for GitHub and the app: `docs/user-guide.md` (English) and `docs/user-guide.de.md` (German) with screenshots from `docs/screenshots/`, rendered and served by the app |
 
 The header has an always-visible "+" button. It opens a menu: **Pattern** (create form), **Import folder** (upload with preview), **Files to inbox**, **Category**, **Tag**. The currently selected library is preset in each.
 
@@ -448,9 +449,11 @@ Release 1 consists of phases 1–5; every phase ends with a running app and gree
    - Another theme "Garnkorb" (lavender & mint, see Design)
 8. **Release 4: knitting and crochet import**
    - Download folders and wrapper folders, shop supplements, language as a file property, cleaned import titles, library per pattern (see Import, "Release 4: knitting and crochet import")
+   - Interim release 4.1: screenshots in the READMEs (from a demo collection, `npm run screenshots`), a user guide in German and English with a help page in the app
 9. **Release 5: embroidery**
    - Embroidery library for machine embroidery: all machine formats, size, stitch count and colours from the file, variants, format filter, "My embroidery formats" and "My hoops", preview from stitch data, download as ZIP (see data model, "Release 5: embroidery")
    - No difficulty in embroidery and plotting
+   - Interim release 5.1: user guide, READMEs and screenshots brought up to date with release 5
 10. **Maybe later**
    - "Merge patterns" (move categories, tags, images, comments, unique files into one pattern)
    - ZIP import, phone view or app

@@ -59,6 +59,8 @@ Alle Namen in den Screenshots sind erfunden.
 - **Sprachen der Oberfläche:** Deutsch (Standard) und Englisch, umschaltbar in den Einstellungen.
 - **Export und Import** der ganzen Sammlung als eine ZIP-Datei (zum Umziehen oder als Sicherung) und eine optionale **automatische Sicherung**, täglich oder wöchentlich.
 
+Wie du die App benutzt, erklärt die [Anleitung](docs/user-guide.de.md), auch in der App hinter dem Fragezeichen in der Kopfleiste.
+
 Die vollständige Spezifikation steht in [docs/SPEC.md](docs/SPEC.md) (maßgeblich) und auf Englisch in [docs/SPEC.en.md](docs/SPEC.en.md).
 
 ## Betrieb mit Docker Compose
